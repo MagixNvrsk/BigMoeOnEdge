@@ -338,7 +338,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
     ) {
         SwitchRow(
             Words.t("network.title"),
-            "Other devices on this network use this phone's engine as an OpenAI-compatible server. Changing this restarts the engine.",
+            Words.t("network.description"),
             share,
         ) { on ->
             share = on
@@ -349,7 +349,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
         Text(Words.t("network.address"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (lan.isEmpty()) {
             Text(
-                "Not on a Wi-Fi or Ethernet network: no other device can reach the engine until the phone joins one.",
+                Words.t("network.noConnection"),
                 fontSize = 12.sp, color = warnColor(),
             )
         }
@@ -414,8 +414,8 @@ private fun PortField(listening: Int?) {
     }
     val hint = error ?: when {
         listening == null -> null
-        chosen > 0 && listening != chosen -> "Port $chosen is in use, so the engine is on $listening."
-        else -> "The engine listens on port $listening. Changing it restarts the engine."
+        chosen > 0 && listening != chosen -> Words.t("port.inUse", "chosen" to chosen, "listening" to listening)
+        else -> Words.t("port.listening", "listening" to listening)
     }
     OutlinedTextField(
         value = text,
@@ -462,7 +462,7 @@ private fun Updates(serverUp: Boolean) {
                     checking = true
                     error = ""
                     scope.launch {
-                        Engine.checkUpdate().onSuccess { info = it }.onFailure { error = it.message ?: "no answer" }
+                        Engine.checkUpdate().onSuccess { info = it }.onFailure { error = it.message ?: Words.t("updates.noAnswer") }
                         checking = false
                     }
                 },
