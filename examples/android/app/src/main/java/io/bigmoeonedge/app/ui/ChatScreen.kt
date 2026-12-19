@@ -437,7 +437,7 @@ private fun EmptyChat(unsupported: Boolean) {
         if (unsupported) {
             Text(Words.t("chat.noConversations"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.onMat())
             Text(
-                "The server this app started does not offer conversations. Update the app to a build that carries them.",
+                Words.t("chat.serverNoConversations"),
                 style = MaterialTheme.typography.bodyMedium, color = tokens.muted, textAlign = TextAlign.Center, modifier = Modifier.onMat(),
             )
             return@Column
@@ -480,7 +480,7 @@ private fun ErrorCard(err: String, code: String, ctx: Pair<Int, Pair<String, Str
         val contextFull = code == ApiException.CODE_CONTEXT_FULL
         if (contextFull) {
             Text(
-                "The conversation has filled the model's context" + (ctx?.let { " of ${it.first} tokens" } ?: "") + ".",
+                Words.t("chat.contextFull.explanation", "tokens" to (ctx?.let { " (${it.first} tokens)" } ?: "")),
                 style = MaterialTheme.typography.bodySmall, color = tokens.muted,
             )
         }
@@ -612,7 +612,7 @@ private fun Composer() {
             takePicture.launch(uri)
         } catch (_: ActivityNotFoundException) {
             cameraUri = null
-            imageError = "No camera app is installed"
+            imageError = Words.t("chat.cameraMissing")
         }
     }
 
