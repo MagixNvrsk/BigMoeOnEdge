@@ -208,7 +208,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                 val planning = engine.info?.state == "planning"
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text((if (planning) "Measuring this phone, then loading" else "Loading the model") + ", $elapsed s", fontSize = 13.sp)
+                    Text((Words.t(if (planning) "models.loading.planning" else "models.loading.model")) + ", $elapsed s", fontSize = 13.sp)
                 }
                 if (planning) PlanProgressCard(engine.planProgress)
             }
