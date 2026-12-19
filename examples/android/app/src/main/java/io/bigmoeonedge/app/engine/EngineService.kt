@@ -265,6 +265,7 @@ class EngineService : Service() {
             )
         } catch (t: Throwable) {
             server = null
+            EngineLog.recordStartFailure(applicationContext, t)
             Engine.serverExited(launch, -1, Words.t("engine.startFailed"))
         }
     }
