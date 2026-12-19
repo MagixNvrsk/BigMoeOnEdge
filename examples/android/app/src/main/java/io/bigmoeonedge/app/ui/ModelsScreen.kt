@@ -191,7 +191,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         ) {
             EngineDown(engine)
             if (engine.info?.state == "error") {
-                Text("${Words.t("models.loadFailedText", "error" to engine.info?.error.orEmpty())} ${engine.info?.error.orEmpty()}", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                Text(Words.t("models.loadFailedText", "error" to engine.info?.error.orEmpty()), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
             if (engine.loading) {
                 // Seconds since the load began, so a long load reads as progress rather than as a hang.
@@ -496,7 +496,7 @@ private fun AdvisorAction(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val local = row?.local
     when {
-        row?.state == RowState.LOADED -> Text(Words.t("models.loaded"), fontSize = 13.sp, color = muted)
+        row?.state == RowState.LOADED -> Text(Words.t("models.loadedState"), fontSize = 13.sp, color = muted)
         row?.state == RowState.ON_DEVICE && local != null ->
             Button(shape = Corner, colors = primaryButtonColors(), onClick = { onLoad(local.path) }, enabled = canLoad) { Text(Words.t("models.load")) }
         row?.state == RowState.ON_DEVICE -> Text(Words.t("models.onPhone"), fontSize = 13.sp, color = muted)
