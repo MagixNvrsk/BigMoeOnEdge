@@ -314,10 +314,28 @@ void judge_remote_files(const RemoteHeader & h,
     }
     // The verdict as sentences and codes (hf_repo.h: FitVerdict), for a UI to show as they are, and
     // whether it runs here and is good here (model_pick.h), so no UI keeps a threshold of its own.
+    const uint64_t disk_needed =
+        (bytes > present ? bytes - present : 0) + beside_needed;
+    const uint64_t mapped_bytes = std::min(in.mapped_bytes, in.dense_bytes);
+    const uint64_t resident_bytes = in.dense_bytes - mapped_bytes;
     out["verdict"] = json{{"downloadable", v.downloadable},
                           {"mode", v.mode},
                           {"disk", v.disk},
+                          {"disk_code", v.disk_code},
+                          {"disk_args", json{{"needed_bytes", disk_needed},
+                                             {"present_bytes", present},
+                                             {"free_bytes", disk_free}}},
                           {"memory", v.memory},
+                          {"memory_code", v.memory_code},
+                          {"memory_args", json{{"file_bytes", bytes},
+                                               {"budget_bytes", v.budget},
+                                               {"resident_bytes", resident_bytes},
+                                               {"mapped_bytes", mapped_bytes},
+                                               {"token_cycle_bytes", in.token_cycle},
+                                               {"session_held_bytes", loaded.held_bytes},
+                                               {"session_model", loaded.model},
+                                               {"refusal", in.refusal},
+                                               {"role", role}}},
                           {"fit", v.fit},
                           {"headline", v.headline},
                           {"summary", v.summary},

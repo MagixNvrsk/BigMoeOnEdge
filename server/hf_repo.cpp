@@ -502,12 +502,15 @@ FitVerdict verdict_parts(const FitInputs & in) {
     FitVerdict v;
     const uint64_t needed = (in.file_bytes > in.present_bytes ? in.file_bytes - in.present_bytes : 0) + in.beside_bytes;
     if (in.disk_free == 0) {
+        v.disk_code = "unknown";
         v.disk = "free space in the models folder could not be read";
     } else if (needed > in.disk_free) {
+        v.disk_code = "insufficient";
         v.downloadable = false;
         v.disk = "needs " + mib(needed) + " of disk and the models folder has " + mib(in.disk_free) +
                  " free: " + mib(needed - in.disk_free) + " short";
     } else {
+        v.disk_code = "enough";
         v.disk = "needs " + mib(needed) + " of disk" +
                  (in.present_bytes ? " (" + mib(in.present_bytes) + " already here)" : "") +
                  "; the models folder has " + mib(in.disk_free) + " free";
@@ -517,6 +520,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.fit = "unknown";
         v.headline = "Nothing could be read about this file";
         v.summary = "Nothing could be read about this file, so it could not be checked.";
+        v.memory_code = "unreadable";
         v.memory = "the file's header could not be read, so nothing about it is known";
         v.summary_code = "unreadable";
         return v;
@@ -547,6 +551,8 @@ FitVerdict verdict_parts(const FitInputs & in) {
         while (*c->role && in.role != c->role)
             ++c;
         v.mode = "not a model";
+        v.memory_code = in.role == "projector" ? "projector" : in.role == "adapter" ? "adapter" :
+                        in.role == "draft" ? "draft" : "other";
         v.fit = c->useful ? "companion" : "not_a_model";
         v.headline = c->headline;
         v.summary = c->summary;
@@ -578,13 +584,16 @@ FitVerdict verdict_parts(const FitInputs & in) {
     // is free now, slow where it does not, and no claim where the free memory is not known.
     const auto whole_model = [&](FitVerdict & w) {
         if (!budget) {
+            w.memory_code = "dense_unknown";
             w.summary = "Runs here. The memory free now could not be read, so its speed is not known.";
             w.summary_code = "whole_unknown";
         } else if (in.file_bytes <= budget) {
+            w.memory_code = "dense_fits";
             w.summary = "Runs here, whole in memory: the fastest answers.";
             w.summary_code = "whole_fits";
             w.tone = "ok";
         } else {
+            w.memory_code = "dense_slow";
             w.summary = "Runs here, but it is larger than the memory free now: expect slow answers.";
             w.summary_code = "whole_slow";
             w.tone = "warn";
@@ -596,6 +605,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.fit = "no_streaming";
         v.headline = budget && in.file_bytes <= budget ? "Runs here without streaming, whole in memory"
                                                        : "Runs here without streaming, read from the file";
+        v.memory_code = "dense";
         v.memory =
             "a dense model: this engine runs it whole from the file, nothing is streamed" +
             (budget ? std::string("; it is ") + mib(in.file_bytes) + " against " + mib(budget) +
@@ -611,6 +621,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.mode = "plain mmap";
         v.fit = "no_streaming";
         v.headline = "Runs here without streaming";
+        v.memory_code = "moe_unstreamable";
         v.memory = "a MoE model whose experts this engine does not stream" +
                    (in.refusal.empty() ? std::string() : ": " + in.refusal) + "; it runs whole from the file";
         whole_model(v);
@@ -622,6 +633,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
     // What stays resident is the plan's: the dense weights but the tables it leaves mapped.
     const uint64_t mapped = std::min(in.mapped_bytes, in.dense_bytes);
     const uint64_t resident = in.dense_bytes - mapped;
+    v.memory_code = "stream_unknown";
     v.memory = "the experts stream from flash and " + mib(resident) + " stays resident" +
                (mapped ? " (the " + mib(mapped) + " of tables read a row at a time stay on the file)" : std::string()) +
                ", plus a cache of at least one token cycle (" + mib(in.token_cycle) + ")";
@@ -632,12 +644,14 @@ FitVerdict verdict_parts(const FitInputs & in) {
                                     : "; that is more than the " + mib(budget) + " this process may hold" + credit +
                                           ", so the plan will decline or run it slowly";
         if (floor > budget) {
+            v.memory_code = "stream_too_large";
             v.fit = "will_not_fit";
             v.headline = "Will not fit in the memory this process may hold";
             v.summary = "Too large for the memory free here now: it may not start, or answer very slowly.";
             v.summary_code = "stream_too_large";
             v.tone = "err";
         } else {
+            v.memory_code = "stream_fits";
             v.summary = in.file_bytes <= budget
                             ? "Runs here, within the memory free now."
                             : "Runs here. It is larger than the memory free now, so it reads the parts it needs from "

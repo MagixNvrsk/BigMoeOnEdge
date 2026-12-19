@@ -2402,12 +2402,14 @@ static void hf_tests() {
     in.token_cycle = 512ull << 20;
     in.budget = 6ull << 30;
     FitVerdict v = fit_verdict(in);
-    check(!v.downloadable && v.disk.find("6144 MiB short") != std::string::npos && v.mode == "streams",
+    check(!v.downloadable && v.disk_code == "insufficient" &&
+              v.disk.find("6144 MiB short") != std::string::npos && v.mode == "streams",
           "hf: a disk too small is the one thing that refuses the download, and says by how much");
     in.disk_free = 40ull << 30;
     in.present_bytes = 2ull << 30;
     v = fit_verdict(in);
-    check(v.downloadable && v.disk.find("needs 8192 MiB") != std::string::npos &&
+    check(v.downloadable && v.disk_code == "enough" &&
+              v.disk.find("needs 8192 MiB") != std::string::npos &&
               v.memory.find("fits in the 6144 MiB") != std::string::npos,
           "hf: what is already on disk is not downloaded again, and the floor against the budget");
     in.budget = 1ull << 30;
@@ -2434,7 +2436,8 @@ static void hf_tests() {
     check(v.mode == "plain mmap" && v.memory.find(in.refusal) != std::string::npos,
           "hf: a refused MoE carries the reason");
     in.readable = false;
-    check(fit_verdict(in).mode == "not readable" && fit_verdict(in).summary_code == "unreadable",
+    check(fit_verdict(in).mode == "not readable" && fit_verdict(in).summary_code == "unreadable" &&
+              fit_verdict(in).memory_code == "unreadable",
           "hf: an unreadable header is a fact, not a guess");
 
     in.readable = true;
@@ -2470,7 +2473,8 @@ static void hf_tests() {
     in.token_cycle = 600ull << 20;
     in.budget = 450ull << 20;
     v = fit_verdict(in);
-    check(v.memory.find("more than the 450 MiB") != std::string::npos && v.budget == (450ull << 20),
+    check(v.memory_code == "stream_too_large" &&
+              v.memory.find("more than the 450 MiB") != std::string::npos && v.budget == (450ull << 20),
           "hf: with nothing loaded, the budget is what is free now");
     in.session_model = "Qwen3.6-35B-A3B-Q4_K_M.gguf";
     v = fit_verdict(in);
@@ -2497,7 +2501,8 @@ static void hf_tests() {
     f.dense_bytes = 1ull << 30;
     f.token_cycle = 512ull << 20;
     f.budget = 6ull << 30;
-    check(fit_verdict(f).fit == "fits" && !fit_verdict(f).headline.empty() &&
+    check(fit_verdict(f).fit == "fits" && fit_verdict(f).memory_code == "stream_fits" &&
+              fit_verdict(f).disk_code == "enough" && !fit_verdict(f).headline.empty() &&
               fit_verdict(f).summary_code == "stream_reads_storage",
           "hf: a floor under the budget fits and has a stable summary code");
     f.budget = 1ull << 30;
