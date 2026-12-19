@@ -16,6 +16,7 @@ import io.bigmoeonedge.app.data.hfSearchBody
 import io.bigmoeonedge.app.data.hfRequestBody
 import io.bigmoeonedge.app.data.ModelCheck
 import io.bigmoeonedge.app.data.Telemetry
+import io.bigmoeonedge.app.text.Words
 import io.bigmoeonedge.app.data.applyDone
 import io.bigmoeonedge.app.data.applyToken
 import kotlinx.coroutines.CoroutineScope
@@ -328,7 +329,15 @@ data class PlanResult(
         fun of(o: JSONObject): PlanResult = base(o).copy(
             sentence = o.optJSONObject("summary")?.optString("sentence").orEmpty(),
             lanes = objects(o.optJSONObject("summary")?.optJSONArray("lanes")).map {
-                PlanLane(it.optString("label").ifEmpty { it.optString("phase") }, strings(it.optJSONArray("on")))
+                PlanLane(
+                    label = when (it.optString("phase")) {
+                        "prompt" -> Words.t("plan.device.lane.prompt")
+                        "tokens" -> Words.t("plan.device.lane.tokens")
+                        else -> it.optString("label").ifEmpty { it.optString("phase") }
+                    },
+                    on = strings(it.optJSONArray("on")),
+                    phase = it.optString("phase"),
+                )
             },
             predictedSPerToken = o.optJSONObject("predicted")?.optDouble("s_per_token", 0.0) ?: 0.0,
             predictedHitPct = o.optJSONObject("predicted")?.optDouble("cache_hit_pct", -1.0) ?: -1.0,
@@ -352,18 +361,36 @@ data class PlanResult(
                 )
             },
             devices = objects(o.optJSONArray("devices")).map {
+                val uses = strings(it.optJSONArray("uses"))
+                val status = it.optString("status")
+                val fallbackBadge = it.optString("badge").ifEmpty { status }
+                val badge = when (status) {
+                    "refused" -> Words.t("plan.device.badge.refused")
+                    "unusable" -> Words.t("plan.device.badge.unusable")
+                    "unused" -> Words.t("plan.device.badge.unused")
+                    "used" -> uses.mapNotNull { use ->
+                        when (use) {
+                            "layers" -> Words.t("plan.device.use.layers")
+                            "prompt" -> Words.t("plan.device.use.prompt")
+                            "tokens" -> Words.t("plan.device.use.tokens")
+                            else -> null
+                        }
+                    }.joinToString(" · ").ifEmpty { fallbackBadge }
+                    else -> fallbackBadge
+                }
                 PlanDevice(
                     name = it.optString("name"),
                     description = it.optString("description"),
                     cpu = it.optBoolean("cpu"),
                     promptRatio = it.optDouble("prompt_ratio", 0.0),
                     rateText = it.optString("rate_text"),
-                    status = it.optString("status"),
-                    badge = it.optString("badge").ifEmpty { it.optString("status") },
+                    status = status,
+                    badge = badge,
                     why = it.optString("why"),
                     kind = it.optString("kind"),
                     backend = it.optString("backend"),
                     picture = PlanPicture.of(it.optJSONObject("picture")),
+                    uses = uses,
                 )
             },
             devicesNoneText = o.optString("devices_none_text"),
@@ -407,7 +434,7 @@ data class PlanResult(
 // a code (`status`) is kept only to pick a colour.
 
 /** Which phase runs where, in words, on these devices by name. */
-data class PlanLane(val label: String, val on: List<String>)
+data class PlanLane(val label: String, val on: List<String>, val phase: String = "")
 
 data class PlanMeasured(val sPerToken: Double, val cacheHitPct: Double, val tokens: Int)
 
@@ -444,6 +471,8 @@ data class PlanDevice(
     val kind: String = "",
     val backend: String = "",
     val picture: PlanPicture? = null,
+    /** Stable role codes from the planner, used to render a localized badge. */
+    val uses: List<String> = emptyList(),
 )
 
 /**
