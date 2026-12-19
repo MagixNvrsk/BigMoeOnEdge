@@ -372,7 +372,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
             fontFamily = MonoFont, fontSize = 15.sp, modifier = Modifier.fillMaxWidth(),
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(shape = Corner, onClick = { showKey = !showKey }) { Text(if (showKey) "Hide" else "Show") }
+            TextButton(shape = Corner, onClick = { showKey = !showKey }) { Text(Words.t(if (showKey) "action.hideValue" else "action.showValue")) }
             TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(key)) }) { Text(Words.t("action.copy")) }
             TextButton(shape = Corner, onClick = { key = AppPrefs.regenerateApiKey(context); Engine.restart(context) }) { Text(Words.t("network.newKey")) }
         }
@@ -453,7 +453,7 @@ private fun Updates(serverUp: Boolean) {
                     Hint(Words.t("updates.none"))
                 } else {
                     Text(Words.t("updates.current", "version" to i.current), fontSize = 13.sp)
-                    Text(if (i.available) "Version ${i.latest} is available." else "It is the latest.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(Words.t(if (i.available) "updates.available" else "updates.latest", "version" to i.latest), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             OutlinedButton(
