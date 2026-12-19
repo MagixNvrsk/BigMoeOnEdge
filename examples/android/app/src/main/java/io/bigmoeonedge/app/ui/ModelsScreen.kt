@@ -106,7 +106,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         focusId = e.id
     }
     fun download(e: CatalogEntry) = scope.launch {
-        runCatching { startEntry(e) }.onFailure { say("${e.title}: ${it.message ?: "download failed to start"}") }
+        runCatching { startEntry(e) }.onFailure { say("${e.title}: ${it.message ?: Words.t("models.error.downloadStart")}") }
     }
     // A model added from a repository or a link is a catalog entry like the others, downloaded in the
     // same breath; a download that does not start throws back to the card that asked.
@@ -161,7 +161,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
             busy = id in getting,
             canLoad = canLoad,
             progress = { e -> ModelDownloader.entryProgress(context, e, progress) },
-            onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message ?: "load failed") } } },
+            onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message ?: Words.t("models.error.load")) } } },
             onDownload = { download(it) },
             onGetFound = { m -> getFound(m, check) },
         )
@@ -241,9 +241,9 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                             refreshKey++ // the kept .part turns the row into Resume
                         }
                     },
-                    onDeletePartial = { e -> scope.launch { Engine.deletePartial(e.id).onFailure { say(it.message ?: "could not delete the partial download") } } },
+                    onDeletePartial = { e -> scope.launch { Engine.deletePartial(e.id).onFailure { say(it.message ?: Words.t("models.error.deletePartial")) } } },
                     onDelete = r.local?.takeIf { m -> r.deleteName != null || ModelManager.canDelete(m.files.map(::File)) }?.let { m -> { askDelete(r.title, m, r.deleteName) } },
-                    onForget = { e -> scope.launch { Engine.removeAdded(e.id).onFailure { say(it.message ?: "could not forget it") } } },
+                    onForget = { e -> scope.launch { Engine.removeAdded(e.id).onFailure { say(it.message ?: Words.t("models.error.forget")) } } },
                 )
             }
 
@@ -253,9 +253,9 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     Section(Words.t("models.searchAny"))
                     Steps(
                         listOf(
-                            "Find a model: search by name, or paste a repository.",
-                            "Check it fits here: the server reads its header and measures it against this phone, before any download.",
-                            "Download, then Load: Load appears on its row when it is done.",
+                            Words.t("models.steps.find"),
+                            Words.t("models.steps.check"),
+                            Words.t("models.steps.download"),
                         ),
                     )
                     HuggingFaceSection(onAdded = added)
@@ -284,7 +284,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     if (companions.isNotEmpty()) {
                         Hint(Words.tp("models.companions", companions.size))
                         companions.forEach { m ->
-                            CompanionRow(m, onUse = { scope.launch { Engine.toggleCompanion(m).onFailure { say(it.message ?: "the setting was refused") } } }, onDelete = m.takeIf { serverDeleteName(it, models.modelsDir) != null || ModelManager.canDelete(it.files.map(::File)) }
+                            CompanionRow(m, onUse = { scope.launch { Engine.toggleCompanion(m).onFailure { say(it.message ?: Words.t("models.error.settingRefused")) } } }, onDelete = m.takeIf { serverDeleteName(it, models.modelsDir) != null || ModelManager.canDelete(it.files.map(::File)) }
                                 ?.let { { askDelete(m.name, m, serverDeleteName(m, models.modelsDir)) } })
                         }
                     }
@@ -340,10 +340,10 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                         scope.launch {
                             val name = t.serverName
                             if (name != null) {
-                                Engine.deleteLocal(name).onFailure { say(it.message ?: "could not delete it") }
+                                Engine.deleteLocal(name).onFailure { say(it.message ?: Words.t("models.error.delete")) }
                             } else {
                                 val kept = withContext(Dispatchers.IO) { t.files.filter { it.exists() && !it.delete() } }
-                                if (kept.isNotEmpty()) say("Could not delete ${kept.joinToString { it.name }}")
+                                if (kept.isNotEmpty()) say(Words.t("models.error.deleteSome", "names" to kept.joinToString { it.name }))
                             }
                             deleteTarget = null
                             refreshKey++
@@ -432,13 +432,13 @@ private fun ModelRow(
                 formatBytes(size),
                 m?.arch?.ifEmpty { null },
                 // How it runs is the header's to say: nothing while shards are missing or it is unread.
-                m?.takeIf { it.complete && it.arch.isNotEmpty() }?.let { if (it.streamable) "streams" else "not a MoE this build streams" },
-                m?.takeIf { r.state == RowState.INCOMPLETE || r.state == RowState.PARTIAL }?.let { "${it.files.size} of ${it.shards} shards here" }
-                    ?: m?.shards?.takeIf { it > 1 }?.let { "$it shards" },
+                m?.takeIf { it.complete && it.arch.isNotEmpty() }?.let { if (it.streamable) Words.t("models.meta.streams") else Words.t("models.meta.notMoeStreams") },
+                m?.takeIf { r.state == RowState.INCOMPLETE || r.state == RowState.PARTIAL }?.let { Words.t("models.meta.shardsPresent", "present" to it.files.size, "total" to it.shards) }
+                    ?: m?.shards?.takeIf { it > 1 }?.let { Words.t("models.meta.shards", "n" to it) },
                 m?.name?.takeIf { it != r.title },
-                m?.folder?.ifEmpty { null }?.let { "in $it" },
-                m?.dir?.takeIf { it.isNotEmpty() && it != modelsDir }?.let { "in $it" },
-                e?.added?.takeIf { it }?.let { "added" },
+                m?.folder?.ifEmpty { null }?.let { Words.t("models.meta.folder", "folder" to it) },
+                m?.dir?.takeIf { it.isNotEmpty() && it != modelsDir }?.let { Words.t("models.meta.folder", "folder" to it) },
+                e?.added?.takeIf { it }?.let { Words.t("models.meta.added") },
             ).joinToString(", "),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -503,7 +503,7 @@ private fun AdvisorAction(
         row?.state == RowState.DOWNLOADING -> {
             val p = entry?.let(progress)
             Text(
-                if (p != null && p.totalBytes > 0) "${(100 * p.downloadedBytes / p.totalBytes).coerceIn(0, 100)}%" else "Downloading",
+                if (p != null && p.totalBytes > 0) "${(100 * p.downloadedBytes / p.totalBytes).coerceIn(0, 100)}%" else Words.t("models.state.downloading"),
                 fontSize = 13.sp, color = muted,
             )
         }
@@ -523,7 +523,7 @@ private fun CompanionRow(m: LocalModel, onUse: () -> Unit, onDelete: (() -> Unit
     Column {
         Text(m.name, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Hint(
-            listOf(FileRole.label(m.role), formatBytes(m.bytes), FileRole.goesWith(m.goesWith, m.fits), if (m.folder.isEmpty()) "" else "in ${m.folder}")
+            listOf(FileRole.label(m.role), formatBytes(m.bytes), FileRole.goesWith(m.goesWith, m.fits), if (m.folder.isEmpty()) "" else Words.t("models.meta.folder", "folder" to m.folder))
                 .filter { it.isNotEmpty() }.joinToString(", "),
         )
         val choosable = m.settingKey.isNotEmpty()
@@ -556,7 +556,7 @@ private fun LinkImport(onAdded: suspend (CatalogEntry) -> Unit) {
         error = ""
         Engine.addUrl(url.trim()).fold(
             onSuccess = { e -> runCatching { onAdded(e) }.onSuccess { url = "" }.onFailure { error = it.message ?: "download failed to start" } },
-            onFailure = { error = it.message ?: "the link was refused" },
+            onFailure = { error = it.message ?: Words.t("models.error.linkRefused") },
         )
         busy = false
     }
@@ -584,10 +584,10 @@ private fun DownloadProgress(p: ModelDownloader.Progress, onCancel: (() -> Unit)
     if (showName) Text(p.name, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Text(
         when {
-            p.state == ModelDownloader.State.PAUSED -> p.reason ?: "paused"
+            p.state == ModelDownloader.State.PAUSED -> p.reason ?: Words.t("models.error.paused")
             pct != null -> String.format(Locale.US, "%d%% (%d / %d MiB)", (pct * 100).toInt(), p.downloadedBytes shr 20, p.totalBytes shr 20)
             p.downloadedBytes > 0 -> String.format(Locale.US, "%d MiB", p.downloadedBytes shr 20)
-            else -> "Starting…"
+            else -> Words.t("models.error.starting")
         },
         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
