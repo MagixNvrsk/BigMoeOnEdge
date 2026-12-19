@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import io.bigmoeonedge.app.text.Words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -167,7 +168,7 @@ object ModelDownloader {
                     WorkInfo.State.FAILED -> if (settled.add(info.id) && primed) {
                         outcomes += Event.Failed(
                             name,
-                            info.outputData.getString(DownloadWorker.KEY_ERROR) ?: "download failed",
+                            info.outputData.getString(DownloadWorker.KEY_ERROR) ?: Words.t("download.error.unknown"),
                         )
                     }
                     WorkInfo.State.CANCELLED -> settled.add(info.id) // user cancelled: no error to surface
