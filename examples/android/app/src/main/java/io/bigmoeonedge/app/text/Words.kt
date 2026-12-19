@@ -164,7 +164,7 @@ object Words {
         "hf.fact.diskLine" to "On disk: ~{size}{files}",
         "hf.fact.experts" to "Experts",
         "hf.fact.expertsLine" to "Experts: {total}, {used} per token",
-        "hf.fact.files" to " in {n} files",
+        "hf.fact.files" to "in {n} files",
         "hf.fact.flash" to "Experts on flash",
         "hf.fact.flashLine" to "Experts on flash: ~{size}, ~{token} MiB a token",
         "hf.fact.layers" to "Layers",
