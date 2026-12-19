@@ -2493,20 +2493,27 @@ static void hf_tests() {
     f.dense_bytes = 1ull << 30;
     f.token_cycle = 512ull << 20;
     f.budget = 6ull << 30;
-    check(fit_verdict(f).fit == "fits" && !fit_verdict(f).headline.empty(), "hf: a floor under the budget fits");
+    check(fit_verdict(f).fit == "fits" && !fit_verdict(f).headline.empty() &&
+              fit_verdict(f).summary_code == "stream_reads_storage",
+          "hf: a floor under the budget fits and has a stable summary code");
     f.budget = 1ull << 30;
-    check(fit_verdict(f).fit == "will_not_fit", "hf: a floor past the budget will not fit");
+    check(fit_verdict(f).fit == "will_not_fit" && fit_verdict(f).summary_code == "stream_too_large",
+          "hf: a floor past the budget will not fit");
     f.budget = 0;
-    check(fit_verdict(f).fit == "unknown" && fit_verdict(f).headline.find("could not be read") != std::string::npos,
+    check(fit_verdict(f).fit == "unknown" && fit_verdict(f).summary_code == "stream_unknown" &&
+              fit_verdict(f).headline.find("could not be read") != std::string::npos,
           "hf: an unknown budget is no fit claimed: the code is unknown, the headline says why");
     f.streamable = false;
     check(fit_verdict(f).fit == "no_streaming", "hf: a MoE this build does not stream runs without streaming");
     f.is_moe = false;
     check(fit_verdict(f).fit == "no_streaming", "hf: so does a dense model");
     f.disk_free = 1ull << 30;
-    check(fit_verdict(f).fit == "no_disk" && !fit_verdict(f).downloadable, "hf: a disk too small comes first");
+    check(fit_verdict(f).fit == "no_disk" && fit_verdict(f).summary_code == "no_disk" &&
+              !fit_verdict(f).downloadable,
+          "hf: a disk too small comes first");
     f.role = "draft";
-    check(fit_verdict(f).fit == "not_a_model", "hf: but a file that is no model says that first");
+    check(fit_verdict(f).fit == "not_a_model" && fit_verdict(f).summary_code == "draft",
+          "hf: but a file that is no model says that first");
 
     // The same answer for a person: a sentence with no engine term, and the tone a UI colours it by.
     const auto plain = [](const FitVerdict & w) {
@@ -2522,13 +2529,16 @@ static void hf_tests() {
     s.token_cycle = 512ull << 20;
     s.budget = 6ull << 30;
     v = fit_verdict(s);
-    check(v.tone == "ok" && plain(v) && v.summary.find("larger than the memory free now") != std::string::npos,
+    check(v.tone == "ok" && v.summary_code == "stream_reads_storage" && plain(v) &&
+              v.summary.find("larger than the memory free now") != std::string::npos,
           "summary: a model that streams runs here, and is said to read what it needs from storage");
     s.budget = 12ull << 30;
-    check(fit_verdict(s).tone == "ok" && fit_verdict(s).summary.find("within the memory") != std::string::npos,
+    check(fit_verdict(s).tone == "ok" && fit_verdict(s).summary_code == "stream_fits" &&
+              fit_verdict(s).summary.find("within the memory") != std::string::npos,
           "summary: one that is smaller than what is free is said to be within it");
     s.budget = 1ull << 30;
-    check(fit_verdict(s).tone == "err" && plain(fit_verdict(s)),
+    check(fit_verdict(s).tone == "err" && fit_verdict(s).summary_code == "stream_too_large" &&
+              plain(fit_verdict(s)),
           "summary: a floor past the budget is too large, in red");
     s.budget = 0;
     check(fit_verdict(s).tone.empty() && plain(fit_verdict(s)), "summary: an unknown budget claims no tone");
@@ -2544,7 +2554,8 @@ static void hf_tests() {
           "summary: a disk too small comes first here too");
     s.readable = false;
     s.disk_free = 40ull << 30;
-    check(fit_verdict(s).tone.empty() && plain(fit_verdict(s)), "summary: an unreadable header claims nothing");
+    check(fit_verdict(s).tone.empty() && fit_verdict(s).summary_code == "unreadable" && plain(fit_verdict(s)),
+          "summary: an unreadable header claims nothing");
     f.readable = false;
     check(fit_verdict(f).fit == "no_disk", "hf: an unreadable file on a full disk is still refused for the disk");
     f.disk_free = 40ull << 30;
