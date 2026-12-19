@@ -57,6 +57,58 @@ data class ModelCheck(
     companion object {
         private fun JSONObject.positive(key: String): Double? = optDouble(key, Double.NaN).takeIf { it > 0 }
 
+        private fun diskText(v: JSONObject): String {
+            val args = v.optJSONObject("disk_args") ?: JSONObject()
+            val needed = formatBytes(args.optLong("needed_bytes", 0))
+            val present = args.optLong("present_bytes", 0)
+            val free = formatBytes(args.optLong("free_bytes", 0))
+            return when (v.optString("disk_code")) {
+                "unknown" -> Words.t("hf.disk.unknown")
+                "insufficient" -> Words.t("hf.disk.insufficient", "needed" to needed, "free" to free)
+                "enough" -> if (present > 0) {
+                    Words.t("hf.disk.enoughPresent", "needed" to needed, "present" to formatBytes(present), "free" to free)
+                } else {
+                    Words.t("hf.disk.enough", "needed" to needed, "free" to free)
+                }
+                else -> v.optString("disk", "")
+            }
+        }
+
+        private fun memoryText(v: JSONObject): String {
+            val args = v.optJSONObject("memory_args") ?: JSONObject()
+            val file = formatBytes(args.optLong("file_bytes", 0))
+            val budget = formatBytes(args.optLong("budget_bytes", 0))
+            val resident = formatBytes(args.optLong("resident_bytes", 0))
+            val mapped = formatBytes(args.optLong("mapped_bytes", 0))
+            val cycle = formatBytes(args.optLong("token_cycle_bytes", 0))
+            val refusal = args.optString("refusal", "")
+            val line = when (v.optString("memory_code")) {
+                "unreadable" -> Words.t("hf.memory.unreadable")
+                "projector" -> Words.t("hf.memory.projector")
+                "adapter" -> Words.t("hf.memory.adapter")
+                "draft" -> Words.t("hf.memory.draft")
+                "other" -> Words.t("hf.memory.other")
+                "dense_unknown" -> Words.t("hf.memory.denseUnknown", "size" to file)
+                "dense_fits" -> Words.t("hf.memory.denseFits", "size" to file, "budget" to budget)
+                "dense_slow" -> Words.t("hf.memory.denseSlow", "size" to file, "budget" to budget)
+                "dense" -> Words.t("hf.memory.dense", "size" to file, "budget" to budget)
+                "moe_unstreamable" -> Words.t("hf.memory.moeUnstreamable", "reason" to if (refusal.isNotBlank()) ": $refusal" else "")
+                "stream_unknown" -> Words.t("hf.memory.streamUnknown", "resident" to resident, "mapped" to mapped, "cycle" to cycle)
+                "stream_fits" -> Words.t("hf.memory.streamFits", "resident" to resident, "cycle" to cycle, "budget" to budget)
+                "stream_too_large" -> Words.t("hf.memory.streamTooLarge", "resident" to resident, "cycle" to cycle, "budget" to budget)
+                else -> v.optString("memory", "")
+            }
+            val sessionModel = args.optString("session_model", "")
+            if (sessionModel.isBlank()) return line
+            val held = args.optLong("session_held_bytes", 0)
+            val note = if (held > 0) {
+                Words.t("hf.memory.sessionCredit", "size" to formatBytes(held), "model" to sessionModel)
+            } else {
+                Words.t("hf.memory.sessionUnloaded", "model" to sessionModel)
+            }
+            return listOf(line, note).filter { it.isNotBlank() }.joinToString(" ")
+        }
+
         fun of(o: JSONObject): ModelCheck {
             val v = o.optJSONObject("verdict") ?: JSONObject()
             val est = o.optJSONObject("estimate")
@@ -82,8 +134,9 @@ data class ModelCheck(
                 },
                 tone = v.optString("tone", ""),
                 headline = v.optString("headline", ""),
-                disk = v.optString("disk", ""),
-                memory = v.optString("memory", ""),
+                // Prefer stable codes and numeric arguments; older servers still supply English sentences.
+                disk = diskText(v),
+                memory = memoryText(v),
                 mode = v.optString("mode", ""),
                 runsHere = v.optBoolean("runs_here", false),
                 goodHere = v.optBoolean("good_here", false),
