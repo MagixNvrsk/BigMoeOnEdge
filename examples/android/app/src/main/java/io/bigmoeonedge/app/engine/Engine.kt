@@ -34,6 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.ConnectException
 import java.net.SocketTimeoutException
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -364,6 +365,7 @@ data class PlanResult(
                 val uses = strings(it.optJSONArray("uses"))
                 val status = it.optString("status")
                 val fallbackBadge = it.optString("badge").ifEmpty { status }
+                val promptRatio = it.optDouble("prompt_ratio", 0.0)
                 val badge = when (status) {
                     "refused" -> Words.t("plan.device.badge.refused")
                     "unusable" -> Words.t("plan.device.badge.unusable")
@@ -382,8 +384,15 @@ data class PlanResult(
                     name = it.optString("name"),
                     description = it.optString("description"),
                     cpu = it.optBoolean("cpu"),
-                    promptRatio = it.optDouble("prompt_ratio", 0.0),
-                    rateText = it.optString("rate_text"),
+                    promptRatio = promptRatio,
+                    rateText = when {
+                        it.optBoolean("cpu") -> Words.t("plan.device.rate.reference")
+                        promptRatio <= 0.0 -> Words.t("plan.device.rate.unmeasured")
+                        else -> Words.t(
+                            "plan.device.rate.prompt",
+                            "ratio" to String.format(Locale.US, if (promptRatio >= 10.0) "%.0f" else "%.1f", promptRatio),
+                        )
+                    },
                     status = status,
                     badge = badge,
                     why = when (it.optString("why_code")) {
@@ -406,7 +415,12 @@ data class PlanResult(
                     uses = uses,
                 )
             },
-            devicesNoneText = o.optString("devices_none_text"),
+            devicesNoneText = when (o.optString("devices_none")) {
+                "build" -> Words.t("plan.device.none.build")
+                "machine" -> Words.t("plan.device.none.machine")
+                "not_probed" -> Words.t("plan.device.none.notProbed")
+                else -> o.optString("devices_none_text")
+            },
             none = o.optBoolean("none", false),
             cached = o.optBoolean("cached", false),
             host = o.optJSONObject("host")?.let {
