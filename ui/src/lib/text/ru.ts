@@ -1465,7 +1465,7 @@ export const ru = {
   'hf.fact.resident': 'В памяти',
   'hf.fact.flash': 'Эксперты на накопителе',
   'hf.fact.disk': 'На диске',
-  'hf.fact.files': 'в {n} файлах',
+  'hf.fact.files': ' в {n} файлах',
   'models.state.downloading': 'Загрузка',
   'hf.fact.expertsLine': 'Экспертов: {total}, используется на токен: {used}',
   'hf.fact.layersLine': 'Слоёв: {total} (с экспертами: {moe})',
