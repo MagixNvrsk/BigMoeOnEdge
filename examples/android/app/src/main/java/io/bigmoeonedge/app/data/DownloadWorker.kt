@@ -16,9 +16,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import java.io.RandomAccessFile
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -104,9 +108,9 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             // Denied, not failing: no back-off brings the network back, so say where the switch is.
             if (isNetworkDenied(t)) return fail(Words.t("download.error.networkDenied"))
             // The host said no (a link to nothing, a token it wants): asking again cannot change it.
-            if (t is HttpRefused) return fail(t.message ?: "refused")
+            if (t is HttpRefused) return fail(t.message ?: Words.t("download.error.unknown"))
             // Transient network error: keep the .part and let WorkManager back off and resume.
-            retryOrFail(t.message ?: "network error")
+            retryOrFail(downloadFailureMessage(t))
         }
     }
 
@@ -248,6 +252,17 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         private const val NOTIF_ID = 42
         private const val MAX_ATTEMPTS = 5
     }
+}
+
+/**
+ * Convert transport failures into user-facing localized text. Raw exception messages often come
+ * from Android or remote servers and are not reliably translated or safe to show in the UI.
+ */
+internal fun downloadFailureMessage(error: Throwable): String = when (error) {
+    is HttpRefused -> error.message ?: Words.t("download.error.unknown")
+    is UnknownHostException, is SocketTimeoutException, is ConnectException, is IOException ->
+        Words.t("download.error.network")
+    else -> Words.t("download.error.unknown")
 }
 
 /** A definite answer from the host that no retry changes ([httpRefusal]): the download ends with it. */
