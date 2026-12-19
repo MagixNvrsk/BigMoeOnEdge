@@ -349,6 +349,7 @@ object Words {
         "metrics.records.correlate.pivot" to "the one the others are read against",
         "metrics.records.current" to "Recording",
         "metrics.records.failed" to "Something went wrong with the records:",
+        "metrics.records.listFailed" to "Could not load the records. Check that the engine is running, then try again.",
         "metrics.records.none" to "No records yet. Turn on Record each run, then load a model.",
         "metrics.records.none.on" to "No records yet: the next model loaded is recorded.",
         "metrics.records.nothing" to "This record has no figures to chart.",
