@@ -155,7 +155,7 @@ fun PlanScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         buildAnnotatedString {
-                            append("For ")
+                            append(Words.t("plan.android.for") + " ")
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(modelName) }
                         },
                         fontSize = 14.sp, modifier = Modifier.weight(1f),
@@ -173,8 +173,8 @@ fun PlanScreen(
             val loading = engine.loading
             if (loading) {
                 Text(
-                    "Loading the model; the plan of this load shows once the session opens." +
-                        if (plan?.available == true) " Below: the previous plan." else "",
+                    Words.t("plan.android.loadingModel") +
+                        if (plan?.available == true) " " + Words.t("plan.android.previousPlanBelow") else "",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -191,9 +191,9 @@ fun PlanScreen(
                 p.none -> Tile {
                     Text(Words.t("plan.android.notMeasured"), fontSize = 22.sp, lineHeight = 26.sp)
                     Text(
-                        if (modelName.isNotEmpty()) "Measure this phone for $modelName." else "Measure this phone to see what the plan does with the chosen model.",
+                        if (modelName.isNotEmpty()) Words.t("plan.android.measureForModel", "model" to modelName) else Words.t("plan.android.measureForChosenModel"),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    PrimaryAction(if (busy) "Measuring..." else "Measure", enabled = canMeasure) { measure() }
+                    PrimaryAction(if (busy) Words.t("plan.android.measuringAction") else Words.t("plan.android.measureAction"), enabled = canMeasure) { measure() }
                 }
                 else -> PlanBody(
                     p,
@@ -389,15 +389,15 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
             .border(1.dp, tokens.lineStrong, MatCorner).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 12.dp),
     ) {
         MatPart(
-            Role.STORAGE, p.host?.storagePicture, "Storage",
+            Role.STORAGE, p.host?.storagePicture, Words.t("plan.android.storage"),
             figure = f.storageGbs?.let { String.format(Locale.US, "%.1f", it) }, unit = "GB/s",
-            sub = if (p.modelFileBytes > 0) "Holds the model, ${formatBytes(p.modelFileBytes)}" else "Holds the model",
+            sub = if (p.modelFileBytes > 0) Words.t("plan.android.storageHoldsModel", "size" to formatBytes(p.modelFileBytes)) else Words.t("plan.android.storageHoldsModelShort"),
             out = Role.STORAGE,
         )
         MatConnector(
             Role.STORAGE,
-            if (p.declined) "The model is read from here once, as it loads."
-            else "The parts of the model not in memory are read from here while it writes.",
+            if (p.declined) Words.t("plan.android.storageReadOnce")
+            else Words.t("plan.android.storageReadDuringGeneration"),
         )
         val host = p.pools.firstOrNull { it.name == "host" } ?: p.pools.firstOrNull()
         val used = p.devices.filter { it.status == "used" }
@@ -405,9 +405,9 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
         val held = f.heldBytes?.let { formatBytes(it) }
         MatPart(
             Role.MEMORY, p.host?.memoryPicture,
-            host?.let { if (it.capBytes > 0) "Memory, ${formatBytes(it.capBytes)}" else it.label } ?: "Memory",
-            figure = held?.substringBefore(' '), unit = held?.let { "${it.substringAfter(' ')} held" }.orEmpty(),
-            sub = host?.takeIf { it.estimated }?.let { "An even share of the devices' sum" }.orEmpty(),
+            host?.let { if (it.capBytes > 0) Words.t("plan.android.memoryWithSize", "size" to formatBytes(it.capBytes)) else Words.t("plan.android.memory") } ?: Words.t("plan.android.memory"),
+            figure = held?.substringBefore(' '), unit = held?.let { Words.t("plan.android.memoryHeld", "unit" to it.substringAfter(' ')) }.orEmpty(),
+            sub = host?.takeIf { it.estimated }?.let { Words.t("plan.android.memoryEvenShare") }.orEmpty(),
             open = if (p.pools.isNotEmpty()) memoryOpen else null,
             onClick = { memoryOpen = !memoryOpen },
             // Opened, the memory's rows sit between this part and the next line, as the words say no
@@ -427,7 +427,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                 p.pools.filter { it !== host }.forEach { pool ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth()) {
-                            Text(pool.label + if (pool.estimated) " (an even share of the devices' sum)" else "", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(pool.label + if (pool.estimated) Words.t("plan.android.memoryEvenShareSuffix") else "", fontSize = 14.sp, modifier = Modifier.weight(1f))
                             if (pool.capBytes > 0) Text(Words.t("plan.android.of") + " " + formatBytes(pool.capBytes), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         MemoryBar(pool)
@@ -437,7 +437,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
             }
         }
         if (used.isNotEmpty()) {
-            MatConnector(Role.MEMORY, p.lanes.joinToString(", ") { "${it.label} on ${it.on.joinToString(" and ")}" })
+            MatConnector(Role.MEMORY, p.lanes.joinToString(", ") { Words.t("plan.android.laneOn", "label" to it.label, "devices" to it.on.joinToString(" / ")) })
             used.forEachIndexed { i, d ->
                 if (i > 0) MatConnector(Role.MEMORY, "")
                 MatPart(
@@ -799,7 +799,7 @@ private fun GroupTitle(title: String, count: Int?) {
 private fun Chevron(open: Boolean) {
     val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     Icon(
-        androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, contentDescription = if (open) "Close" else "Open",
+        androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, contentDescription = if (open) Words.t("plan.android.close") else Words.t("plan.android.open"),
         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp).rotate(turn),
     )
 }
