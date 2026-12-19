@@ -17,7 +17,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.EOFException
 import java.io.File
-import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import java.io.RandomAccessFile
 import java.net.ConnectException
