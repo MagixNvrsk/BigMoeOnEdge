@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.bigmoeonedge.app.text.Words
 import io.bigmoeonedge.app.data.AppPrefs
+import io.bigmoeonedge.app.data.EngineLog
 import io.bigmoeonedge.app.engine.ConfigState
 import io.bigmoeonedge.app.engine.ContextWarning
 import io.bigmoeonedge.app.engine.contextWarning
@@ -546,7 +547,14 @@ private fun AppSettings(serverUp: Boolean) {
         OutlinedButton(shape = Corner, onClick = { Engine.stop(context) }, enabled = serverUp, modifier = Modifier.weight(1f)) { Text(Words.t("engine.stop")) }
         OutlinedButton(shape = Corner, onClick = { Engine.start(context) }, enabled = !serverUp, modifier = Modifier.weight(1f)) { Text(Words.t("engine.start")) }
     }
-}
+    val hasLogs = EngineLog.files(context).isNotEmpty()
+    OutlinedButton(
+        shape = Corner,
+        onClick = { EngineLog.share(context, Words.t("engine.log.shareTitle")) },
+        enabled = hasLogs,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(Words.t("engine.log.share")) }
+    Hint(Words.t(if (hasLogs) "engine.log.help" else "engine.log.empty"))
 
 /**
  * A palette's name, under the web's key `settings.theme.<id>`; an id the dictionary lacks reads as
