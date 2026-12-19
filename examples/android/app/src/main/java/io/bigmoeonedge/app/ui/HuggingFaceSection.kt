@@ -144,7 +144,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
         val find = KeyboardActions(onSearch = { if (canList) { focus.clearFocus(); list() } })
         OutlinedTextField(
             value = repo, onValueChange = { repo = it },
-            label = { Text("Search, or owner/name, or a huggingface.co link") },
+            label = { Text(Words.t("hf.search.label")) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = find,
         )
@@ -161,8 +161,8 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
         if (askToken) {
             OutlinedTextField(
                 value = token, onValueChange = { token = it },
-                label = { Text("Access token, for a gated or private repository") },
-                supportingText = { Text("Used for these requests and kept nowhere.", fontSize = 11.sp) },
+                label = { Text(Words.t("hf.token.label")) },
+                supportingText = { Text(Words.t("hf.token.help"), fontSize = 11.sp) },
                 singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = find,
             )
@@ -171,7 +171,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
 
         hits?.takeIf { models == null }?.let { found ->
             if (found.isEmpty()) {
-                Text("No repository with gguf files matches \"$repo\".", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Words.t("hf.noRepo", "repo" to repo), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 found.forEach { h ->
                     Column(
@@ -200,11 +200,11 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 // id wrapped into the button's height and ran under it on a phone.
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(listed, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    OutlinedButton(shape = Corner, onClick = { back() }) { Text("Back to the results") }
+                    OutlinedButton(shape = Corner, onClick = { back() }) { Text(Words.t("action.backToResults")) }
                 }
             }
             if (list.isEmpty()) {
-                Text("No gguf files in $listed.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Words.t("hf.noFiles", "repo" to listed), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 // Files whose names suggest a projector or a draft head go after the models, folded:
                 // the name is only a hint, so they can still be checked, and the header then decides.
@@ -248,7 +248,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                     shape = Corner, onClick = { inspect() },
                     enabled = chosen != null && busy.isEmpty(), modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (busy == "inspect") "Reading the header…" else "Check it fits here") }
-                if (chosen == null) Hint("Pick a model above first.")
+                if (chosen == null) Hint(Words.t("hf.pickFirst"))
             }
         }
 
@@ -290,14 +290,14 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 }
             }
             if (added.isNotEmpty()) {
-                Text("Downloading: follow it in Your models; Load appears on its row when it is done.", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                Text(Words.t("hf.download.follow"), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
             } else {
                 Button(
                     colors = primaryButtonColors(),
                     shape = Corner, onClick = { add() },
                     enabled = f.downloadable && chosen.complete && busy.isEmpty(), modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (busy == "add") "Starting…" else "Download") }
-                if (!chosen.complete) Hint("Shards are missing from the repository: it cannot be downloaded whole.")
+                if (!chosen.complete) Hint(Words.t("hf.shardsMissing"))
             }
         }
     }
