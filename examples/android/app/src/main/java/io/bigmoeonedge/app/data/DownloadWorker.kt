@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import io.bigmoeonedge.app.engine.DOWNLOAD_NETWORK_DENIED
 import io.bigmoeonedge.app.engine.isNetworkDenied
+import io.bigmoeonedge.app.text.Words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,15 +43,18 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
      * the second waits for the first to finish with it, then finds it here.
      */
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val name = inputData.getString(KEY_NAME) ?: return@withContext fail("missing filename")
+        // WorkManager may start after process death, before MainActivity has initialized the locale.
+        AppPrefs.refreshLanguage(applicationContext)
+        Words.setLocale(AppPrefs.language(applicationContext).value)
+        val name = inputData.getString(KEY_NAME) ?: return@withContext fail(Words.t("download.error.missingName"))
         writing.getOrPut(name) { Mutex() }.withLock { fetch(name) }
     }
 
     private suspend fun fetch(name: String): Result {
-        val url = inputData.getString(KEY_URL) ?: return fail("missing URL")
+        val url = inputData.getString(KEY_URL) ?: return fail(Words.t("download.error.missingUrl"))
         val expected = inputData.getLong(KEY_EXPECTED, -1L)
         val sha256 = inputData.getString(KEY_SHA256).orEmpty()
-        if (!isPlainFileName(name)) return fail("'$name' is not a plain file name")
+        if (!isPlainFileName(name)) return fail(Words.t("download.error.invalidName", "name" to name))
 
         val dir = ModelManager.internalModelsDir(applicationContext)
         val finalFile = File(dir, name)
@@ -76,21 +80,24 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             }
             if (total >= 0 && part.length() != total) {
                 // Server closed early: keep the .part so the next run's Range request resumes it.
-                return retryOrFail("download interrupted at ${part.length() shr 20} MiB")
+                return retryOrFail(Words.t("download.error.interrupted", "mib" to (part.length() shr 20)))
             }
             if (sha256.isNotEmpty()) {
-                setForegroundAsync(foregroundInfo(name, part.length(), expected, "Checking model"))
+                setForegroundAsync(foregroundInfo(name, part.length(), expected, Words.t("download.notification.checking")))
                 val actual = sha256Of(part)
                 if (actual != sha256) {
                     // Resuming would only reproduce the same bytes: the part goes, and a retry starts over.
                     part.delete()
                     return fail(
-                        "the file's SHA-256 is ${actual.take(12)}..., the catalog names ${sha256.take(12)}...: " +
-                            "it is not the file the catalog lists; the download is deleted"
+                        Words.t(
+                            "download.error.checksum",
+                            "actual" to actual.take(12),
+                            "expected" to sha256.take(12),
+                        )
                     )
                 }
             }
-            if (!part.renameTo(finalFile)) return fail("could not finalize the download")
+            if (!part.renameTo(finalFile)) return fail(Words.t("download.error.finalize"))
             Result.success()
         } catch (c: CancellationException) {
             throw c // cancellation — the .part stays, and the row offers Resume and Delete partial download
@@ -116,7 +123,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 HttpURLConnection.HTTP_PARTIAL -> { /* 206: server honored the resume */ }
                 HttpURLConnection.HTTP_OK -> from = 0L // 200: no resume, start the .part over
                 416 -> return part.length() // range not satisfiable: .part is already the whole file
-                else -> throw httpRefusal(code)?.let(::HttpRefused) ?: java.io.IOException("server returned HTTP $code")
+                else -> throw httpRefusal(code)?.let(::HttpRefused) ?: java.io.IOException(Words.t("download.error.http", "code" to code))
             }
             // Total = bytes already on disk + what this response will deliver.
             val remaining = conn.contentLengthLong
@@ -174,7 +181,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 301, 302, 303, 307, 308 -> {
                     val loc = conn.getHeaderField("Location")
                     conn.disconnect()
-                    if (loc.isNullOrBlank() || ++hops > 5) throw java.io.IOException("too many redirects")
+                    if (loc.isNullOrBlank() || ++hops > 5) throw java.io.IOException(Words.t("download.error.redirects"))
                     url = URL(URL(url), loc).toString() // resolve a possibly-relative Location
                 }
                 else -> return conn
@@ -206,16 +213,16 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         name: String,
         done: Long,
         total: Long,
-        title: String = "Downloading model",
+        title: String = Words.t("download.notification.title"),
     ): ForegroundInfo {
         val frac = if (total > 0) done.toFloat() / total else -1f
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Model downloads", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, Words.t("download.notification.channel"), NotificationManager.IMPORTANCE_LOW)
         )
         val notif: Notification = Notification.Builder(applicationContext, CHANNEL)
             .setContentTitle(title)
-            .setContentText(if (total > 0) "$name, ${formatBytes(done)} of ${formatBytes(total)}" else name)
+            .setContentText(if (total > 0) Words.t("download.notification.progress", "name" to name, "done" to formatBytes(done), "total" to formatBytes(total)) else name)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setOngoing(true)
             .setProgress(100, (frac * 100).toInt().coerceIn(0, 100), frac < 0f)
