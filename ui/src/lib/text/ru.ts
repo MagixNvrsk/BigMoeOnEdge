@@ -327,4 +327,6 @@ export const ru = {
   'settings.theme.ink': 'Чернильная',
   'settings.theme.mist': 'Туманная',
   'action.download': 'Скачать',
+  'models.yours': 'Ваши модели',
+  'models.where': 'Где хранятся модели',
 } as const;
