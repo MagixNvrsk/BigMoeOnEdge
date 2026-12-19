@@ -675,6 +675,7 @@ object Words {
     )
 
     private val russian: Map<String, String> = mapOf(
+        "param.spec.n_expert_used.special.0.label" to "Число экспертов, заданное моделью",
         "action.answerAgain" to "Повторить ответ",
         "action.backToResults" to "Вернуться к результатам",
         "action.cancel" to "Отмена",
