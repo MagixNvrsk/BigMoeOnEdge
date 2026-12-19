@@ -1974,7 +1974,7 @@ object Words {
         "plan.android.memory" to "Память",
         "plan.android.memoryEvenShare" to "Равная доля общей памяти устройств",
         "plan.android.memoryEvenShareSuffix" to " (равная доля общей памяти устройств)",
-        "plan.android.memoryHeld" to "занято: {unit}",
+        "plan.android.memoryHeld" to "{unit} занято",
         "plan.android.memoryWithSize" to "Память: {size}",
         "plan.android.next" to "Ещё {n}",
         "plan.android.nextState" to "далее",
