@@ -1566,4 +1566,9 @@ export const en = {
   'models.delete': 'Delete model',
   'models.download': 'Download',
   'action.download': 'Download',
+  'hf.fact.expertsLine': 'Experts: {total}, {used} per token',
+  'hf.fact.layersLine': 'Layers: {total} ({moe} with experts)',
+  'hf.fact.residentLine': 'Resident: ~{size}',
+  'hf.fact.flashLine': 'Experts on flash: ~{size}, ~{token} MiB a token',
+  'hf.fact.diskLine': 'On disk: ~{size}{files}',
 } as const;
