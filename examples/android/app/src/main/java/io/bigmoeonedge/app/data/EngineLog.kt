@@ -29,9 +29,11 @@ object EngineLog {
     private fun dir(ctx: Context): File? = ctx.getExternalFilesDir(null)?.let { File(it, DIR) }
 
     /** Move the last start's log aside and open a fresh one, or null where there is no storage. */
+    @Synchronized
     fun open(ctx: Context): FileWriter? {
         val d = dir(ctx) ?: return null
         if (!d.isDirectory && !d.mkdirs()) return null
+        recentApiFailures.clear()
         rotate(File(d, APP_NAME), File(d, APP_PREVIOUS))
         val cur = File(d, NAME)
         if (cur.length() > 0) {
