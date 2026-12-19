@@ -341,6 +341,14 @@ object Words {
         "waiting.reading" to "Reading your message…",
         "waiting.readingLong" to "Still reading: a long message takes a while…",
         "waiting.sending" to "Sending…",
+        "settings.language" to "Language",
+        "settings.language.help" to "Choose the app language. Automatic follows the Android system language; you can also select English or Russian. The change applies immediately.",
+        "language.auto" to "Automatic (system)",
+        "language.ru" to "Russian",
+        "language.en" to "English",
+        "nav.chat" to "Chat",
+        "nav.metrics" to "Metrics",
+        "setup.getStarted" to "Get started",
     )
 
     private val russian: Map<String, String> = mapOf(
