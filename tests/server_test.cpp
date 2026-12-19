@@ -4359,21 +4359,29 @@ static void plan_effect_tests() {
     const json base = body(0.05, 6ull << 30, "5000");
     json e = plan_effects(base, body(0.1, 3ull << 30, "1500"), {"cache-mb"});
     check(e.size() == 2 && e[0]["code"] == "speed" && e[0]["tone"] == "warn" &&
-              e[0]["text"].get<std::string>().find("50% slower") != std::string::npos,
-          "half the rate is 50% slower");
-    check(e[1]["code"] == "memory" && e[1]["tone"] == "ok", "fits");
+              e[0]["text"].get<std::string>().find("50% slower") != std::string::npos &&
+              e[0]["i18n"]["key"] == "plan.effect.speed.slower" &&
+              e[0]["i18n"]["args"]["pct"] == "50%",
+          "half the rate is 50% slower and carries a localized message");
+    check(e[1]["code"] == "memory" && e[1]["tone"] == "ok" &&
+              e[1]["i18n"]["key"] == "plan.effect.memory.ok",
+          "fits and carries a localized message");
     e = plan_effects(base, body(0.05, 9ull << 30, "12000"), {"cache-mb"});
     check(e[0]["tone"] == "" && !e[0].contains("after") &&
-              e[0]["text"].get<std::string>().find("no estimate") != std::string::npos && e[1]["tone"] == "err",
-          "a price the change does not move is no estimate, not the same speed; over the memory");
+              e[0]["text"].get<std::string>().find("no estimate") != std::string::npos &&
+              e[0]["i18n"]["key"] == "plan.effect.speed.noEstimate" && e[1]["tone"] == "err" &&
+              e[1]["i18n"]["key"] == "plan.effect.memory.exceeds",
+          "an unchanged price is no estimate, and over-capacity memory carries localized messages");
     e = plan_effects(base, body(0.0505, 6ull << 30, "4900"), {"cache-mb"});
-    check(e[0]["tone"] == "ok" && e[0]["text"].get<std::string>().find("same speed") != std::string::npos,
+    check(e[0]["tone"] == "ok" && e[0]["text"].get<std::string>().find("same speed") != std::string::npos &&
+              e[0]["i18n"]["key"] == "plan.effect.speed.same",
           "a price that moved by 1% is about the same speed");
     json moved = body(0.05, 6ull << 30, "5000");
     moved["decisions"][1]["value"] = "256";
     e = plan_effects(base, moved, {"threads"});
-    check(e.back()["code"] == "moved" && e.back()["moved"][0]["knob"] == "ubatch",
-          "a setting the rules moved is named");
+    check(e.back()["code"] == "moved" && e.back()["moved"][0]["knob"] == "ubatch" &&
+              e.back()["i18n"]["key"] == "plan.effect.moved",
+          "a setting the rules moved is named with a localized summary");
 }
 
 // The chat endpoint's stream (OpenAiChatStream): the first chunk names the role, later ones append,
