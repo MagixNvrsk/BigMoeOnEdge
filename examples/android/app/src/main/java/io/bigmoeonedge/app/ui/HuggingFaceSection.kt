@@ -40,6 +40,20 @@ import kotlinx.coroutines.launch
  * verdict's headline and its colour are the server's (`verdict.headline`, `verdict.fit`); the app
  * reads no gguf and keeps no threshold.
  */
+private fun huggingFaceError(error: Throwable): String = when (error) {
+    is ApiException -> when {
+        error.status == 401 -> Words.t("hf.error.auth")
+        error.status == 403 -> Words.t("hf.error.access")
+        error.status == 404 -> Words.t("hf.error.notFound")
+        error.status == 429 -> Words.t("hf.error.rateLimit")
+        error.status == 502 || error.status == 503 || error.status == 504 -> Words.t("hf.error.upstream")
+        else -> Words.t("hf.error.http", "status" to error.status)
+    }
+    is SocketTimeoutException -> Words.t("hf.error.timeout")
+    is UnknownHostException, is ConnectException -> Words.t("hf.error.network")
+    else -> Words.t("hf.error.generic")
+}
+
 @Composable
 fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
     val scope = rememberCoroutineScope()
@@ -67,7 +81,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
             try {
                 block()
             } catch (e: Exception) {
-                error = e.message ?: e.toString()
+                error = huggingFaceError(e)
             } finally {
                 busy = ""
             }
