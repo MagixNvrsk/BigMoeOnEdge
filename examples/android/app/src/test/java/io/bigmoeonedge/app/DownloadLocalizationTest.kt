@@ -1,10 +1,13 @@
 package io.bigmoeonedge.app
 
+import io.bigmoeonedge.app.data.downloadFailureMessage
 import io.bigmoeonedge.app.data.freeSpaceRefusal
 import io.bigmoeonedge.app.data.httpRefusal
 import io.bigmoeonedge.app.data.SafImport
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import io.bigmoeonedge.app.text.Words
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -68,6 +71,28 @@ class DownloadLocalizationTest {
             assertEquals(
                 "The download failed for an unknown reason. Check the connection and free space, then try again.",
                 Words.t("download.error.unknown"),
+            )
+        } finally {
+            Words.setLocale("en")
+        }
+    }
+
+    @Test
+    fun transientDownloadFailuresAreLocalizedAndKeepResumeGuidance() {
+        try {
+            Words.setLocale("ru")
+            val expected = "Соединение с сервером модели прервалось. Проверьте интернет: загрузку можно продолжить с сохранённой части файла."
+            assertEquals(expected, downloadFailureMessage(UnknownHostException("raw English message")))
+            assertEquals(expected, downloadFailureMessage(SocketTimeoutException("Read timed out")))
+            assertEquals(
+                "Загрузка не удалась по неизвестной причине. Проверьте подключение и свободное место, затем повторите попытку.",
+                downloadFailureMessage(IllegalStateException("untranslated backend detail")),
+            )
+
+            Words.setLocale("en")
+            assertEquals(
+                "The connection to the model host was interrupted. Check the internet connection; the download can resume from the saved part.",
+                downloadFailureMessage(IOException("connection reset")),
             )
         } finally {
             Words.setLocale("en")
