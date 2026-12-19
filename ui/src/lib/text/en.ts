@@ -1412,4 +1412,5 @@ export const en = {
   'param.spec.prefill_min_tokens.help': 'Help for prefill min tokens.',
   'param.spec.prefill_routed.help': 'Help for prefill routed.',
   'param.spec.prefill_from_cache.help': 'Help for prefill from cache.',
+  'chat.delete.confirm.body': '“{title}” and all its messages will be removed from the engine.',
 } as const;
