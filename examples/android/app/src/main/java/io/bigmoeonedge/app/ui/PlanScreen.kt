@@ -306,7 +306,7 @@ private fun PlanBody(
             if (changes.isEmpty()) {
                 Text(Words.t("plan.android.appliedAll"), fontSize = 13.sp, color = okColor())
             } else {
-                Text("Plan applied. ${if (changes.size == 1) "One setting changed" else "${changes.size} settings changed"}:", fontSize = 13.sp, color = okColor())
+                Text(Words.t(if (changes.size == 1) "plan.applied.one" else "plan.applied.other", "n" to changes.size), fontSize = 13.sp, color = okColor())
                 changes.forEach { c ->
                     Row(Modifier.fillMaxWidth().clickable { onOpenSetting(c.key) }.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Both sides share the row: a long value wraps in its own half instead of
@@ -317,7 +317,7 @@ private fun PlanBody(
                     }
                 }
             }
-            if (reloadNeeded) Text("Some applied values need a model reload: Settings has the Reload.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (reloadNeeded) Text(Words.t("plan.android.reloadNeeded"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
@@ -329,7 +329,7 @@ private fun PlanBody(
 
     HitsLine(f)
     if (p.notApplicable.isNotEmpty()) {
-        Text("Decided, but not a setting this app can hold: ${p.notApplicable.joinToString("; ")}", fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary)
+        Text(Words.t("plan.notApplicable") + " " + p.notApplicable.joinToString("; "), fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary)
     }
 
     Text(Words.t("machine.tab.choices"), style = MaterialTheme.typography.titleMedium)
@@ -596,7 +596,7 @@ private fun MatSpeed(f: PlanFigures, fromLastLoad: Boolean) {
                 MatText(f.speedCheck.against, size = 13)
             }
             f.measuredTokS != null && f.predictedTokS != null ->
-                MatText("${rateText(f.predictedTokS)} tokens a second expected under this plan", size = 13)
+                MatText(Words.t("plan.android.expectedRate", "rate" to rateText(f.predictedTokS)), size = 13)
             else -> MatText(if (fromLastLoad) "Measured after the first answer" else "Measured after a load", size = 13)
         }
     }
@@ -629,7 +629,7 @@ private fun OtherDevices(devices: List<PlanDevice>) {
         Column {
             Row(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(Words.t("plan.android.otherDevices"), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("${devices.size} not used", fontSize = 13.sp, color = tokens.muted)
+                Text(Words.t("plan.android.notUsed", "n" to devices.size), fontSize = 13.sp, color = tokens.muted)
                 Spacer(Modifier.width(4.dp))
                 Chevron(open)
             }
@@ -710,7 +710,7 @@ private fun MemoryRows(pool: PlanPool) {
             if (i > 0) HorizontalDivider(color = tokens.line)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(r.label, fontSize = 13.sp)
-                if (r.locked) StatusBadge("locked", MaterialTheme.colorScheme.onSurfaceVariant)
+                if (r.locked) StatusBadge(Words.t("plan.android.locked"), MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 Text(formatBytes(r.bytes), fontFamily = MonoFont, fontSize = 13.sp)
             }
@@ -723,7 +723,7 @@ private fun MemoryRows(pool: PlanPool) {
             }
         }
         pool.rows.filter { it.inTurn }.forEach {
-            Text("${it.label}: ${formatBytes(it.bytes)} borrowed from the expert cache while a prompt runs, given back after.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Words.t("plan.android.borrowedCache", "label" to it.label, "size" to formatBytes(it.bytes)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -824,13 +824,13 @@ private fun DecisionRow(d: PlanDecision, onOpenSetting: (String) -> Unit) {
                 Text(d.brief.ifEmpty { d.reason }, fontSize = 13.sp)
                 if (d.brief.isNotEmpty() && d.brief != d.reason) {
                     Row(Modifier.clickable { why = !why }, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Why", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                        Text(Words.t("plan.android.why"), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                         Chevron(why)
                     }
                     if (why) Text(d.reason, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (d.label.isNotEmpty() && d.group != "notes") {
-                    Text("${d.label} in Settings", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onOpenSetting(d.knob) })
+                    Text(Words.t("plan.android.settingLabel", "label" to d.label), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onOpenSetting(d.knob) })
                 }
             }
         }
