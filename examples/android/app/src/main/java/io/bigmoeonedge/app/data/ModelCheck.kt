@@ -1,6 +1,7 @@
 package io.bigmoeonedge.app.data
 
 import org.json.JSONObject
+import io.bigmoeonedge.app.text.Words
 
 /**
  * The server's check of a catalog entry against this phone, before its download
@@ -63,7 +64,22 @@ data class ModelCheck(
             val machine = o.optJSONObject("machine")
             return ModelCheck(
                 downloadable = v.optBoolean("downloadable", false),
-                summary = v.optString("summary", ""),
+                summary = when (v.optString("summary_code")) {
+                    "unreadable" -> Words.t("advisor.summary.unreadable")
+                    "projector" -> Words.t("advisor.summary.projector")
+                    "adapter" -> Words.t("advisor.summary.adapter")
+                    "draft" -> Words.t("advisor.summary.draft")
+                    "not_model" -> Words.t("advisor.summary.notModel")
+                    "whole_unknown" -> Words.t("advisor.summary.wholeUnknown")
+                    "whole_fits" -> Words.t("advisor.summary.wholeFits")
+                    "whole_slow" -> Words.t("advisor.summary.wholeSlow")
+                    "stream_too_large" -> Words.t("advisor.summary.streamTooLarge")
+                    "stream_fits" -> Words.t("advisor.summary.streamFits")
+                    "stream_reads_storage" -> Words.t("advisor.summary.streamReadsStorage")
+                    "stream_unknown" -> Words.t("advisor.summary.streamUnknown")
+                    "no_disk" -> Words.t("advisor.summary.noDisk")
+                    else -> v.optString("summary", "")
+                },
                 tone = v.optString("tone", ""),
                 headline = v.optString("headline", ""),
                 disk = v.optString("disk", ""),
@@ -84,7 +100,11 @@ data class ModelCheck(
                 plannedTokS = est?.positive("planned_tok_s"),
                 calibration = est?.positive("calibration"),
                 kept = est?.optBoolean("kept", false) ?: false,
-                scopeText = est?.optString("scope_text", "").orEmpty(),
+                scopeText = when (est?.optString("scope_code")) {
+                    "host_only" -> Words.t("advisor.scope.hostOnly")
+                    "whole_machine" -> Words.t("advisor.scope.wholeMachine")
+                    else -> est?.optString("scope_text", "").orEmpty()
+                },
                 picked = o.optJSONObject("picked")?.let {
                     PickedVariant(it.optString("id"), it.optString("name"), it.optString("quant"), it.optLong("bytes"))
                 },
