@@ -2617,6 +2617,11 @@ static void plan_view_tests() {
     dead.usable = Tri::No;
     dead.unusable_reason = "the probe ended without an answer";
     hw.devices.push_back(dead);
+    ComputeDevice dead_unknown = device("GPU3");
+    dead_unknown.usable = Tri::No;
+    hw.devices.push_back(dead_unknown);
+    ComputeDevice unmeasured = device("GPU4");
+    hw.devices.push_back(unmeasured);
     Plan plan;
     plan.regime = Regime::ExpertsStream;
     plan.config.prefill.device = "NPU0";
@@ -2655,6 +2660,15 @@ static void plan_view_tests() {
     check(d && (*d)["status"] == "unusable" && (*d)["why"] == "the probe ended without an answer" &&
               (*d)["why_code"] == "unusable_reason",
           "plan view: a device that died says why");
+    const json * du = device_named(v, "GPU3");
+    check(du && (*du)["why_code"] == "unusable_probe", "plan view: an empty probe failure has its own code");
+    const json * um = device_named(v, "GPU4");
+    check(um && (*um)["why_code"] == "not_measured", "plan view: an unmeasured prompt rate has its own code");
+    Plan unarmed = plan;
+    unarmed.config.prefill.device.clear();
+    const json unarmed_view = plan_view(hw, unarmed);
+    check((*device_named(unarmed_view, "GPU0"))["why_code"] == "prompt_follows_layers",
+          "plan view: an unarmed device explains that the prompt follows layer placement");
     check(v["devices_none"] == "" && v["devices_none_text"] == "", "plan view: devices, so no none line");
     const json & pools = v["memory"]["pools"];
     check(pools.size() == 1 && pools[0]["label"] == "This process" && pools[0]["rows"].size() == 3 &&
