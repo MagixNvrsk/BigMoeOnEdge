@@ -12,7 +12,7 @@ class ModelLoadHintTest {
             "cannot read the model file's metadata: model.gguf",
             "not a MoE this engine streams: dense architecture",
             "the projector in mmproj.gguf has no vision encoder: this engine reads images only",
-            "{n-expert-used} was set, but this model has no experts",
+            "the configured expert count was set, but this model has no experts",
         )
         cases.forEach { assertNotNull(it, ModelLoadHint.forError(it)) }
     }
