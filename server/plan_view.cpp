@@ -449,7 +449,8 @@ json plan_effects(const json & base, const json & tried, const std::vector<std::
         out.push_back({{"code", "speed"},
                        {"tone", ""},
                        {"before", 1.0 / a},
-                       {"text", "The plan has no estimate of what this does to the speed."}});
+                       {"text", "The plan has no estimate of what this does to the speed."},
+                       {"i18n", {{"key", "plan.effect.speed.noEstimate"}, {"args", json::object()}}}});
     } else if (a > 0 && b > 0) {
         const double gain = a / b - 1.0; // the tried plan's rate over the base's, less one
         json e = {{"code", "speed"}, {"before", 1.0 / a}, {"after", 1.0 / b}};
@@ -458,18 +459,24 @@ json plan_effects(const json & base, const json & tried, const std::vector<std::
         if (std::fabs(gain) < k_same_speed) {
             e["tone"] = "ok";
             e["text"] = "About the same speed as the automatic plan.";
+            e["i18n"] = {{"key", "plan.effect.speed.same"}, {"args", json::object()}};
         } else if (gain > 0) {
             e["tone"] = "ok";
             e["text"] = std::string("Answers about ") + pct + " faster than the automatic plan (" +
                         decode_rate_text(1.0 / b) + " against " + decode_rate_text(1.0 / a) + " tokens a second).";
+            e["i18n"] = {{"key", "plan.effect.speed.faster"},
+                         {"args", {{"pct", pct}, {"after", decode_rate_text(1.0 / b)}, {"before", decode_rate_text(1.0 / a)}}}};
         } else {
             e["tone"] = "warn";
             e["text"] = std::string("Answers about ") + pct + " slower than the automatic plan (" +
                         decode_rate_text(1.0 / b) + " against " + decode_rate_text(1.0 / a) + " tokens a second).";
+            e["i18n"] = {{"key", "plan.effect.speed.slower"},
+                         {"args", {{"pct", pct}, {"after", decode_rate_text(1.0 / b)}, {"before", decode_rate_text(1.0 / a)}}}};
         }
         out.push_back(e);
     } else if (a > 0) {
-        out.push_back({{"code", "speed"}, {"tone", "warn"}, {"text", "The plan can no longer price the speed."}});
+        out.push_back({{"code", "speed"}, {"tone", "warn"}, {"text", "The plan can no longer price the speed."},
+                       {"i18n", {{"key", "plan.effect.speed.unavailable"}, {"args", json::object()}}}});
     }
     // Memory: what the tried plan holds against what this process may hold, and every device pool.
     if (const json * hp = host_pool(tried)) {
@@ -478,16 +485,19 @@ json plan_effects(const json & base, const json & tried, const std::vector<std::
             out.push_back({{"code", "memory"},
                            {"tone", "err"},
                            {"text", "Needs " + size_brief(held) + ", more than the " + size_brief(cap) +
-                                        " free for it: the system may slow everything down, or close the model."}});
+                                        " free for it: the system may slow everything down, or close the model."},
+                           {"i18n", {{"key", "plan.effect.memory.exceeds"}, {"args", {{"held", size_brief(held)}, {"cap", size_brief(cap)}}}}}});
         else if (cap > 0 && (double) held > k_memory_tight * (double) cap)
             out.push_back({{"code", "memory"},
                            {"tone", "warn"},
                            {"text", "Holds " + size_brief(held) + " of the " + size_brief(cap) +
-                                        " free: little is left for other apps."}});
+                                        " free: little is left for other apps."},
+                           {"i18n", {{"key", "plan.effect.memory.tight"}, {"args", {{"held", size_brief(held)}, {"cap", size_brief(cap)}}}}}});
         else if (cap > 0)
             out.push_back({{"code", "memory"},
                            {"tone", "ok"},
-                           {"text", "Holds " + size_brief(held) + " of the " + size_brief(cap) + " free."}});
+                           {"text", "Holds " + size_brief(held) + " of the " + size_brief(cap) + " free."},
+                           {"i18n", {{"key", "plan.effect.memory.ok"}, {"args", {{"held", size_brief(held)}, {"cap", size_brief(cap)}}}}}});
     }
     if (tried.contains("memory"))
         for (const json & p : tried["memory"].value("pools", json::array())) {
@@ -497,7 +507,9 @@ json plan_effects(const json & base, const json & tried, const std::vector<std::
                 out.push_back({{"code", "memory"},
                                {"tone", "err"},
                                {"text", p.value("label", std::string("A device")) + " needs " + size_brief(held) +
-                                            " of its " + size_brief(cap) + ": the load may fail."}});
+                                            " of its " + size_brief(cap) + ": the load may fail."},
+                               {"i18n", {{"key", "plan.effect.deviceMemory.exceeds"},
+                                         {"args", {{"device", p.value("label", std::string("A device"))}, {"held", size_brief(held)}, {"cap", size_brief(cap)}}}}}});
         }
     // Quality: a setting that changes the answers is a trade, said so whatever it does to the speed.
     for (const std::string & k : changed_keys)
@@ -506,7 +518,8 @@ json plan_effects(const json & base, const json & tried, const std::vector<std::
                 out.push_back(
                     {{"code", "quality"},
                      {"tone", "warn"},
-                     {"text", p->label + " changes the answers themselves: faster, but not the same model."}});
+                     {"text", p->label + " changes the answers themselves: faster, but not the same model."},
+                     {"i18n", {{"key", "plan.effect.quality.lossy"}, {"args", {{"parameter", k}}}}}});
     // What else moved: the decisions the rules took again around the change.
     json moved = json::array();
     const json bd = base.value("decisions", json::array()), td = tried.value("decisions", json::array());
@@ -525,7 +538,8 @@ json plan_effects(const json & base, const json & tried, const std::vector<std::
     }
     if (!moved.empty())
         out.push_back(
-            {{"code", "moved"}, {"tone", ""}, {"text", "The plan moves other settings to fit it."}, {"moved", moved}});
+            {{"code", "moved"}, {"tone", ""}, {"text", "The plan moves other settings to fit it."},
+             {"i18n", {{"key", "plan.effect.moved"}, {"args", json::object()}}}, {"moved", moved}});
     return out;
 }
 
