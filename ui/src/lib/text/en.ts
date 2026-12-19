@@ -1163,7 +1163,7 @@ export const en = {
   'plan.android.fromBeforeLoad': 'From before this load',
   'plan.android.loadedRunsPlan': 'The loaded model runs this plan',
   'plan.android.lastMeasured': 'The last plan measured',
-  'plan.android.appliedAll': 'Plan applied: every setting already had the plan's value.',
+  'plan.android.appliedAll': "Plan applied: every setting already had the plan's value.",
   'plan.android.noSpeed': 'No speed yet: it shows here once the model answers.',
   'plan.android.otherDevices': 'Other devices',
   'plan.android.notUsed': '{n} not used',
