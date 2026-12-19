@@ -1638,7 +1638,7 @@ unusable instead of ending the server; `--no-isolated-probes` runs them in-proce
  "devices": [{"name": "CPU", "description": "...", "cpu": true, "own_memory": false, "memory_total": 0,
               "prompt_ratio": 1.0, "token_ratio": 1.0, "rate_text": "The reference",
               "uses": ["prompt", "tokens"], "status": "used", "badge": "Prompt and tokens",
-              "why": "The host: every rate is measured against it."}],
+              "why": "The host: every rate is measured against it.", "why_code": "host", "why_device": ""}],
  "devices_none": "build", "devices_none_text": "No other device: this build carries no backend for one.",
  "explain": "..."}
 ```
@@ -1660,9 +1660,11 @@ each of the cost model's notes under its own topic - `storage-rate`, `cache-floo
 
 The rest describes the plan for a person (`server/plan_view.h`), so a UI shows it without knowing
 any device, system or knob. Every list is as long as the machine makes it, and every word a UI
-shows is here: `label`, `badge`, `rate_text`, `why`, the sentences. A code beside a word
-(`phase`, `uses`, `status`, `devices_none`) is for a UI to pick a colour by, never to word itself,
-so a stage or a role the server adds reaches every UI with no UI change:
+shows is here: `label`, `badge`, `rate_text`, `why`, the sentences. The stable codes beside
+a word (`phase`, `uses`, `status`, `devices_none`) let a UI choose presentation without parsing
+prose. The additional `why_code` and `why_device` fields identify a device explanation separately
+from the existing English `why` fallback; Android uses them for its selected-language wording.
+A stage or role the server adds can therefore reach every UI without changing the existing text fields:
 
 - `summary.sentence` is what the plan decided, in a sentence, in the regime's words (a plan that
   declines streaming because the model fits says so, and `decline_reason` keeps the planner's
@@ -1695,7 +1697,10 @@ so a stage or a role the server adds reaches every UI with no UI change:
   prompt-wide matmul (`prompt_ratio`, in words `rate_text`) and on one token (`token_ratio`), 0
   when unmeasured; `uses`, which of `prompt`, `tokens`, `layers` it does in this run; `status`,
   `used`, `unused`, `refused` (its results did not match the host's) or `unusable` (its probe did
-  not come back); `badge`, the two in words; `why` in a sentence.
+  not come back); `badge`, the role in words; `why`, the English fallback sentence. `why_code` is one
+  of `host`, `whole_model`, `unusable_probe`, `unusable_reason`, `prompt_same_results`,
+  `layers_and_prompt`, `layers`, `refused`, `not_measured`, `prompt_follows_layers` or
+  `armed_for_prompt`; the last uses `why_device` for the selected device name.
 - `devices_none` says why there is no device beyond the host, when there is none: `build` (this
   build carries no backend that could offer a local one), `machine` (it carries one and this
   machine gave it no device) or `not_probed`; empty otherwise. `devices_none_text` is the same
