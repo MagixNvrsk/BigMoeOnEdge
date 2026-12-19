@@ -1138,4 +1138,17 @@ export const en = {
 
   'engine.version': 'Engine {version}',
   'network.raise': 'Raise {label}',
+  'models.refresh': 'Refresh',
+  'models.waiting': 'Waiting for the engine…',
+  'models.directLink': 'Or a direct link to a GGUF file',
+  'models.pickOnPhone': 'Or pick a GGUF file on this phone',
+  'models.anyOther': 'Any other model',
+  'models.pickFile': 'Pick a file',
+  'models.deleteConfirm': 'Delete {name}?',
+  'models.unloadFirst': 'This model is loaded. Unload it first.',
+  'models.keep': 'Keep',
+  'models.cancel': 'Cancel',
+  'models.loadedState': 'Loaded',
+  'models.onPhone': 'On this phone',
+  'models.get': 'Get',
 } as const;
