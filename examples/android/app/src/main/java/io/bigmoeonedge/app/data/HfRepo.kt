@@ -81,7 +81,9 @@ data class HfFacts(
     val memory: String,
     /** The answer as a code to colour by (`fits`, `no_streaming`, `will_not_fit`, ...); "" from an older server. */
     val fit: String = "",
-    /** The server's line for it, shown as the verdict's headline. */
+    /** The localized plain-language verdict, from the server's stable summary code. */
+    val summary: String = "",
+    /** The server's technical line, shown only as a fallback. */
     val headline: String = "",
 ) {
     companion object {
@@ -113,6 +115,22 @@ data class HfFacts(
                 disk = v.optString("disk", ""),
                 memory = v.optString("memory", ""),
                 fit = v.optString("fit", ""),
+                summary = when (v.optString("summary_code")) {
+                    "unreadable" -> Words.t("advisor.summary.unreadable")
+                    "projector" -> Words.t("advisor.summary.projector")
+                    "adapter" -> Words.t("advisor.summary.adapter")
+                    "draft" -> Words.t("advisor.summary.draft")
+                    "not_model" -> Words.t("advisor.summary.notModel")
+                    "whole_unknown" -> Words.t("advisor.summary.wholeUnknown")
+                    "whole_fits" -> Words.t("advisor.summary.wholeFits")
+                    "whole_slow" -> Words.t("advisor.summary.wholeSlow")
+                    "stream_too_large" -> Words.t("advisor.summary.streamTooLarge")
+                    "stream_fits" -> Words.t("advisor.summary.streamFits")
+                    "stream_reads_storage" -> Words.t("advisor.summary.streamReadsStorage")
+                    "stream_unknown" -> Words.t("advisor.summary.streamUnknown")
+                    "no_disk" -> Words.t("advisor.summary.noDisk")
+                    else -> v.optString("summary", "")
+                },
                 headline = v.optString("headline", ""),
             )
         }
