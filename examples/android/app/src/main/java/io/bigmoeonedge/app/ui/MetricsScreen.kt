@@ -71,7 +71,7 @@ fun MetricsScreen(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
         if (!engine.serverUp) return@LaunchedEffect
         MetricsRecordStore.list()
             .onSuccess { r -> records = r; listError = null; selection = selection.filter { s -> r.records.any { it.name == s.name } } }
-            .onFailure { listError = it.message }
+            .onFailure { listError = Words.t("metrics.records.listFailed") }
     }
 
     // A record is read from the server into the cache before any view of it; [then] gets the files.
