@@ -675,6 +675,7 @@ object Words {
     )
 
     private val russian: Map<String, String> = mapOf(
+
         "action.answerAgain" to "Повторить ответ",
         "action.backToResults" to "Вернуться к результатам",
         "action.cancel" to "Отмена",
