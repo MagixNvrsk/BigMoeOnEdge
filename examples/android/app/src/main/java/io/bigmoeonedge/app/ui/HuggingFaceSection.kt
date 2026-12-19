@@ -183,9 +183,9 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                         Text(h.id, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             listOfNotNull(
-                                "${h.downloads} downloads", "${h.likes} likes",
-                                FileRole.isoDate(h.modified).takeIf { it.isNotEmpty() }?.let { "updated $it" },
-                                if (h.gated) "gated: needs a token" else null,
+                                Words.t("hf.meta.downloads", "n" to h.downloads), Words.t("hf.meta.likes", "n" to h.likes),
+                                FileRole.isoDate(h.modified).takeIf { it.isNotEmpty() }?.let { Words.t("hf.meta.updated", "date" to it) },
+                                if (h.gated) Words.t("hf.meta.gated") else null,
                             ).joinToString(", "),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -225,7 +225,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                                     m.quant.takeIf { it.isNotEmpty() },
                                     "~${formatBytes(m.bytes)}",
                                     if (m.count > 1) "${m.count} shards" else null,
-                                    if (!m.complete) "incomplete" else null,
+                                    if (!m.complete) Words.t("hf.meta.incomplete") else null,
                                 ).joinToString(", "),
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -237,7 +237,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                     TextButton(shape = Corner, onClick = { companionsOpen = !companionsOpen }, contentPadding = PaddingValues(horizontal = 0.dp)) {
                         Text(
                             Words.tp("hf.companions", companions.size) +
-                                if (companionsOpen) "" else ", show",
+                                if (companionsOpen) "" else ", " + Words.t("hf.meta.show"),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -264,15 +264,15 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
             }
             if (f.readable) {
                 val lines = buildList {
-                    add("Architecture: ${f.arch.ifEmpty { "?" }}")
-                    if (FileRole.isCompanion(f.role)) add("What it is: ${FileRole.label(f.role)}")
-                    add(if (f.isMoe) "Experts: ${f.nExpert}, ${f.nExpertUsed} per token" else "Experts: none (dense)")
+                    add(Words.t("hf.fact.architecture", "value" to f.arch.ifEmpty { "?" }))
+                    if (FileRole.isCompanion(f.role)) add(Words.t("hf.fact.what", "value" to FileRole.label(f.role)))
+                    add(if (f.isMoe) Words.t("hf.fact.experts", "total" to f.nExpert, "used" to f.nExpertUsed) else Words.t("hf.fact.noExperts"))
                     if (f.streamable) {
-                        add("Layers: ${f.nLayer} (${f.nMoeLayer} with experts)")
-                        add("Resident: ~${formatBytes(f.denseBytes)}")
-                        add("Experts on flash: ~${formatBytes(f.expertBytes)}, ~${f.tokenCycleBytes shr 20} MiB a token")
+                        add(Words.t("hf.fact.layers", "total" to f.nLayer, "moe" to f.nMoeLayer))
+                        add(Words.t("hf.fact.resident", "size" to formatBytes(f.denseBytes)))
+                        add(Words.t("hf.fact.flash", "size" to formatBytes(f.expertBytes), "token" to (f.tokenCycleBytes shr 20)))
                     }
-                    add("On disk: ~${formatBytes(f.bytes)}" + if (f.files > 1) " in ${f.files} files" else "")
+                    add(Words.t("hf.fact.disk", "size" to formatBytes(f.bytes), "files" to if (f.files > 1) " " + Words.t("hf.fact.files", "n" to f.files) else ""))
                 }
                 lines.forEach { Text(it, fontSize = 12.sp) }
             }
