@@ -229,7 +229,7 @@ class Api(
         val c = open("GET", path, write = false, readTimeoutMs = readTimeoutMs)
         try {
             return readOrThrow(c)
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             reportFailure("GET", path, started, t)
             throw t
         } finally {
