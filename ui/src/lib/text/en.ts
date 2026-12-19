@@ -1572,4 +1572,5 @@ export const en = {
   'hf.fact.flashLine': 'Experts on flash: ~{size}, ~{token} MiB a token',
   'hf.fact.diskLine': 'On disk: ~{size}{files}',
   'chat.markdown.copied': 'Copied',
+  'hf.search.description': 'A model\'s name to search for, or a repository. The server lists the repository\'s gguf files, reads the header of the one you pick before any download, and says whether it fits here.',
 } as const;
