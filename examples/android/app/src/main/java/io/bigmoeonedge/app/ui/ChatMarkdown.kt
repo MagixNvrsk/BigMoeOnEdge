@@ -137,7 +137,7 @@ private fun CodeBlock(code: String, language: String?, style: TextStyle) {
             TextButton(
                 onClick = { clipboard.setText(AnnotatedString(code)); copied = true },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-            ) { Text(if (copied) "Copied" else "Copy", style = MaterialTheme.typography.labelMedium) }
+            ) { Text(if (copied) Words.t("chat.markdown.copied") else Words.t("action.copy"), style = MaterialTheme.typography.labelMedium) }
         }
         HorizontalDivider(color = t.line)
         Text(code, style = style, softWrap = false, modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp))
