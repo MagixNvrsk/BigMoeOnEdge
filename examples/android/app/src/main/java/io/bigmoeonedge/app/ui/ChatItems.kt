@@ -100,8 +100,8 @@ private fun UserMessage(item: ChatItem, editable: Boolean) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (item.images.isEmpty()) "Everything after this message is dropped, then the edited one is sent."
-                        else "Everything after this message is dropped, then the edited one is sent, with the same images.",
+                        if (item.images.isEmpty()) Words.t("chat.edit.dropped")
+                        else Words.t("chat.edit.dropped.images"),
                         style = MaterialTheme.typography.bodySmall, color = tokens.muted,
                     )
                     OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 8)
@@ -137,7 +137,7 @@ private fun AssistantMessage(item: ChatItem, answerAgain: Boolean, enabled: Bool
                         TextButton(
                             onClick = { clipboard.setText(AnnotatedString(item.text)) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        ) { Text("Copy", style = MaterialTheme.typography.labelMedium) }
+                        ) { Text(Words.t("action.copy"), style = MaterialTheme.typography.labelMedium) }
                     }
                     if (answerAgain) {
                         TextButton(
