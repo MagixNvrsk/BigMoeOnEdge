@@ -489,6 +489,25 @@ private fun Appearance() {
     val context = LocalContext.current
     val theme by AppPrefs.theme(context).collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(Words.t("settings.language"), fontSize = 15.sp)
+        Hint(Words.t("settings.language.help"))
+        val languageChoice = AppPrefs.languageChoice(context)
+        AppPrefs.LANGUAGES.forEach { value ->
+            val label = when (value) {
+                AppPrefs.SYSTEM_LANGUAGE -> Words.t("language.auto")
+                "ru" -> Words.t("language.ru")
+                else -> Words.t("language.en")
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    .selectable(selected = languageChoice == value, role = Role.RadioButton, onClick = { AppPrefs.setLanguage(context, value) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = languageChoice == value, onClick = null)
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text(Words.t("settings.theme"), fontSize = 15.sp)
         Hint(Words.t("settings.theme.help", "light" to paletteName(SystemLightPalette), "dark" to paletteName(SystemDarkPalette)))
         AppPrefs.THEMES.forEach { value ->
