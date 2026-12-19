@@ -467,7 +467,7 @@ private fun Updates(serverUp: Boolean) {
                         checking = false
                     }
                 },
-            ) { Text(if (checking) "Checking…" else "Check for updates") }
+            ) { Text(if (checking) Words.t("updates.checking") else Words.t("updates.check")) }
         }
         val page = i?.releasePage
         if (i != null && i.available && page != null) {
