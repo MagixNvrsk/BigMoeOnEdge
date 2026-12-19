@@ -803,7 +803,7 @@ object Words {
         "advisor.notChecked" to "Не проверено",
         "advisor.rate" to "{rate} ток/с",
         "advisor.scope.hostOnly" to "Оценка рассчитана только по процессору; видеокарта может ускорить работу.",
-        "advisor.scope.wholeMachine" to "Оценка основана на измерениях производительности этого компьютера."
+        "advisor.scope.wholeMachine" to "Оценка основана на измерениях производительности этого компьютера.",
         "advisor.showHidden" to "Показать ещё {n} моделей, которые будут работать медленно или не поместятся в память",
         "advisor.showOnlyGood" to "Показывать только подходящие модели",
         "advisor.summary.adapter" to "Это LoRA-адаптер, а не модель. Он изменяет ответы совместимой модели.",
