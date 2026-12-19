@@ -95,4 +95,14 @@ export const ru = {
   'conversation.none': 'Диалогов пока нет. Создайте новый.',
   'conversation.welcome': 'Чем займёмся?',
   'conversation.welcome.plain': 'Задайте вопрос.',
+
+  'settings.language': 'Язык приложения',
+  'settings.language.help': 'Выберите язык интерфейса. Автоматический режим использует язык Android. Можно также явно выбрать русский или английский. Изменение применяется сразу.',
+  'language.auto': 'Автоматически (как в системе)',
+  'language.ru': 'Русский',
+  'language.en': 'English',
+  'nav.chat': 'Чат',
+  'nav.models': 'Модели',
+  'nav.metrics': 'Показатели',
+  'setup.getStarted': 'Начало работы',
 } as const;
