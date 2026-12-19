@@ -341,7 +341,7 @@ private fun StepsIndicator(step: Int) {
                     },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (done) Icon(Icons.Filled.Check, contentDescription = "done", tint = tokens.ok, modifier = Modifier.size(14.dp))
+                    if (done) Icon(Icons.Filled.Check, contentDescription = Words.t("setup.checked"), tint = tokens.ok, modifier = Modifier.size(14.dp))
                     else Text("$n", fontSize = 12.sp, fontFamily = CapsFont, color = if (now) tokens.onAccent else tokens.muted)
                 }
                 Text(name, fontSize = 14.sp, fontFamily = CapsFont, color = if (now) tokens.text else tokens.muted)
