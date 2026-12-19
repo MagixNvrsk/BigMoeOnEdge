@@ -19,7 +19,7 @@ export const ru = {
 
   'settings.appearance': 'Внешний вид',
   'settings.theme': 'Тема оформления',
-  'settings.theme.help': 'Выберите оформление приложения. При системной теме приложение автоматически переключается между светлым и тёмным режимами вслед за Android.',
+  'settings.theme.help': 'Выберите оформление приложения. При системной теме приложение автоматически переключается между светлым ({light}) и тёмным ({dark}) режимами вслед за Android.',
   'settings.theme.system': 'Как в системе',
   'settings.thisApp': 'Приложение',
   'settings.yours': 'Ваши настройки',
@@ -101,8 +101,6 @@ export const ru = {
   'language.auto': 'Автоматически (как в системе)',
   'language.ru': 'Русский',
   'language.en': 'English',
-  'nav.chat': 'Чат',
-  'nav.models': 'Модели',
   'nav.metrics': 'Показатели',
   'setup.getStarted': 'Начало работы',
 
