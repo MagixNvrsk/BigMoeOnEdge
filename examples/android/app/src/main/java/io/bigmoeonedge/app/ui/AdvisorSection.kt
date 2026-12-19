@@ -67,7 +67,7 @@ fun AdvisorSection(
         }
         if (hidden > 0 || showAll) {
             TextButton(shape = Corner, onClick = { showAll = !showAll }, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                Text(if (showAll) "Show only the ones good here" else "Show $hidden more that would be slow or not fit here", fontSize = 13.sp)
+                Text(if (showAll) Words.t("advisor.showOnlyGood") else Words.t("advisor.showHidden", "n" to hidden), fontSize = 13.sp)
             }
         }
     }
