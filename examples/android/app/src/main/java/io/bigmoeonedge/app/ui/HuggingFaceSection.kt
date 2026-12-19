@@ -43,7 +43,7 @@ import java.net.UnknownHostException
  * verdict's headline and its colour are the server's (`verdict.headline`, `verdict.fit`); the app
  * reads no gguf and keeps no threshold.
  */
-private fun huggingFaceError(error: Throwable): String = when (error) {
+internal fun huggingFaceError(error: Throwable): String = when (error) {
     is ApiException -> when {
         error.status == 401 -> Words.t("hf.error.auth")
         error.status == 403 -> Words.t("hf.error.access")
