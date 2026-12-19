@@ -390,7 +390,11 @@ data class PlanResult(
                         promptRatio <= 0.0 -> Words.t("plan.device.rate.unmeasured")
                         else -> Words.t(
                             "plan.device.rate.prompt",
-                            "ratio" to String.format(Locale.US, if (promptRatio >= 10.0) "%.0f" else "%.1f", promptRatio),
+                            "ratio" to String.format(
+                                Locale.US,
+                                if (promptRatio >= 10.0) "%.0f" else "%.1f",
+                                promptRatio,
+                            ),
                         )
                     },
                     status = status,
@@ -406,7 +410,10 @@ data class PlanResult(
                         "refused" -> Words.t("plan.device.why.refused")
                         "not_measured" -> Words.t("plan.device.why.notMeasured")
                         "prompt_follows_layers" -> Words.t("plan.device.why.promptFollowsLayers")
-                        "armed_for_prompt" -> Words.t("plan.device.why.armedForPrompt", "device" to it.optString("why_device"))
+                        "armed_for_prompt" -> Words.t(
+                            "plan.device.why.armedForPrompt",
+                            "device" to it.optString("why_device"),
+                        )
                         else -> it.optString("why")
                     },
                     kind = it.optString("kind"),
