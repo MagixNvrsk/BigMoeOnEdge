@@ -1191,4 +1191,7 @@ export const ru = {
   'param.spec.prefetch_sync.effect.1.label': 'Выключено',
   'param.spec.prefetch_sync.effect.1.text': 'Чтение выполняется в фоне, не блокируя основной поток.',
   'param.spec.n_expert_used.special.0.label': 'Число экспертов, заданное моделью',
+  'chat.delete.confirm.body': 'Диалог «{title}» и все его сообщения будут удалены из движка.',
+  'state.running': 'Выполняется',
+  'state.error': 'Остановлено из-за ошибки',
 } as const;
