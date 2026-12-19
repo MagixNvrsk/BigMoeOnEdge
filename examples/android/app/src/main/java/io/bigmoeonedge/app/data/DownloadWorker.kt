@@ -9,7 +9,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import io.bigmoeonedge.app.engine.DOWNLOAD_NETWORK_DENIED
 import io.bigmoeonedge.app.engine.isNetworkDenied
 import io.bigmoeonedge.app.text.Words
 import kotlinx.coroutines.Dispatchers
@@ -103,7 +102,7 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             throw c // cancellation — the .part stays, and the row offers Resume and Delete partial download
         } catch (t: Throwable) {
             // Denied, not failing: no back-off brings the network back, so say where the switch is.
-            if (isNetworkDenied(t)) return fail(DOWNLOAD_NETWORK_DENIED)
+            if (isNetworkDenied(t)) return fail(Words.t("download.error.networkDenied"))
             // The host said no (a link to nothing, a token it wants): asking again cannot change it.
             if (t is HttpRefused) return fail(t.message ?: "refused")
             // Transient network error: keep the .part and let WorkManager back off and resume.
