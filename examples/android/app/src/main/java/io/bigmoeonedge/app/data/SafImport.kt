@@ -3,6 +3,9 @@ package io.bigmoeonedge.app.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import io.bigmoeonedge.app.text.Words
+import java.io.FileNotFoundException
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -29,7 +32,7 @@ object SafImport {
         runCatching {
             val (displayName, size) = queryNameAndSize(ctx, uri)
             val name = displayName.filter { it.isLetterOrDigit() || it in "._-" }
-            require(name.endsWith(".gguf")) { "please pick a .gguf file" }
+            require(name.endsWith(".gguf")) { Words.t("models.import.error.extension") }
 
             // Import into app-internal storage (real f2fs/ext4), not the emulated external dir:
             // O_DIRECT works there, so the streamed model reads back at full speed.
@@ -38,12 +41,12 @@ object SafImport {
             if (finalFile.isFile) return@runCatching finalFile
 
             if (size > 0 && size > dir.usableSpace) {
-                error("not enough free space (need ${size shr 20} MiB)")
+                error(Words.t("models.import.error.space", "needed" to formatBytes(size), "free" to formatBytes(dir.usableSpace)))
             }
 
             val part = File(dir, name + PART_SUFFIX)
             try {
-                val input = ctx.contentResolver.openInputStream(uri) ?: error("cannot open the picked file")
+                val input = ctx.contentResolver.openInputStream(uri) ?: error(Words.t("models.import.error.open"))
                 input.use { src ->
                     part.outputStream().use { dst ->
                         val buf = ByteArray(1 shl 20)
@@ -58,13 +61,21 @@ object SafImport {
                         dst.flush()
                     }
                 }
-                if (!part.renameTo(finalFile)) error("could not finalize the imported file")
+                if (!part.renameTo(finalFile)) error(Words.t("models.import.error.finalize"))
                 finalFile
             } catch (t: Throwable) {
                 part.delete()
                 throw t
             }
         }
+    }
+
+    /** A user-facing reason for a failed import; platform exception messages are not localized. */
+    fun failureMessage(error: Throwable): String = when (error) {
+        is SecurityException -> Words.t("models.import.error.access")
+        is FileNotFoundException -> Words.t("models.import.error.open")
+        is IOException -> Words.t("models.import.error.copy", "reason" to (error.message ?: error.javaClass.simpleName))
+        else -> error.message ?: Words.t("models.import.error.unknown")
     }
 
     private fun queryNameAndSize(ctx: Context, uri: Uri): Pair<String, Long> {
