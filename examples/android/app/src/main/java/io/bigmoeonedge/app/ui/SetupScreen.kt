@@ -138,7 +138,7 @@ fun SetupScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit, onOpenMod
         if (started) return
         started = true
         actionError = ""
-        scope.launch { Engine.load(path).onFailure { started = false; actionError = it.message ?: "The model did not load." } }
+        scope.launch { Engine.load(path).onFailure { started = false; actionError = it.message ?: Words.t("models.error.load") } }
     }
     LaunchedEffect(step, engine.loading, row?.state, actionError) {
         if (step == 3 && !engine.loading && row?.state == RowState.ON_DEVICE && actionError.isEmpty() && engine.stopped.isEmpty()) start()
@@ -147,7 +147,7 @@ fun SetupScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit, onOpenMod
     LaunchedEffect(engine.info?.state) {
         if (started && engine.info?.state == "error") {
             started = false
-            actionError = engine.info?.error?.ifEmpty { null } ?: "The model did not load."
+            actionError = engine.info?.error?.ifEmpty { null } ?: Words.t("models.error.load")
         }
     }
     // The conversation opens when the model can answer, not when the load request returns.
