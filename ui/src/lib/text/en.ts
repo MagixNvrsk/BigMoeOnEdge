@@ -1493,7 +1493,6 @@ export const en = {
   'plan.decisions.notes.title': 'Notes',
   'plan.decisions.notes.hint': 'What the plan measured and weighed. None of these is a setting.',
   'plan.android.for': 'For',
-  'plan.android.loadingModel': 'Loading the model; the plan for this load will appear once the session opens.',
   'plan.android.previousPlanBelow': 'The previous plan is shown below.',
   'plan.android.measureForModel': 'Measure this phone for {model}.',
   'plan.android.measureForChosenModel': 'Measure this phone to see what the plan does with the chosen model.',
