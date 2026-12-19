@@ -250,7 +250,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
             when {
                 models == null -> Text(Words.t("models.waiting"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 empty -> {
-                    Section("Search any model on Hugging Face")
+                    Section(Words.t("models.searchAny"))
                     Steps(
                         listOf(
                             "Find a model: search by name, or paste a repository.",
@@ -261,7 +261,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     HuggingFaceSection(onAdded = added)
                     if (offered.isNotEmpty()) {
                         HorizontalDivider()
-                        Section("For this phone")
+                        Section(Words.t("models.forPhone"))
                         AdvisorSection(offered, checks, advisorAction)
                     }
                     Text(Words.t("models.directLink"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
@@ -270,15 +270,15 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                 }
                 else -> {
                     // Any model on the site, first: the list below is what this phone is offered, never all there is.
-                    Section("Search any model on Hugging Face")
+                    Section(Words.t("models.searchAny"))
                     HuggingFaceSection(onAdded = added)
                     if (offered.isNotEmpty()) {
                         HorizontalDivider()
-                        Section("For this phone")
+                        Section(Words.t("models.forPhone"))
                         AdvisorSection(offered, checks, advisorAction)
                     }
                     HorizontalDivider()
-                    Section("Your models")
+                    Section(Words.t("models.yours"))
                     yours.forEach { rowView(it) }
                     strays.forEach { (name, p) -> DownloadProgress(p, onCancel = { ModelDownloader.cancel(context, name) }) }
                     if (companions.isNotEmpty()) {
@@ -291,10 +291,10 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     HorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(Words.t("models.anyOther"), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                        TextButton(shape = Corner, onClick = { otherOpen = !otherOpen }) { Text(if (otherOpen) "Hide" else "Show") }
+                        TextButton(shape = Corner, onClick = { otherOpen = !otherOpen }) { Text(Words.t(if (otherOpen) "action.hideDetails" else "action.showDetails")) }
                     }
                     if (otherOpen) {
-                        Hint("A direct link to a gguf, or a file already on the phone.")
+                        Hint(Words.t("models.directLinkHint"))
                         LinkImport(onAdded = { e -> startEntry(e) })
                         OutlinedButton(shape = Corner, onClick = { import.pick() }, modifier = Modifier.fillMaxWidth()) { Text(Words.t("models.pickFile")) }
                     }
@@ -304,15 +304,15 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
 
             models?.let { m ->
                 Text(
-                    (if (whereOpen) "v" else ">") + "  Where models live",
+                    (if (whereOpen) "v" else ">") + "  " + Words.t("models.where"),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().clickable { whereOpen = !whereOpen }.padding(vertical = 4.dp),
                 )
                 if (whereOpen) {
-                    Hint("Downloads and imports land in this app's own storage, where streamed reads run fastest:")
+                    Hint(Words.t("models.storageHint"))
                     Text(m.modelsDir, fontFamily = MonoFont, fontSize = 11.sp)
                     if (m.scanDirs.isNotEmpty()) {
-                        Hint("Also listed, and loaded in place:")
+                        Hint(Words.t("models.scanDirsHint"))
                         m.scanDirs.forEach { Text(it, fontFamily = MonoFont, fontSize = 11.sp) }
                     }
                     Hint(ModelManager.pushHint())
@@ -571,9 +571,9 @@ private fun LinkImport(onAdded: suspend (CatalogEntry) -> Unit) {
             keyboardActions = KeyboardActions(onGo = { if (canAdd) { focus.clearFocus(); add() } }),
         )
         Button(shape = Corner, colors = primaryButtonColors(), onClick = { add() }, enabled = canAdd, modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Checking the link…" else "Download")
+            Text(if (busy) Words.t("models.checkingLink") else Words.t("action.download"))
         }
-        Hint("A link to one file, or to any shard of a split set (the other shards are fetched beside it). It is added to Your models and downloads like any other.")
+        Hint(Words.t("models.linkImportHint"))
         if (error.isNotEmpty()) Text(error, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
     }
 }
