@@ -229,7 +229,7 @@ fun PlanScreen(
             val carried = cfg?.plan.orEmpty()
             if (engine.info?.model == null && carried.isNotEmpty() && (p == null || p.none || p.error.isNotEmpty() || !p.available)) {
                 Text(Words.t("plan.android.lastDecisions"), style = MaterialTheme.typography.titleMedium)
-                Hint("What the settings carry now; Measure shows the plan in full.")
+                Hint(Words.t("plan.android.carriedHint"))
                 Decisions(carried, onOpenSetting)
             }
             Spacer(Modifier.height(24.dp))
