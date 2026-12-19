@@ -6,8 +6,9 @@ import io.bigmoeonedge.app.text.Words
 /**
  * The server's check of a catalog entry against this phone, before its download
  * (`POST /api/models/inspect`; docs/server-api.md, "Models"), as a first run holds it: asked when a
- * model is picked, kept for the visit, shown as the server worded it. No threshold and no wording
- * of the verdict lives here: the sentence and its tone are the server's. The web UI's
+ * model is picked and kept for the visit. The server owns every threshold and stable verdict code;
+ * this screen localizes the summary, disk and memory explanations from those codes and their figures.
+ * The web UI's
  * `ui/src/lib/modelCheck.ts`.
  */
 data class ModelCheck(
@@ -91,7 +92,11 @@ data class ModelCheck(
                 "dense_unknown" -> Words.t("hf.memory.denseUnknown", "size" to file)
                 "dense_fits" -> Words.t("hf.memory.denseFits", "size" to file, "budget" to budget)
                 "dense_slow" -> Words.t("hf.memory.denseSlow", "size" to file, "budget" to budget)
-                "dense" -> Words.t("hf.memory.dense", "size" to file, "budget" to budget)
+                "dense" -> if (args.optLong("budget_bytes", 0) > 0) {
+                    Words.t("hf.memory.dense", "size" to file, "budget" to budget)
+                } else {
+                    Words.t("hf.memory.denseUnknown", "size" to file)
+                }
                 "moe_unstreamable" -> Words.t("hf.memory.moeUnstreamable", "reason" to if (refusal.isNotBlank()) ": $refusal" else "")
                 "stream_unknown" -> Words.t("hf.memory.streamUnknown", "resident" to resident, "mapped" to mapped, "cycle" to cycle)
                 "stream_fits" -> Words.t("hf.memory.streamFits", "resident" to resident, "cycle" to cycle, "budget" to budget)
