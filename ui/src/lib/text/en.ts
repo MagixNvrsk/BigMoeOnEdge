@@ -1179,4 +1179,11 @@ export const en = {
   'plan.android.expectedRate': '{rate} tokens a second expected under this plan',
   'plan.android.why': 'Why',
   'plan.android.settingLabel': '{label} in Settings',
+  'plan.android.nextState': 'next',
+  'plan.android.of': 'of',
+  'plan.android.source.measured': 'Measured here',
+  'plan.android.source.derived': 'Worked out',
+  'plan.android.source.policy': 'Rule',
+  'plan.android.source.operator': 'Your setting',
+  'plan.android.source.unprobed': 'Not measured yet',
 } as const;
