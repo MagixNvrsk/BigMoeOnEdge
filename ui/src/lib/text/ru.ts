@@ -1238,6 +1238,8 @@ export const ru = {
   'advisor.calibrated': 'По измерениям этого телефона: модель показала {share}% от ожидаемой скорости, поэтому оценка планировщика скорректирована до {rate} ток/с.',
   'advisor.kept': 'По результатам предыдущего измерения этого телефона. При загрузке модели измерение выполняется повторно.',
   'plan.speed.measured.label': 'токенов в секунду\nв последнем ответе',
+  'plan.speed.against.factor': 'от ожидаемых {rate} ток/с',
+  'plan.speed.against.percent': 'от ожидаемых {rate} ток/с',
   'plan.speed.expected.label': 'токенов в секунду,\nожидается',
   'plan.decisions.setBy': 'Установлено планировщиком',
   'plan.decisions.kept.title': 'Оставлено без изменений',
