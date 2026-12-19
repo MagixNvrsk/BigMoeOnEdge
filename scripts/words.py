@@ -118,34 +118,31 @@ def swift_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def kotlin(words):
-    rows = "\n".join(f"        {kotlin_str(k)} to {kotlin_str(v)}," for k, v in words.items())
+def kotlin(words, russian):
+    def rows(values):
+        return "\n".join(f"        {kotlin_str(k)} to {kotlin_str(v)}," for k, v in values.items())
     return f"""// {HEADER}
 package io.bigmoeonedge.app.text
 
-/**
- * The words this app shows, by the web UI's keys (ui/src/lib/text/en.ts, with the phones' own in
- * phone.ts). Values may name `{{placeholders}}`; a plural picks `<key>.one` or `<key>.other` by `n`.
- */
-object Words {{
-    private val words: Map<String, String> = mapOf(
-{rows}
+/** Runtime dictionaries; untranslated Russian entries fall back to English. */
+object Words {
+    @Volatile private var locale: String = "en"
+    fun setLocale(value: String) { locale = if (value == "ru") "ru" else "en" }
+    private val english: Map<String, String> = mapOf(
+{rows(words)}
     )
-
-    /** `key`'s text, its placeholders filled; the key itself when the dictionary lacks it. */
-    fun t(key: String, vararg vars: Pair<String, Any?>): String {{
-        var s = words[key] ?: return key
+    private val russian: Map<String, String> = mapOf(
+{rows(russian)}
+    )
+    fun t(key: String, vararg vars: Pair<String, Any?>): String {
+        var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
         for ((name, value) in vars) s = s.replace("{{$name}}", value.toString())
         return s
-    }}
-
-    /** A count with its plural form: `<key>.one` for 1, `<key>.other` otherwise; `{{n}}` is the count. */
+    }
     fun tp(key: String, n: Int, vararg vars: Pair<String, Any?>): String =
-        t("$key.${{if (n == 1) "one" else "other"}}", "n" to n, *vars)
-}}
+        t("$key.${if (n == 1) "one" else "other"}", "n" to n, *vars)
+}
 """
-
-
 def swift(words):
     rows = "\n".join(f"        {swift_str(k)}: {swift_str(v)}," for k, v in words.items())
     return f"""// {HEADER}
@@ -179,21 +176,26 @@ def main():
     check = "--check" in sys.argv[1:]
     en = read_dict(TEXT / "en.ts")
     phone = read_dict(TEXT / "phone.ts")
+    russian = read_dict(TEXT / "ru.ts")
     for k, v in phone.items():
         if k in en and set(PLACEHOLDER.findall(v)) != set(PLACEHOLDER.findall(en[k])):
             fail(f"phone.ts {k}: its placeholders differ from en.ts's")
     words = {**en, **phone}
+    for k, v in russian.items():
+        if k in words and set(PLACEHOLDER.findall(v)) != set(PLACEHOLDER.findall(words[k])):
+            fail(f"ru.ts {k}: its placeholders differ from the English word")
 
     a_keys, a_fam = scan([ANDROID_SRC], ".kt", ANDROID_OUT)
     i_keys, i_fam = scan(IOS_SRCS, ".swift", IOS_OUT)
     android = pick(words, a_keys, a_fam, "the Android app")
+    android_ru = {k: russian[k] for k in android if k in russian}
     ios = pick(words, i_keys, i_fam, "the iOS app")
     unused = sorted(k for k in phone if k not in android and k not in ios)
     if unused:
         fail(f"phone.ts keys no phone names: {', '.join(unused)}")
 
     stale = []
-    for path, text in ((ANDROID_OUT, kotlin(android)), (IOS_OUT, swift(ios))):
+    for path, text in ((ANDROID_OUT, kotlin(android, android_ru)), (IOS_OUT, swift(ios))):
         if path.exists() and path.read_text(encoding="utf-8") == text:
             continue
         if check:
