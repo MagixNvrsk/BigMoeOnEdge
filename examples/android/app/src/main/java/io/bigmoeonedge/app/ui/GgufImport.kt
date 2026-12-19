@@ -39,7 +39,7 @@ internal fun rememberGgufImport(onFailed: (String) -> Unit, onDone: suspend (Fil
         scope.launch {
             SafImport.importGguf(context, uri) { copied, all -> import?.progress = if (all > 0) (copied.toFloat() / all).coerceIn(0f, 1f) else -1f }
                 .onSuccess { import?.progress = null; onDone(it) }
-                .onFailure { import?.progress = null; onFailed(it.message ?: "The file could not be imported.") }
+                .onFailure { import?.progress = null; onFailed(SafImport.failureMessage(it)) }
         }
     }
     return import ?: GgufImport { picker.launch(arrayOf("*/*")) }.also { import = it }
