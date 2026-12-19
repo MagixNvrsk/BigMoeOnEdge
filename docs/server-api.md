@@ -1567,6 +1567,17 @@ adapter: no model, but a file one uses), `not_a_model`,
 which the headline says). A UI keeps no threshold of its own; it shows the line and
 colours by the code, and a code it does not know gets no colour.
 
+The technical explanations also have additive localization fields. `verdict.disk_code` is
+`unknown`, `insufficient` or `enough`; `verdict.disk_args` carries `needed_bytes`,
+`present_bytes` and `free_bytes`. `verdict.memory_code` distinguishes `unreadable`,
+`projector`, `adapter`, `draft`, `other`, `dense_unknown`, `dense_fits`, `dense_slow`,
+`moe_unstreamable`, `stream_unknown`, `stream_fits` and `stream_too_large`.
+`verdict.memory_args` carries the byte counts (`file_bytes`, `budget_bytes`, `resident_bytes`,
+`mapped_bytes`, `token_cycle_bytes`, `session_held_bytes`) and the applicable
+`session_model`, `refusal` and `role`. These fields are additive: `disk` and `memory` remain
+available as English fallbacks for older clients and for diagnostics. Byte counts are exact;
+clients choose their own display units.
+
 `verdict.summary` and `verdict.tone` are the same answer for a person who is not choosing an
 engine: one sentence with no engine term in it. `verdict.summary_code` is the stable wording key
 for that sentence: `unreadable`, `projector`, `adapter`, `draft`, `not_model`,
