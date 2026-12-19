@@ -135,11 +135,11 @@ fun EngineDown(engine: io.bigmoeonedge.app.engine.EngineUi) {
     if (engine.serverUp) return
     val why = engine.serverError?.lineSequence()?.firstOrNull()?.take(120)
     if (why == null) {
-        Text("Starting the engine…", color = tokens.muted, fontSize = 13.sp)
+        Text(Words.t("engine.starting"), color = tokens.muted, fontSize = 13.sp)
         return
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(why, color = tokens.err, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        OutlinedButton(shape = Corner, onClick = { io.bigmoeonedge.app.engine.Engine.start(context) }) { Text("Start engine") }
+        OutlinedButton(shape = Corner, onClick = { io.bigmoeonedge.app.engine.Engine.start(context) }) { Text(Words.t("action.startEngine")) }
     }
 }
