@@ -57,11 +57,11 @@ double bits_per_weight(uint64_t n_params, uint64_t file_bytes);
 std::string params_text(uint64_t n_params, uint64_t n_active, uint64_t file_bytes);
 
 // What a change to the plan does, against the plan it changes (`base`), as a list a UI shows as it
-// is: each `{code, tone, text}` - `speed` (the cost model's figure for each, with `before` and
-// `after` in tokens per second), `memory` (the tried plan's ledger against what may be held, each
-// device too), `quality` (a key in `changed_keys` that changes the answers) and `moved` (the
-// decisions the rules took again around the change, each with `before` and `after`). `tone` is
-// `ok`, `warn`, `err` or "", a code for a colour. Both plans are /api/plan bodies.
+// is: each `{code, tone, text, i18n}` - `text` remains English for older clients; `i18n` is a
+// stable `{key, args}` pair for localization. `speed` includes `before` and `after` in tokens per
+// second, `memory` compares the tried plan with the host and device pools, `quality` names a lossy
+// setting, and `moved` lists other settings the rules changed. `tone` is `ok`, `warn`, `err` or "".
+// Both plans are /api/plan bodies.
 constexpr double k_same_speed = 0.03;   // closer than this reads "about the same"
 constexpr double k_same_price = 1e-9;   // the very same figure: the price does not read the change
 constexpr double k_memory_tight = 0.92; // a plan holding more of what may be held leaves little room
