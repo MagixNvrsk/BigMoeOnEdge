@@ -204,7 +204,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 }
             }
             if (list.isEmpty()) {
-                Text(Words.t("hf.noFiles", "repo" to listed), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Words.t("hf.noFiles") + " $listed.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 // Files whose names suggest a projector or a draft head go after the models, folded:
                 // the name is only a hint, so they can still be checked, and the header then decides.
