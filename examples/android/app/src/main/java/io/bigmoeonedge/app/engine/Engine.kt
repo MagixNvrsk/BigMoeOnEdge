@@ -328,7 +328,21 @@ data class PlanResult(
         private fun objects(a: JSONArray?): List<JSONObject> = a?.let { (0 until it.length()).map { i -> it.getJSONObject(i) } }.orEmpty()
 
         fun of(o: JSONObject): PlanResult = base(o).copy(
-            sentence = o.optJSONObject("summary")?.optString("sentence").orEmpty(),
+            sentence = o.optJSONObject("summary")?.let { summary ->
+                when (summary.optString("code")) {
+                    "declined" -> summary.optString("sentence")
+                    "experts_no_cache" -> Words.t("plan.summary.expertsNoCache")
+                    "experts_cache" -> Words.t(
+                        "plan.summary.expertsCache",
+                        "cache" to summary.optString("cache_text"),
+                    )
+                    "fits" -> Words.t("plan.summary.fits")
+                    "dense_oversized" -> Words.t("plan.summary.denseOversized")
+                    "not_moe" -> Words.t("plan.summary.notMoe")
+                    "unknown" -> Words.t("plan.summary.unknown")
+                    else -> summary.optString("sentence")
+                }
+            }.orEmpty(),
             lanes = objects(o.optJSONObject("summary")?.optJSONArray("lanes")).map {
                 PlanLane(
                     label = when (it.optString("phase")) {
@@ -437,7 +451,18 @@ data class PlanResult(
                     memoryPicture = PlanPicture.of(it.optJSONObject("memory_picture")),
                     storagePicture = PlanPicture.of(it.optJSONObject("storage_picture")),
                     holdable = it.optLong("holdable"),
-                    text = it.optString("text"),
+                    text = when (it.optString("text_code")) {
+                        "memory_available" -> Words.t(
+                            "plan.host.memoryAvailable",
+                            "total" to it.optString("memory_total_text"),
+                            "free" to it.optString("holdable_text"),
+                        )
+                        "memory_unknown" -> Words.t(
+                            "plan.host.memoryUnknown",
+                            "total" to it.optString("memory_total_text"),
+                        )
+                        else -> it.optString("text")
+                    },
                 )
             },
             modelFileBytes = o.optJSONObject("model_facts")?.optLong("file_bytes") ?: 0,
