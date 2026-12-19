@@ -1374,4 +1374,8 @@ export const en = {
   'param.spec.drop_cold_experts.help': 'Help for Drop cold experts.',
   'param.spec.prefill_device.help': 'Help for Reading your message.',
   'param.spec.spec.help': 'Help for Speculative drafts.',
+  'action.showValue': 'Show',
+  'action.hideValue': 'Hide',
+  'plan.measured.afterAnswer': 'Measured after the first answer',
+  'plan.measured.afterLoad': 'Measured after a load',
 } as const;
