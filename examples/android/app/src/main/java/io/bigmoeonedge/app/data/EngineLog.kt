@@ -28,7 +28,10 @@ object EngineLog {
         val d = dir(ctx) ?: return null
         if (!d.isDirectory && !d.mkdirs()) return null
         val cur = File(d, NAME)
-        if (cur.length() > 0) cur.renameTo(File(d, PREVIOUS))
+        if (cur.length() > 0) {
+            File(d, PREVIOUS).delete()
+            cur.renameTo(File(d, PREVIOUS))
+        }
         return runCatching { FileWriter(cur) }.getOrNull()
     }
 
@@ -40,6 +43,10 @@ object EngineLog {
         val d = dir(ctx) ?: return
         if (!d.isDirectory && !d.mkdirs()) return
         val file = File(d, NAME)
+        if (file.length() > 0) {
+            File(d, PREVIOUS).delete()
+            file.renameTo(File(d, PREVIOUS))
+        }
         runCatching {
             file.appendText(buildString {
                 append("\n[app] Could not start the engine process\n")
