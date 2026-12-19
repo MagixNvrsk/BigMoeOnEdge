@@ -34,7 +34,7 @@ object Words {
         "advisor.checkingModels" to "Checking each model against this phone…",
         "advisor.failed" to "Could not be checked now.",
         "advisor.scope.hostOnly" to "Priced on the processor alone; a graphics card may make it faster.",
-        "advisor.scope.wholeMachine" to "Estimate includes the compute devices found on this machine.",
+        "advisor.scope.wholeMachine" to "Estimate uses this machine’s measured performance."
         "advisor.summary.unreadable" to "This file could not be read, so it could not be checked.",
         "advisor.summary.projector" to "This is a projector, not a model. It adds image input to a compatible model.",
         "advisor.summary.adapter" to "This is a LoRA adapter, not a model. It changes how its compatible model responds.",
