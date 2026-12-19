@@ -6,6 +6,7 @@ import io.bigmoeonedge.app.data.httpRefusal
 import io.bigmoeonedge.app.data.SafImport
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import io.bigmoeonedge.app.text.Words
@@ -88,11 +89,15 @@ class DownloadLocalizationTest {
                 "Загрузка не удалась по неизвестной причине. Проверьте подключение и свободное место, затем повторите попытку.",
                 downloadFailureMessage(IllegalStateException("untranslated backend detail")),
             )
+            assertEquals(
+                "Загрузка не удалась по неизвестной причине. Проверьте подключение и свободное место, затем повторите попытку.",
+                downloadFailureMessage(IOException("disk full")),
+            )
 
             Words.setLocale("en")
             assertEquals(
                 "The connection to the model host was interrupted. Check the internet connection; the download can resume from the saved part.",
-                downloadFailureMessage(IOException("connection reset")),
+                downloadFailureMessage(SocketException("connection reset")),
             )
         } finally {
             Words.setLocale("en")
