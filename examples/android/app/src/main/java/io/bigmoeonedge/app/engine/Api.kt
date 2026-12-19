@@ -1,5 +1,6 @@
 package io.bigmoeonedge.app.engine
 
+import android.os.SystemClock
 import io.bigmoeonedge.app.chat.ConversationCreator
 import io.bigmoeonedge.app.chat.ItemReducer
 import org.json.JSONArray
@@ -47,7 +48,11 @@ class ApiException(val status: Int, message: String, val code: String = "") : IO
  * behind a generation and then a prefill of minutes, wait without one. The event stream has a
  * watchdog instead: the server writes to it at least every [PING_INTERVAL_MS].
  */
-class Api(private val baseUrl: String, private val apiKey: String) : ConversationCreator {
+class Api(
+    private val baseUrl: String,
+    private val apiKey: String,
+    private val onDiagnostic: ((String) -> Unit)? = null,
+) : ConversationCreator {
 
     // ── server and session ──
 
@@ -220,9 +225,13 @@ class Api(private val baseUrl: String, private val apiKey: String) : Conversatio
     }
 
     private fun get(path: String, readTimeoutMs: Int): String {
+        val started = SystemClock.elapsedRealtime()
         val c = open("GET", path, write = false, readTimeoutMs = readTimeoutMs)
         try {
             return readOrThrow(c)
+        } catch (t: Throwable) {
+            reportFailure("GET", path, started, t)
+            throw t
         } finally {
             c.disconnect()
         }
@@ -231,6 +240,7 @@ class Api(private val baseUrl: String, private val apiKey: String) : Conversatio
     private fun getJson(path: String, readTimeoutMs: Int): JSONObject = JSONObject(get(path, readTimeoutMs))
 
     private fun send(method: String, path: String, body: JSONObject?, readTimeoutMs: Int): JSONObject {
+        val started = SystemClock.elapsedRealtime()
         val c = open(method, path, write = true, readTimeoutMs = readTimeoutMs)
         try {
             c.doOutput = true
@@ -239,6 +249,9 @@ class Api(private val baseUrl: String, private val apiKey: String) : Conversatio
             c.outputStream.use { it.write(bytes) }
             val text = readOrThrow(c)
             return if (text.isBlank()) JSONObject() else JSONObject(text)
+        } catch (t: Throwable) {
+            reportFailure(method, path, started, t)
+            throw t
         } finally {
             c.disconnect()
         }
@@ -259,6 +272,7 @@ class Api(private val baseUrl: String, private val apiKey: String) : Conversatio
         keepGoing: () -> Boolean,
         readTimeoutMs: Int,
     ) {
+        val started = SystemClock.elapsedRealtime()
         val c = open(method, path, write = body != null, readTimeoutMs = readTimeoutMs)
         try {
             if (body != null) {
@@ -284,11 +298,26 @@ class Api(private val baseUrl: String, private val apiKey: String) : Conversatio
                     parser.push(String(buf, 0, n)).forEach(onEvent)
                 }
             }
+        } catch (t: Throwable) {
+            reportFailure(method, path, started, t)
+            throw t
         } finally {
             // Closing the connection is how a client gives its place up: a chat the user stopped,
             // an events stream the app no longer wants.
             c.disconnect()
         }
+    }
+
+    /**
+     * Log only a coarse route prefix and technical outcome. Never include a URL, query, body,
+     * response text, API key, conversation id, model name or server-provided error message.
+     */
+    private fun reportFailure(method: String, path: String, started: Long, error: Throwable) {
+        val route = path.substringBefore('?').split('/').filter { it.isNotEmpty() }.take(2)
+            .joinToString("/", prefix = "/").ifEmpty { "/" }
+        val status = (error as? ApiException)?.status?.let { " HTTP " + it }.orEmpty()
+        val elapsed = (SystemClock.elapsedRealtime() - started).coerceAtLeast(0)
+        runCatching { onDiagnostic?.invoke(method + " " + route + " failed" + status + " after " + elapsed + "ms (" + error.javaClass.simpleName + ")") }
     }
 
     companion object {
