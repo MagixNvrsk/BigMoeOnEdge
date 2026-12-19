@@ -179,4 +179,15 @@ export const ru = {
   'plan.android.done': 'готово',
   'plan.android.running': 'выполняется',
   'plan.android.next': 'Ещё {n}',
+  'plan.android.reloadNeeded': 'Для некоторых применённых параметров нужно перезагрузить модель. Кнопка находится в настройках.',
+  'plan.android.locked': 'закреплено',
+  'plan.android.borrowedCache': '{label}: {size} временно берётся из кэша экспертов на время обработки запроса, затем освобождается.',
+  'plan.android.expectedRate': 'Ожидаемая скорость по этому плану: {rate} токенов в секунду.',
+  'plan.android.why': 'Почему',
+  'plan.android.settingLabel': '{label} — в настройках',
+
+  'plan.applied.none': 'План применён: все настройки уже имели нужные значения.',
+  'plan.applied.one': 'План применён. Изменена одна настройка:',
+  'plan.applied.other': 'План применён. Изменено настроек: {n}',
+  'plan.notApplicable': 'Не применяется в этой сборке:',
 } as const;
