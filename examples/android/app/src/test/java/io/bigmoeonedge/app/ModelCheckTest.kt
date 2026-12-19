@@ -24,6 +24,8 @@ class ModelCheckTest {
         // An older server has no plain sentence: its headline stands in, and no tone is claimed.
         val old = check("""{"downloadable":true,"mode":"streams","disk":"d","memory":"m","headline":"Fits here"}""")
         assertEquals("Fits here", old.sentence)
+        assertEquals("d", old.disk)
+        assertEquals("m", old.memory)
         assertEquals(Tone.NONE, checkTone(CheckState.Done(old)))
         assertEquals(Tone.NONE, checkTone(CheckState.Done(c.copy(tone = "a tone this build does not know"))))
         assertEquals(Tone.NONE, checkTone(CheckState.Pending))
@@ -56,6 +58,14 @@ class ModelCheckTest {
         } finally {
             Words.setLocale("en")
         }
+    }
+
+    @Test
+    fun denseModelWithUnknownBudgetDoesNotClaimZeroMemory() {
+        val c = check("""{"downloadable":true,"memory":"legacy","memory_code":"dense","memory_args":{"file_bytes":4294967296,"budget_bytes":0}}""")
+        assertTrue(c.memory.contains("4.0 GiB"))
+        assertTrue(c.memory.contains("could not be measured"))
+        assertFalse(c.memory.contains("0 B"))
     }
 
     @Test
