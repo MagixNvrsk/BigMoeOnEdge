@@ -2433,7 +2433,8 @@ static void hf_tests() {
     in.is_moe = true;
     in.refusal = "layer 1 names {ffn_up_exps} where layer 0 names more";
     v = fit_verdict(in);
-    check(v.mode == "plain mmap" && v.memory.find(in.refusal) != std::string::npos,
+    check(v.mode == "plain mmap" && v.memory_code == "moe_unstreamable" &&
+              v.memory.find(in.refusal) != std::string::npos,
           "hf: a refused MoE carries the reason");
     in.readable = false;
     check(fit_verdict(in).mode == "not readable" && fit_verdict(in).summary_code == "unreadable" &&
@@ -2444,7 +2445,8 @@ static void hf_tests() {
     in.refusal.clear();
     in.role = "projector";
     v = fit_verdict(in);
-    check(v.mode == "not a model" && v.summary_code == "projector" && v.downloadable &&
+    check(v.mode == "not a model" && v.memory_code == "projector" &&
+              v.summary_code == "projector" && v.downloadable &&
               v.memory.find("beside the model") != std::string::npos,
           "hf: a projector is not a model to chat with, and is offered for download beside its model");
     in.role = "draft";

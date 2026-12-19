@@ -625,6 +625,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.memory = "a MoE model whose experts this engine does not stream" +
                    (in.refusal.empty() ? std::string() : ": " + in.refusal) + "; it runs whole from the file";
         whole_model(v);
+        v.memory_code = "moe_unstreamable";
         return v;
     }
     v.mode = "streams";

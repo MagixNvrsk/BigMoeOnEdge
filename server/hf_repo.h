@@ -186,10 +186,8 @@ struct FitInputs {
 struct FitVerdict {
     bool downloadable = true; // false when the disk cannot take it, or the file is not a model
     std::string mode;         // "streams", "plain mmap", "not a model", "not readable"
-    std::string disk;         // the disk sentence (legacy English fallback)
-    std::string disk_code;    // stable localization key: unknown, insufficient, enough
-    std::string memory;       // the memory sentence (legacy English fallback)
-    std::string memory_code;  // stable localization key for the technical explanation
+    std::string disk;         // the disk sentence
+    std::string memory;       // the memory sentence
     uint64_t budget = 0;      // the budget the memory sentence was set against
     // The answer in one code and one line, the line a UI shows as the verdict's headline and the
     // code what it colours by: "fits", "no_streaming", "will_not_fit", "no_disk", "companion", "not_a_model",
