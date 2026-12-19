@@ -1144,6 +1144,7 @@ export const en = {
   'network.warning': 'Prompts and answers cross the network unencrypted: use it on a network you trust.',
   'port.invalid': 'Enter a port from {min} to {max}, or leave empty for the default.',
   'port.label': 'Port',
+  'plan.warning.measuredLoaded': 'Measured while a model was loaded: its memory is counted as occupied, so this plan is sized for less memory than the computer has. Automatic planning measures with the model unloaded.',
   'port.default': 'Default',
   'updates.none': 'Nothing checks in the background. Check when you want to.',
   'updates.get': 'Get version {version}',
