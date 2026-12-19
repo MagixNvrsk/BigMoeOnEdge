@@ -695,6 +695,7 @@ object Words {
         "chat.noConversations" to "Этот движок не сохраняет диалоги.",
         "chat.readingOptions" to "Читаем варианты…",
         "chat.thinking" to "Размышление",
+        "choose.off" to "Вернуться к сообщению",
         "choose.options" to "Варианты ответа, по одному в строке",
         "choose.question" to "Вопрос",
         "choose.send" to "Выбрать",
