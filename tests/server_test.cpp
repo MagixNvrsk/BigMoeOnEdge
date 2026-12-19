@@ -2634,7 +2634,9 @@ static void plan_view_tests() {
                                    {LedgerKind::ExpertCache, "expert cache", 2ull << 30, true, false},
                                    {LedgerKind::DeviceSlots, "device slots", 1ull << 29, true, true}};
     json v = plan_view(hw, plan);
-    check(v["summary"]["sentence"] == "Experts stream from flash, with a 2.0 GiB cache.", "plan view: the sentence");
+    check(v["summary"]["sentence"] == "Experts stream from flash, with a 2.0 GiB cache." &&
+              v["summary"]["code"] == "experts_cache" && v["summary"]["cache_text"] == "2.0 GiB",
+          "plan view: the sentence and its language-neutral summary facts");
     check(v["summary"]["lanes"][0]["on"] == json::array({"NPU0"}) && v["summary"]["lanes"][0]["label"] == "Prompt",
           "plan view: the prompt lane names the armed device");
     check(v["summary"]["lanes"][1]["on"] == json::array({"CPU"}), "plan view: tokens stay on the host");
