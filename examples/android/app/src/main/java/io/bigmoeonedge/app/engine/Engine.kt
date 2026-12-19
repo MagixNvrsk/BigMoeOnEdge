@@ -1020,7 +1020,7 @@ object Engine {
         scope.launch {
             catching { PlanResult.of(api.plan(measure = false)) }
                 .onSuccess { p -> _state.update { it.copy(plan = p, planError = "") } }
-                .onFailure { e -> _state.update { it.copy(planError = e.message ?: "no plan") } }
+                .onFailure { e -> _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) } }
         }
     }
 
@@ -1036,7 +1036,7 @@ object Engine {
                     cancelled = p.available && p.cancelled
                     if (!cancelled) _state.update { it.copy(plan = p, planError = "") }
                 }
-                .onFailure { e -> _state.update { it.copy(planError = e.message ?: "no plan") } }
+                .onFailure { e -> _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) } }
             _state.update { it.copy(measuring = false, planProgress = null) }
             settleStop(cancelled)
         }
