@@ -205,8 +205,7 @@ fun SettingsScreen(
                             title = { Text(Words.t("settings.reset.confirmTitle")) },
                             text = {
                                 Text(
-                                    "Your ${resettable.size} ${if (resettable.size == 1) "value goes" else "values go"} back to the engine's " +
-                                        "default, or to the plan's where it decided one. What the engine was launched with and the model stay.",
+                                    Words.t("settings.reset.description.${if (resettable.size == 1) "one" else "other"}", "n" to resettable.size),
                                     fontSize = 13.sp,
                                 )
                             },
