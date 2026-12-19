@@ -1271,6 +1271,7 @@ export const en = {
   'advisor.fitHint': 'Each model is checked against this phone before download: whether it fits and how fast it would answer here.',
   'advisor.checkingModels': 'Checking each model against this phone…',
   'engine.starting': 'Starting the engine…',
+  'engine.startFailed': 'Could not start the engine. Check the app permissions and available storage, then try again.',
   'engine.stopped': 'The engine was stopped.',
   'engine.processEnded': 'The engine process ended (exit {code}).',
   'engine.crashRestarted': 'The engine stopped unexpectedly (exit {code}) and was started again.',
