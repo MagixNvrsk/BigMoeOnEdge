@@ -129,7 +129,7 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
     json out = json::array();
     for (const ComputeDevice & d : hw.devices) {
         std::vector<std::string> uses;
-        std::string status = "unused", why;
+        std::string status = "unused", why, why_code;
         const double prompt_ratio = d.is_cpu ? 1.0
                                     : (hw.host_wide_matmul_gibs > 0 && d.wide_matmul_gibs > 0)
                                         ? d.wide_matmul_gibs / hw.host_wide_matmul_gibs
@@ -141,12 +141,15 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
         if (d.is_cpu) {
             if (runs_prompt(d.name)) uses.push_back("prompt");
             if (!model_device(hw, plan)) uses.push_back("tokens");
+            why_code = "host";
             why = "The host: every rate is measured against it.";
         } else if (runs_model(plan, d)) {
             uses = {"layers", "prompt", "tokens"};
+            why_code = "whole_model";
             why = "Runs the whole model: it reads this computer's own memory, and measured faster here.";
         } else if (d.usable == Tri::No) {
             status = "unusable";
+            why_code = d.unusable_reason.empty() ? "unusable_probe" : "unusable_reason";
             why = d.unusable_reason.empty() ? "Its probe did not come back, so nothing uses it." : d.unusable_reason;
         } else {
             // A card's layers are computed where they are held, on every token as on a prompt: the
@@ -156,19 +159,33 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             if (runs_prompt(d.name)) uses.push_back("prompt");
             if (layers) uses.push_back("tokens");
             if (!uses.empty()) {
-                why = d.name == armed && !layers ? "Faster than the host on a prompt, with the same results."
-                      : runs_prompt(d.name)      ? "Holds layers in memory of its own and computes them for every "
-                                                   "token, and computes a prompt's wide matmuls, the host's weights "
-                                                   "copied over for the pass."
-                                            : "Holds layers in memory of its own and computes them for every token.";
+                if (d.name == armed && !layers) {
+                    why_code = "prompt_same_results";
+                    why = "Faster than the host on a prompt, with the same results.";
+                } else if (runs_prompt(d.name)) {
+                    why_code = "layers_and_prompt";
+                    why = "Holds layers in memory of its own and computes them for every "
+                          "token, and computes a prompt's wide matmuls, the host's weights "
+                          "copied over for the pass.";
+                } else {
+                    why_code = "layers";
+                    why = "Holds layers in memory of its own and computes them for every token.";
+                }
             } else if (d.identity_ok == Tri::No || d.wide_identity_ok == Tri::No) {
                 status = "refused";
+                why_code = "refused";
                 why = "Its results did not match the host's, so it is never used.";
             } else if (prompt_ratio == 0) {
+                why_code = "not_measured";
                 why = "Not measured at prompt width, so the plan does not arm it.";
             } else {
-                why = armed.empty() ? "The prompt runs where the layers are: the prefill decision says why."
-                                    : armed + " is the one the plan arms for the prompt.";
+                if (armed.empty()) {
+                    why_code = "prompt_follows_layers";
+                    why = "The prompt runs where the layers are: the prefill decision says why.";
+                } else {
+                    why_code = "armed_for_prompt";
+                    why = armed + " is the one the plan arms for the prompt.";
+                }
             }
         }
         if (!uses.empty()) status = "used";
@@ -185,7 +202,9 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
                        {"uses", uses},
                        {"status", status},
                        {"badge", device_badge(uses, status)},
-                       {"why", why}});
+                       {"why", why},
+                       {"why_code", why_code},
+                       {"why_device", armed}});
     }
     return out;
 }
