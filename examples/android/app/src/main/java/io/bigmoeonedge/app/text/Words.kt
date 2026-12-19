@@ -675,7 +675,6 @@ object Words {
     )
 
     private val russian: Map<String, String> = mapOf(
-        "param.spec.n_expert_used.special.0.label" to "Число экспертов, заданное моделью",
         "action.answerAgain" to "Повторить ответ",
         "action.backToResults" to "Вернуться к результатам",
         "action.cancel" to "Отмена",
@@ -1340,6 +1339,7 @@ object Words {
         "param.spec.n_expert_used.effect.1.text" to "Ответ может формироваться быстрее, но качество и содержание меняются.",
         "param.spec.n_expert_used.help" to "Сколько экспертов активируется для каждого токена. Меньшее число может ускорить работу, но ухудшить ответы. Ноль оставляет выбор модели без изменения.",
         "param.spec.n_expert_used.label" to "Активные эксперты",
+        "param.spec.n_expert_used.special.0.label" to "Число экспертов, заданное моделью",
         "param.spec.n_predict.automatic" to "По умолчанию",
         "param.spec.n_predict.details" to "Ограничение относится к длине ответа, включая токены рассуждения, если модель их использует. Ноль позволяет генерировать до заполнения контекста. Если ответ обрывается, увеличьте лимит; если генерация слишком долгая, уменьшите его.",
         "param.spec.n_predict.effect.0.label" to "Выше",
