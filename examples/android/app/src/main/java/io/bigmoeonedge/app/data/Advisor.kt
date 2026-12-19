@@ -201,7 +201,7 @@ fun tokSText(tokS: Double): String = Words.t("advisor.rate", "rate" to rateText(
 /** The row's second line: "Q4_K_M · 4.9 bits · 16.1 GiB", each part only where it is known. */
 fun advisorSubline(r: AdvisorRow): String = listOfNotNull(
     r.quant.ifEmpty { null },
-    r.bitsPerWeight.takeIf { it > 0 }?.let { Words.t("advisor.bits", "bits" to String.format(Locale.US, "%.1f", it)) },
+    r.bitsPerWeight.takeIf { it > 0 }?.let { Words.t("advisor.bits", "n" to String.format(Locale.US, "%.1f", it)) },
     formatBytes(r.bytes),
 ).joinToString(" · ")
 
