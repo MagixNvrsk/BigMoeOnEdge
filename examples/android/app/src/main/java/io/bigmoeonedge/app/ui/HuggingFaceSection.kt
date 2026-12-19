@@ -286,7 +286,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 "dense_fits" -> Words.t("hf.memory.denseFits", "size" to formatBytes(f.memoryFileBytes), "budget" to formatBytes(f.memoryBudgetBytes))
                 "dense_slow" -> Words.t("hf.memory.denseSlow", "size" to formatBytes(f.memoryFileBytes), "budget" to formatBytes(f.memoryBudgetBytes))
                 "dense" -> Words.t("hf.memory.dense", "size" to formatBytes(f.memoryFileBytes), "budget" to formatBytes(f.memoryBudgetBytes))
-                "moe_unstreamable" -> Words.t("hf.memory.moeUnstreamable", "reason" to f.memoryRefusal)
+                "moe_unstreamable" -> Words.t("hf.memory.moeUnstreamable", "reason" to if (f.memoryRefusal.isNotBlank()) ": ${f.memoryRefusal}" else "")
                 "stream_unknown" -> Words.t("hf.memory.streamUnknown", "resident" to formatBytes(f.memoryResidentBytes), "mapped" to formatBytes(f.memoryMappedBytes), "cycle" to formatBytes(f.memoryTokenCycleBytes))
                 "stream_fits" -> Words.t("hf.memory.streamFits", "resident" to formatBytes(f.memoryResidentBytes), "cycle" to formatBytes(f.memoryTokenCycleBytes), "budget" to formatBytes(f.memoryBudgetBytes))
                 "stream_too_large" -> Words.t("hf.memory.streamTooLarge", "resident" to formatBytes(f.memoryResidentBytes), "cycle" to formatBytes(f.memoryTokenCycleBytes), "budget" to formatBytes(f.memoryBudgetBytes))
