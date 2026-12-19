@@ -17,7 +17,9 @@ object ModelLoadHint {
                 "models.loadHint.streaming"
             "has no vision encoder: this engine reads images only" in message ->
                 "models.loadHint.projector"
-            "{n-expert-used}" in message ->
+            "the model file declares no architecture" in message ||
+                "this model has no experts" in message ||
+                "is more than the model's experts" in message ->
                 "models.loadHint.experts"
             else -> return null
         }
