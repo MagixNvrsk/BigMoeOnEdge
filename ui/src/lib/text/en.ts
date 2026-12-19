@@ -1522,4 +1522,8 @@ export const en = {
   'plan.effect.deviceMemory.exceeds': '{device} needs {held} of its {cap}: the load may fail.',
   'plan.effect.quality.lossy': 'Changing this setting changes the answers themselves: it may be faster, but it is no longer the same model.',
   'plan.effect.moved': 'The plan moves other settings to fit this change.',
+  'models.loading.planning': 'Measuring this phone, then loading',
+  'models.loading.model': 'Loading the model',
+  'settings.reset.description.one': 'This value goes back to the engine default, or to the plan’s choice where it made one. The engine launch options and the model stay unchanged.',
+  'settings.reset.description.other': 'These {n} values go back to the engine defaults, or to the plan’s choices where it made them. The engine launch options and the model stay unchanged.',
 } as const;
