@@ -850,4 +850,5 @@ export const ru = {
   'param.spec.cache_discard.effect.0.text': 'При нехватке памяти страницы кэша освобождаются вместо записи в подкачку; повторное чтение может замедлить ответ.',
   'param.spec.cache_discard.effect.1.label': 'Выключено',
   'param.spec.cache_discard.effect.1.text': 'Система может вытеснять кэш в подкачку, увеличивая запись на накопитель.',
+
 } as const;
