@@ -149,20 +149,20 @@ fun SettingsScreen(
                 }
             }
             if (cfg != null && !cfg.valid) {
-                Text("This configuration does not validate: ${cfg.error}. Loading a model is refused until it is fixed.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                Text(Words.t("settings.configInvalid", "error" to cfg.error), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
 
             // While the engine restarts (a sharing change, a new key) the rows stay where they are, so the
             // page keeps its length and its scroll; a line above says why a change waits.
             if (!engine.serverUp) {
                 Text(
-                    if (params != null) "The engine is restarting; changes apply once it is back." else "The engine is not running.",
+                    if (params != null) Words.t("engine.restarting") else Words.t("engine.notRunning"),
                     color = if (params != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     fontSize = 13.sp,
                 )
             }
             when {
-                settable == null || cfg == null -> if (engine.serverUp) Text("Waiting for the engine…", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                settable == null || cfg == null -> if (engine.serverUp) Text(Words.t("engine.waiting"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> {
                     val decisions = remember(cfg.plan) { cfg.plan.orEmpty().associateBy { it.knob } }
                     val cards = remember(settable) { settingsCards(settable) }
@@ -202,7 +202,7 @@ fun SettingsScreen(
                     if (confirmReset) {
                         AlertDialog(
                             onDismissRequest = { confirmReset = false },
-                            title = { Text("Reset all your values?") },
+                            title = { Text(Words.t("settings.reset.confirmTitle")) },
                             text = {
                                 Text(
                                     "Your ${resettable.size} ${if (resettable.size == 1) "value goes" else "values go"} back to the engine's " +
@@ -210,8 +210,8 @@ fun SettingsScreen(
                                     fontSize = 13.sp,
                                 )
                             },
-                            confirmButton = { TextButton(shape = Corner, onClick = { confirmReset = false; reset(resettable) }) { Text("Reset") } },
-                            dismissButton = { TextButton(shape = Corner, onClick = { confirmReset = false }) { Text("Keep") } },
+                            confirmButton = { TextButton(shape = Corner, onClick = { confirmReset = false; reset(resettable) }) { Text(Words.t("action.reset")) } },
+                            dismissButton = { TextButton(shape = Corner, onClick = { confirmReset = false }) { Text(Words.t("action.keep")) } },
                         )
                     }
 
@@ -260,7 +260,7 @@ fun SettingsScreen(
                     Text(Words.t("settings.section.metrics"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                     Text(">", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Hint("The live figures of the current answer, and the CSV recording.")
+                Hint(Words.t("settings.metrics.help"))
             }
             if (io.bigmoeonedge.app.BuildConfig.RELEASE_UPDATES) Updates(engine.serverUp)
             engine.info?.let { Text("Engine ${it.version}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -347,14 +347,14 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
             Engine.restart(context)
         }
         if (!share) return@FoldCard
-        Text("Address", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Words.t("network.address"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (lan.isEmpty()) {
             Text(
                 "Not on a Wi-Fi or Ethernet network: no other device can reach the engine until the phone joins one.",
                 fontSize = 12.sp, color = warnColor(),
             )
         }
-        if (port == null && lan.isNotEmpty()) Hint("The engine is starting; its address appears once it listens.")
+        if (port == null && lan.isNotEmpty()) Hint(Words.t("network.starting"))
         if (port != null) lan.forEach { ip ->
             val address = LanAddress.address(ip, port)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -362,7 +362,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
                 TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(address)) }) { Text("Copy") }
             }
         }
-        Text("API key", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Words.t("network.apiKey"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Masked: the screen may be seen or recorded, and the key is what lets a device in. On its
         // own full-width line, wrapping if it must: a key cut short is copied by hand short and
         // answered 401. Shown in blocks of four to read it off; the text is not selectable, and Copy
@@ -374,9 +374,9 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(shape = Corner, onClick = { showKey = !showKey }) { Text(if (showKey) "Hide" else "Show") }
             TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(key)) }) { Text("Copy") }
-            TextButton(shape = Corner, onClick = { key = AppPrefs.regenerateApiKey(context); Engine.restart(context) }) { Text("New key") }
+            TextButton(shape = Corner, onClick = { key = AppPrefs.regenerateApiKey(context); Engine.restart(context) }) { Text(Words.t("network.newKey")) }
         }
-        if (first != null && port != null) Hint("In a client: base URL ${LanAddress.url(first, port)}, and the key above.")
+        if (first != null && port != null) Hint(Words.t("network.clientHint", "url" to LanAddress.url(first, port)))
         PortField(port)
         // Where the clients are switched on, what they need: said here whether or not the status
         // line's warning was dismissed.
@@ -386,7 +386,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
                 TextButton(shape = Corner, onClick = { onRaise(ctx.key) }) { Text("Raise ${ctx.label}") }
             }
         }
-        Text("Prompts and answers cross the network unencrypted: use it on a network you trust.", fontSize = 12.sp, color = warnColor())
+        Text(Words.t("network.warning"), fontSize = 12.sp, color = warnColor())
     }
 }
 
@@ -404,7 +404,7 @@ private fun PortField(listening: Int?) {
     fun commit() {
         val p = ListenPort.chosen(text)
         if (p == null) {
-            error = "a port from ${ListenPort.MIN} to ${ListenPort.MAX}, or empty for the default"
+            error = Words.t("port.invalid", "min" to ListenPort.MIN, "max" to ListenPort.MAX)
             return
         }
         error = null
@@ -421,8 +421,8 @@ private fun PortField(listening: Int?) {
     OutlinedTextField(
         value = text,
         onValueChange = { text = it; error = null },
-        label = { Text("Port") },
-        placeholder = { Text("Default") },
+        label = { Text(Words.t("port.label")) },
+        placeholder = { Text(Words.t("port.default")) },
         isError = error != null,
         supportingText = hint?.let { { Text(it) } },
         singleLine = true,
@@ -445,14 +445,14 @@ private fun Updates(serverUp: Boolean) {
     var checking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     BmoeCard(padding = 12.dp) {
-        Text("Updates", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+        Text(Words.t("updates.title"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
         val i = info
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 if (i == null) {
-                    Hint("Nothing checks in the background. Check when you want to.")
+                    Hint(Words.t("updates.none"))
                 } else {
-                    Text("This is version ${i.current}", fontSize = 13.sp)
+                    Text(Words.t("updates.current", "version" to i.current), fontSize = 13.sp)
                     Text(if (i.available) "Version ${i.latest} is available." else "It is the latest.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -475,11 +475,11 @@ private fun Updates(serverUp: Boolean) {
                 runCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(page)))
                 }
-            }) { Text("Get version ${i.latest}") }
-            Hint("Download the APK from the release page and install it over this one: your models and settings stay.")
+            }) { Text(Words.t("updates.get", "version" to i.latest)) }
+            Hint(Words.t("updates.installHelp"))
         }
-        if (error.isNotEmpty()) Text("The check did not work. Check the connection and try again: $error", fontSize = 12.sp, color = warnColor())
-        if (!serverUp) Hint("The engine checks for updates: start it first.")
+        if (error.isNotEmpty()) Text(Words.t("updates.error", "error" to error), fontSize = 12.sp, color = warnColor())
+        if (!serverUp) Hint(Words.t("updates.startEngine"))
     }
 }
 
@@ -544,8 +544,8 @@ private fun Swatch(p: Palette) {
 private fun AppSettings(serverUp: Boolean) {
     val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(shape = Corner, onClick = { Engine.stop(context) }, enabled = serverUp, modifier = Modifier.weight(1f)) { Text("Stop engine") }
-        OutlinedButton(shape = Corner, onClick = { Engine.start(context) }, enabled = !serverUp, modifier = Modifier.weight(1f)) { Text("Start engine") }
+        OutlinedButton(shape = Corner, onClick = { Engine.stop(context) }, enabled = serverUp, modifier = Modifier.weight(1f)) { Text(Words.t("engine.stop")) }
+        OutlinedButton(shape = Corner, onClick = { Engine.start(context) }, enabled = !serverUp, modifier = Modifier.weight(1f)) { Text(Words.t("engine.start")) }
     }
 }
 
