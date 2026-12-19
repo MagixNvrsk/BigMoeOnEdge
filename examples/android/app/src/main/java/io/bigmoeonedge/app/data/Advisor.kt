@@ -1,6 +1,7 @@
 package io.bigmoeonedge.app.data
 
 import org.json.JSONObject
+import io.bigmoeonedge.app.text.Words
 import java.util.Locale
 
 /**
@@ -178,13 +179,13 @@ fun modelKey(title: String): String = modelTitle(title).lowercase(Locale.ROOT).r
 
 /** How a model sits on this phone, as a word: from the server's code and figures only (ui/src/lib/modelCheck.ts). */
 fun fitWord(c: ModelCheck): String = when {
-    c.fit == "no_disk" -> "No room on disk"
-    c.fit == "not_a_model" -> "Not a model"
-    c.budget <= 0 || c.bytes <= 0 -> "Memory unknown"
-    c.fit == "will_not_fit" -> "Too large"
-    c.bytes <= c.budget -> "Fits in memory"
-    c.fit == "fits" -> "Part from storage"
-    else -> "Reads from storage"
+    c.fit == "no_disk" -> Words.t("advisor.fit.noDisk")
+    c.fit == "not_a_model" -> Words.t("advisor.fit.notModel")
+    c.budget <= 0 || c.bytes <= 0 -> Words.t("advisor.fit.memoryUnknown")
+    c.fit == "will_not_fit" -> Words.t("advisor.fit.tooLarge")
+    c.bytes <= c.budget -> Words.t("advisor.fit.fitsMemory")
+    c.fit == "fits" -> Words.t("advisor.fit.partStorage")
+    else -> Words.t("advisor.fit.readsStorage")
 }
 
 /** A rate as the web UI writes it (ui/src/lib/plan.ts `rateText`): one decimal, two figures below 0.1. */
@@ -195,12 +196,12 @@ fun rateText(tokS: Double): String = when {
 }
 
 /** A speed as the list writes it: "12.3 tok/s". */
-fun tokSText(tokS: Double): String = "${rateText(tokS)} tok/s"
+fun tokSText(tokS: Double): String = Words.t("advisor.rate", "rate" to rateText(tokS))
 
 /** The row's second line: "Q4_K_M · 4.9 bits · 16.1 GiB", each part only where it is known. */
 fun advisorSubline(r: AdvisorRow): String = listOfNotNull(
     r.quant.ifEmpty { null },
-    r.bitsPerWeight.takeIf { it > 0 }?.let { String.format(Locale.US, "%.1f bits", it) },
+    r.bitsPerWeight.takeIf { it > 0 }?.let { Words.t("advisor.bits", "bits" to String.format(Locale.US, "%.1f", it)) },
     formatBytes(r.bytes),
 ).joinToString(" · ")
 
@@ -208,8 +209,7 @@ fun advisorSubline(r: AdvisorRow): String = listOfNotNull(
 fun calibratedText(c: ModelCheck): String? {
     val k = c.calibration ?: return null
     val planned = c.plannedTokS ?: return null
-    return "Set by this phone's own answers: they ran at ${Math.round(100 * k)}% of the speed this list priced them at, " +
-        "so the plan's ${rateText(planned)} tok/s is scaled to match."
+    return Words.t("advisor.calibrated", "share" to Math.round(100 * k), "rate" to rateText(planned))
 }
 
-const val KEPT_TEXT = "From the last time this phone was measured: loading a model measures it again."
+fun keptText(): String = Words.t("advisor.kept")
