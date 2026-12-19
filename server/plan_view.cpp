@@ -663,11 +663,11 @@ json speed_check(double predicted_s_per_token, double measured_s_per_token) {
     const std::string expected = decode_rate_text(1.0 / predicted_s_per_token);
     const char * tone = factor >= 1 ? "ok" : "warn";
     if (factor >= k_speed_ratio_from || factor <= 1 / k_speed_ratio_from)
-        return json{{"badge", factor_text(factor) + "x"}, {"against", "the " + expected + " expected"}, {"tone", tone}};
+        return json{{"badge", factor_text(factor) + "x"}, {"against", "the " + expected + " expected"}, {"comparison_code", "factor"}, {"expected_rate", expected}, {"tone", tone}};
     // As bmoe-cli prints it: positive when the run beat the plan.
     char b[48];
     std::snprintf(b, sizeof b, "%+.0f%%", 100 * (factor - 1));
-    return json{{"badge", b}, {"against", "against the " + expected + " expected"}, {"tone", tone}};
+    return json{{"badge", b}, {"against", "against the " + expected + " expected"}, {"comparison_code", "percent"}, {"expected_rate", expected}, {"tone", tone}};
 }
 
 std::string value_text(const Decision & d) {
