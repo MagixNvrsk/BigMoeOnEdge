@@ -106,7 +106,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         focusId = e.id
     }
     fun download(e: CatalogEntry) = scope.launch {
-        runCatching { startEntry(e) }.onFailure { say("${e.title}: ${it.message ?: Words.t("models.error.downloadStart")}") }
+        runCatching { startEntry(e) }.onFailure { say("${e.title}: ${it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.downloadStart")}") }
     }
     // A model added from a repository or a link is a catalog entry like the others, downloaded in the
     // same breath; a download that does not start throws back to the card that asked.
@@ -150,7 +150,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         getting = getting + m.id
         Engine.discoverAdd(m, check?.picked?.name ?: m.name)
             .mapCatching { added(it) }
-            .onFailure { say("${m.title}: ${it.message ?: Words.t("models.error.downloadStart")}") }
+            .onFailure { say("${m.title}: ${it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.downloadStart")}") }
         getting = getting - m.id
     }
     val advisorAction: @Composable (String, ModelCheck?) -> Unit = { id, check ->
@@ -161,7 +161,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
             busy = id in getting,
             canLoad = canLoad,
             progress = { e -> ModelDownloader.entryProgress(context, e, progress) },
-            onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message ?: Words.t("models.error.load")) } } },
+            onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.load")) } } },
             onDownload = { download(it) },
             onGetFound = { m -> getFound(m, check) },
         )
@@ -191,7 +191,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         ) {
             EngineDown(engine)
             if (engine.info?.state == "error") {
-                Text(Words.t("models.loadFailedText", "error" to engine.info?.error.orEmpty()), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                Text(Words.t("models.loadFailedText", "error" to engine.info?.error?.takeIf(String::isNotBlank).orEmpty().ifEmpty { Words.t("models.error.load") }), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
             if (engine.loading) {
                 // Seconds since the load began, so a long load reads as progress rather than as a hang.
@@ -231,7 +231,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     modelsDir = models?.modelsDir.orEmpty(),
                     followed = r.entry != null && r.entry.id == focusId,
                     canLoad = canLoad,
-                    onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message ?: Words.t("models.error.load")) } } },
+                    onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.load")) } } },
                     onUnload = { scope.launch { Engine.unload() } },
                     onOpenChat = onOpenChat,
                     onDownload = { download(it) },
@@ -241,9 +241,9 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                             refreshKey++ // the kept .part turns the row into Resume
                         }
                     },
-                    onDeletePartial = { e -> scope.launch { Engine.deletePartial(e.id).onFailure { say(it.message ?: Words.t("models.error.deletePartial")) } } },
+                    onDeletePartial = { e -> scope.launch { Engine.deletePartial(e.id).onFailure { say(it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.deletePartial")) } } },
                     onDelete = r.local?.takeIf { m -> r.deleteName != null || ModelManager.canDelete(m.files.map(::File)) }?.let { m -> { askDelete(r.title, m, r.deleteName) } },
-                    onForget = { e -> scope.launch { Engine.removeAdded(e.id).onFailure { say(it.message ?: Words.t("models.error.forget")) } } },
+                    onForget = { e -> scope.launch { Engine.removeAdded(e.id).onFailure { say(it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.forget")) } } },
                 )
             }
 
@@ -284,7 +284,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     if (companions.isNotEmpty()) {
                         Hint(Words.tp("models.companions", companions.size))
                         companions.forEach { m ->
-                            CompanionRow(m, onUse = { scope.launch { Engine.toggleCompanion(m).onFailure { say(it.message ?: Words.t("models.error.settingRefused")) } } }, onDelete = m.takeIf { serverDeleteName(it, models.modelsDir) != null || ModelManager.canDelete(it.files.map(::File)) }
+                            CompanionRow(m, onUse = { scope.launch { Engine.toggleCompanion(m).onFailure { say(it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.settingRefused")) } } }, onDelete = m.takeIf { serverDeleteName(it, models.modelsDir) != null || ModelManager.canDelete(it.files.map(::File)) }
                                 ?.let { { askDelete(m.name, m, serverDeleteName(m, models.modelsDir)) } })
                         }
                     }
@@ -340,7 +340,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                         scope.launch {
                             val name = t.serverName
                             if (name != null) {
-                                Engine.deleteLocal(name).onFailure { say(it.message ?: Words.t("models.error.delete")) }
+                                Engine.deleteLocal(name).onFailure { say(it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.delete")) }
                             } else {
                                 val kept = withContext(Dispatchers.IO) { t.files.filter { it.exists() && !it.delete() } }
                                 if (kept.isNotEmpty()) say(Words.t("models.error.deleteSome", "names" to kept.joinToString { it.name }))
@@ -555,8 +555,8 @@ private fun LinkImport(onAdded: suspend (CatalogEntry) -> Unit) {
         busy = true
         error = ""
         Engine.addUrl(url.trim()).fold(
-            onSuccess = { e -> runCatching { onAdded(e) }.onSuccess { url = "" }.onFailure { error = it.message ?: Words.t("models.error.downloadStart") } },
-            onFailure = { error = it.message ?: Words.t("models.error.linkRefused") },
+            onSuccess = { e -> runCatching { onAdded(e) }.onSuccess { url = "" }.onFailure { error = it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.downloadStart") } },
+            onFailure = { error = it.message?.takeIf(String::isNotBlank) ?: Words.t("models.error.linkRefused") },
         )
         busy = false
     }
