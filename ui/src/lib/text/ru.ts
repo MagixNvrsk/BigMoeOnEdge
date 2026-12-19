@@ -100,7 +100,7 @@ export const ru = {
   'settings.language.help': 'Выберите язык интерфейса. Автоматический режим использует язык Android. Можно также явно выбрать русский или английский. Изменение применяется сразу.',
   'language.auto': 'Автоматически (как в системе)',
   'language.ru': 'Русский',
-  'language.en': 'English',
+  'language.en': 'Английский',
   'nav.metrics': 'Показатели',
   'setup.getStarted': 'Начало работы',
 
