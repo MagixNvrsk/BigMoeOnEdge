@@ -2,6 +2,9 @@ package io.bigmoeonedge.app
 
 import io.bigmoeonedge.app.data.freeSpaceRefusal
 import io.bigmoeonedge.app.data.httpRefusal
+import io.bigmoeonedge.app.data.SafImport
+import java.io.FileNotFoundException
+import java.io.IOException
 import io.bigmoeonedge.app.text.Words
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,6 +25,27 @@ class DownloadLocalizationTest {
             )
             assertNull(httpRefusal(408))
             assertNull(httpRefusal(429))
+        } finally {
+            Words.setLocale("en")
+        }
+    }
+
+    @Test
+    fun selectedFileImportFailuresAreLocalized() {
+        Words.setLocale("ru")
+        try {
+            assertEquals(
+                "Не удаётся получить доступ к выбранному файлу. Выберите его ещё раз и разрешите доступ, если Android запросит его.",
+                SafImport.failureMessage(SecurityException()),
+            )
+            assertEquals(
+                "Не удалось открыть выбранный файл. Выберите его ещё раз.",
+                SafImport.failureMessage(FileNotFoundException()),
+            )
+            assertEquals(
+                "Не удалось скопировать файл в папку моделей: disk full",
+                SafImport.failureMessage(IOException("disk full")),
+            )
         } finally {
             Words.setLocale("en")
         }
