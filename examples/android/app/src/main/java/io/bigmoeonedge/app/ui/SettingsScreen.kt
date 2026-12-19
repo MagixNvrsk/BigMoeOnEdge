@@ -263,7 +263,7 @@ fun SettingsScreen(
                 Hint(Words.t("settings.metrics.help"))
             }
             if (io.bigmoeonedge.app.BuildConfig.RELEASE_UPDATES) Updates(engine.serverUp)
-            engine.info?.let { Text("Engine ${it.version}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            engine.info?.let { Text(Words.t("engine.version", "version" to it.version), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -359,7 +359,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
             val address = LanAddress.address(ip, port)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(address, fontFamily = MonoFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(address)) }) { Text("Copy") }
+                TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(address)) }) { Text(Words.t("action.copy")) }
             }
         }
         Text(Words.t("network.apiKey"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -383,7 +383,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
         if (ctx?.short == true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(ctx.text(), fontSize = 12.sp, color = warnColor(), modifier = Modifier.weight(1f))
-                TextButton(shape = Corner, onClick = { onRaise(ctx.key) }) { Text("Raise ${ctx.label}") }
+                TextButton(shape = Corner, onClick = { onRaise(ctx.key) }) { Text(Words.t("network.raise", "label" to ctx.label)) }
             }
         }
         Text(Words.t("network.warning"), fontSize = 12.sp, color = warnColor())
