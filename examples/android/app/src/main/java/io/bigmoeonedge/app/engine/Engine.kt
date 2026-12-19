@@ -360,7 +360,15 @@ data class PlanResult(
                 PlanMeasured(it.optDouble("s_per_token", 0.0), it.optDouble("cache_hit_pct", -1.0), it.optInt("tokens"))
             },
             speedCheck = o.optJSONObject("speed_check")?.let {
-                SpeedCheck(it.optString("badge"), it.optString("against"), it.optString("tone") == "ok")
+                SpeedCheck(
+                    it.optString("badge"),
+                    when (it.optString("comparison_code")) {
+                        "factor" -> Words.t("plan.speed.against.factor", "rate" to it.optString("expected_rate"))
+                        "percent" -> Words.t("plan.speed.against.percent", "rate" to it.optString("expected_rate"))
+                        else -> it.optString("against")
+                    },
+                    it.optString("tone") == "ok",
+                )
             },
             pools = objects(o.optJSONObject("memory")?.optJSONArray("pools")).map { p ->
                 PlanPool(
