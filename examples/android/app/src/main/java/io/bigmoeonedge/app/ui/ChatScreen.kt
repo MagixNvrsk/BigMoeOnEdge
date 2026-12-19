@@ -232,7 +232,7 @@ fun ChatScreen(modifier: Modifier = Modifier, nav: ChatNav) {
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(Words.t("chat.delete.confirm")) },
-            text = { Text("\"${c.title.ifEmpty { "New chat" }}\" and everything in it is removed from the engine.") },
+            text = { Text(Words.t("chat.delete.confirm.body", "title" to c.title.ifEmpty { Words.t("conversation.untitled") })) },
             confirmButton = { TextButton(onClick = { Chat.delete(c.id); confirmDelete = null }) { Text(Words.t("action.delete"), color = tokens.err) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(Words.t("action.cancel")) } },
         )
@@ -326,8 +326,8 @@ private fun SystemPromptDialog(id: String?, current: String, onDismiss: () -> Un
 @Composable
 fun ConversationStateChip(state: String) {
     when (state) {
-        ConversationSummary.STATE_RUNNING -> Chip("running", tokens.accentInk)
-        ConversationSummary.STATE_ERROR -> Chip("error", tokens.err)
+        ConversationSummary.STATE_RUNNING -> Chip(Words.t("state.running"), tokens.accentInk)
+        ConversationSummary.STATE_ERROR -> Chip(Words.t("state.error"), tokens.err)
     }
 }
 
