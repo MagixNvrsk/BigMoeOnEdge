@@ -302,7 +302,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
             val diskLine = when (f.diskCode) {
                 "unknown" -> Words.t("hf.disk.unknown")
                 "insufficient" -> Words.t("hf.disk.insufficient", "needed" to formatBytes(f.diskNeededBytes), "free" to formatBytes(f.diskFreeBytes))
-                "enough" -> Words.t("hf.disk.enough", "needed" to formatBytes(f.diskNeededBytes), "present" to formatBytes(f.diskPresentBytes), "free" to formatBytes(f.diskFreeBytes))
+                "enough" -> if (f.diskPresentBytes > 0) Words.t("hf.disk.enoughPresent", "needed" to formatBytes(f.diskNeededBytes), "present" to formatBytes(f.diskPresentBytes), "free" to formatBytes(f.diskFreeBytes)) else Words.t("hf.disk.enough", "needed" to formatBytes(f.diskNeededBytes), "free" to formatBytes(f.diskFreeBytes))
                 else -> f.disk
             }
             val sessionNote = when {
