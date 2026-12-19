@@ -2175,6 +2175,17 @@ object Words {
         "plan.android.close" to "Закрыть",
         "plan.android.open" to "Открыть",
         "plan.android.laneOn" to "{label}: {devices}",
+        "plan.effect.speed.noEstimate" to "Планировщик не может оценить, как это изменение повлияет на скорость.",
+        "plan.effect.speed.same" to "Скорость будет примерно такой же, как при автоматическом плане.",
+        "plan.effect.speed.faster" to "Ответы будут примерно на {pct} быстрее, чем при автоматическом плане ({after} против {before} токенов в секунду).",
+        "plan.effect.speed.slower" to "Ответы будут примерно на {pct} медленнее, чем при автоматическом плане ({after} против {before} токенов в секунду).",
+        "plan.effect.speed.unavailable" to "Планировщик больше не может оценить скорость.",
+        "plan.effect.memory.exceeds" to "Требуется {held}, но свободно только {cap}. Система может замедлиться или закрыть модель.",
+        "plan.effect.memory.tight" to "Занято {held} из доступных {cap}. Для остальных приложений останется мало памяти.",
+        "plan.effect.memory.ok" to "Занято {held} из доступных {cap}.",
+        "plan.effect.deviceMemory.exceeds" to "Устройство «{device}» требует {held} при доступных {cap}. Загрузка модели может завершиться ошибкой.",
+        "plan.effect.quality.lossy" to "Изменение этого параметра влияет на сами ответы: модель может работать быстрее, но результаты уже не будут такими же.",
+        "plan.effect.moved" to "Чтобы учесть это изменение, планировщик скорректировал и другие параметры.",
     )
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
