@@ -187,6 +187,7 @@ object Words {
         "hf.pickFirst" to "Pick a model above first.",
         "hf.projector" to "Download its projector too ({size}), so it can read images",
         "hf.readingHeader" to "Reading the header…",
+        "hf.search.description" to "A model's name to search for, or a repository. The server lists the repository's gguf files, reads the header of the one you pick before any download, and says whether it fits here.",
         "hf.search.label" to "Search, or owner/name, or a huggingface.co link",
         "hf.shardsMissing" to "Shards are missing from the repository: it cannot be downloaded whole.",
         "hf.starting" to "Starting...",
@@ -2298,6 +2299,7 @@ object Words {
         "hf.fact.flashLine" to "Эксперты на накопителе: ~{size}, чтение ~{token} МиБ на токен",
         "hf.fact.diskLine" to "На диске: ~{size}{files}",
         "chat.markdown.copied" to "Скопировано",
+        "hf.search.description" to "Введите название модели для поиска или укажите репозиторий. Приложение покажет файлы GGUF, прочитает заголовок выбранной модели до загрузки и оценит её совместимость с этим устройством.",
     )
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
