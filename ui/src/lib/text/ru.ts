@@ -324,4 +324,7 @@ export const ru = {
   'models.checkingLink': 'Проверяем ссылку…',
   'plan.android.carriedHint': 'Здесь показаны параметры, сохранённые после предыдущего плана. Кнопка «Измерить» покажет полный план.',
   'plan.android.loadingModel': 'Загрузка модели. План для этой загрузки появится после запуска сеанса.',
+  'settings.theme.ink': 'Чернильная',
+  'settings.theme.mist': 'Туманная',
+  'action.download': 'Скачать',
 } as const;
