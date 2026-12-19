@@ -199,6 +199,8 @@ struct FitVerdict {
     // which a UI maps to a colour and nothing else. A first run shows these two; the headline and
     // the memory sentence stay behind them, for whoever asks how it was checked.
     std::string summary;
+    // Stable wording key for clients that localize the one-line verdict.
+    std::string summary_code;
     std::string tone;
 };
 FitVerdict fit_verdict(const FitInputs & in);
