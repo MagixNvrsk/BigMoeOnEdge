@@ -102,6 +102,9 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
             when {
                 c != null -> {
                     Text(c.sentence, fontSize = 13.sp, color = if (r.tone == "err") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    // Technical explanations are localized from the server's stable codes and byte arguments.
+                    if (c.memory.isNotBlank()) Hint(c.memory)
+                    if (c.disk.isNotBlank()) Hint(c.disk)
                     if (c.sizeText.isNotEmpty()) Hint(c.sizeText)
                     if (c.scopeText.isNotEmpty()) Hint(c.scopeText)
                     calibratedText(c)?.let { Hint(it) }
