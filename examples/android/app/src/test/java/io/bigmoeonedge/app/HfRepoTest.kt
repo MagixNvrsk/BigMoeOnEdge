@@ -39,7 +39,7 @@ class HfRepoTest {
                     "model":{"readable":true,"arch":"qwen35moe","is_moe":true,"n_expert":256,"n_expert_used":8,"n_layer":40,"n_moe_layer":40,
                              "dense_bytes":1872000000,"expert_bytes":19500000000,"token_cycle_bytes":609000000,"streamable":true,"refusal":""},
                     "machine":{"residency_budget":4000000000,"memory_total":12000000000,"disk_free":50000000000,"present_bytes":0},
-                    "verdict":{"downloadable":true,"mode":"streams","fit":"fits","headline":"Fits here: the experts stream from flash",
+                    "verdict":{"downloadable":true,"mode":"streams","fit":"fits","summary_code":"stream_fits","summary":"Runs here, within the memory free now.","headline":"Fits here: the experts stream from flash",
                                "disk":"needs 100 MiB","memory":"the experts stream"}}""",
             ),
         )
@@ -50,6 +50,7 @@ class HfRepoTest {
         assertEquals("streams", f.mode)
         assertEquals("needs 100 MiB", f.disk)
         assertEquals("fits", f.fit)
+        assertEquals("The model fits within the memory available to this process.", f.summary)
         assertEquals("Fits here: the experts stream from flash", f.headline)
     }
 
