@@ -2611,6 +2611,8 @@ static void plan_view_tests() {
     hw.backends_placeable = 3;
     hw.host_wide_matmul_gibs = 30;
     hw.host_bandwidth_gibs = 30;
+    hw.memory_total = 16ull << 30;
+    hw.residency_budget = 8ull << 30;
     hw.devices.push_back(device("CPU", true));
     ComputeDevice npu = device("NPU0");
     npu.wide_matmul_gibs = 1200;
@@ -2648,6 +2650,18 @@ static void plan_view_tests() {
     check(v["summary"]["sentence"] == "Experts stream from flash, with a 2.0 GiB cache." &&
               v["summary"]["code"] == "experts_cache" && v["summary"]["cache_text"] == "2.0 GiB",
           "plan view: the sentence and its language-neutral summary facts");
+    check(v["host"]["text_code"] == "memory_available" &&
+              !v["host"]["memory_total_text"].get<std::string>().empty() &&
+              !v["host"]["holdable_text"].get<std::string>().empty(),
+          "plan view: host memory facts are available for localized wording");
+    Plan no_cache = plan;
+    no_cache.allocation.cache_bytes = 0;
+    check(plan_view(hw, no_cache)["summary"]["code"] == "experts_no_cache",
+          "plan view: streaming without a cache has its own summary code");
+    Plan fits_plan = plan;
+    fits_plan.regime = Regime::Fits;
+    check(plan_view(hw, fits_plan)["summary"]["code"] == "fits",
+          "plan view: a resident model has its own summary code");
     check(v["summary"]["lanes"][0]["on"] == json::array({"NPU0"}) && v["summary"]["lanes"][0]["label"] == "Prompt",
           "plan view: the prompt lane names the armed device");
     check(v["summary"]["lanes"][1]["on"] == json::array({"CPU"}), "plan view: tokens stay on the host");
