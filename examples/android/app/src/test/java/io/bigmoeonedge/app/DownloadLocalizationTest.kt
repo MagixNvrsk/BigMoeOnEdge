@@ -52,6 +52,29 @@ class DownloadLocalizationTest {
     }
 
     @Test
+    fun unknownDownloadFailuresUseTheSelectedLanguage() {
+        try {
+            Words.setLocale("ru")
+            assertEquals(
+                "Загрузка не удалась по неизвестной причине. Проверьте подключение и свободное место, затем повторите попытку.",
+                Words.t("download.error.unknown"),
+            )
+            assertEquals(
+                "Загрузка остановилась: HTTP 503. Проверьте подключение к интернету и свободное место, затем нажмите «Продолжить».",
+                Words.t("models.downloadFailed", "error" to "HTTP 503"),
+            )
+
+            Words.setLocale("en")
+            assertEquals(
+                "The download failed for an unknown reason. Check the connection and free space, then try again.",
+                Words.t("download.error.unknown"),
+            )
+        } finally {
+            Words.setLocale("en")
+        }
+    }
+
+    @Test
     fun catalogDownloadRefusalsHaveEnglishFallback() {
         Words.setLocale("en")
         assertEquals(
