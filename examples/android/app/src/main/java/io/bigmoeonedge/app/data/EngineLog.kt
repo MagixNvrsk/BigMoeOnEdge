@@ -20,6 +20,11 @@ object EngineLog {
     private const val DIR = "logs"
     private const val NAME = "engine.log"
     private const val PREVIOUS = "engine.1.log"
+    private const val APP_NAME = "app.log"
+    private const val APP_PREVIOUS = "app.1.log"
+    private const val MAX_APP_LOG_BYTES = 128 * 1024L
+    private const val API_FAILURE_REPEAT_MS = 15_000L
+    private val recentApiFailures = mutableMapOf<String, Long>()
 
     private fun dir(ctx: Context): File? = ctx.getExternalFilesDir(null)?.let { File(it, DIR) }
 
@@ -27,6 +32,7 @@ object EngineLog {
     fun open(ctx: Context): FileWriter? {
         val d = dir(ctx) ?: return null
         if (!d.isDirectory && !d.mkdirs()) return null
+        rotate(File(d, APP_NAME), File(d, APP_PREVIOUS))
         val cur = File(d, NAME)
         if (cur.length() > 0) {
             File(d, PREVIOUS).delete()
@@ -61,10 +67,33 @@ object EngineLog {
         }
     }
 
+    /** Append redacted HTTP failures; identical reconnect errors are throttled. */
+    @Synchronized
+    fun recordApiFailure(ctx: Context, diagnostic: String) {
+        val d = dir(ctx) ?: return
+        if (!d.isDirectory && !d.mkdirs()) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val previous = recentApiFailures[diagnostic]
+        if (previous != null && now - previous < API_FAILURE_REPEAT_MS) return
+        recentApiFailures[diagnostic] = now
+        if (recentApiFailures.size > 64) recentApiFailures.clear()
+        val current = File(d, APP_NAME)
+        if (current.length() >= MAX_APP_LOG_BYTES) rotate(current, File(d, APP_PREVIOUS))
+        runCatching {
+            current.appendText("[" + java.time.Instant.now() + "] " + diagnostic.take(500) + "\n")
+        }
+    }
+
+    private fun rotate(current: File, previous: File) {
+        if (current.length() <= 0) return
+        previous.delete()
+        current.renameTo(previous)
+    }
+
     /** The logs there are to share, the current start's first. */
     fun files(ctx: Context): List<File> {
         val d = dir(ctx) ?: return emptyList()
-        return listOf(File(d, NAME), File(d, PREVIOUS)).filter { it.length() > 0 }
+        return listOf(File(d, NAME), File(d, PREVIOUS), File(d, APP_NAME), File(d, APP_PREVIOUS)).filter { it.length() > 0 }
     }
 
     /** Hand the logs to another app as content:// URIs (see the FileProvider in the manifest). */
