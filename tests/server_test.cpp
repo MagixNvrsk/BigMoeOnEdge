@@ -2638,19 +2638,22 @@ static void plan_view_tests() {
           "plan view: the prediction the CLI prints, its credited hits and its bound");
     const json * c = device_named(v, "CPU");
     check(c && (*c)["uses"] == json::array({"tokens"}) && (*c)["badge"] == "Tokens" &&
-              (*c)["rate_text"] == "The reference",
+              (*c)["rate_text"] == "The reference" && (*c)["why_code"] == "host",
           "plan view: the host decodes, the prompt went to a device");
     const json * n = device_named(v, "NPU0");
-    check(n && (*n)["status"] == "used" && (*n)["badge"] == "Prompt" && (*n)["rate_text"] == "40x the host on a prompt",
+    check(n && (*n)["status"] == "used" && (*n)["badge"] == "Prompt" && (*n)["rate_text"] == "40x the host on a prompt" &&
+              (*n)["why_code"] == "prompt_same_results",
           "plan view: the armed device, with its rate");
     const json * g = device_named(v, "GPU0");
     check(g && (*g)["status"] == "unused" && (*g)["badge"] == "Not used" &&
-              (*g)["why"].get<std::string>().find("NPU0") != std::string::npos,
+              (*g)["why"].get<std::string>().find("NPU0") != std::string::npos &&
+              (*g)["why_code"] == "armed_for_prompt" && (*g)["why_device"] == "NPU0",
           "plan view: a slower device says which one was armed");
     const json * w = device_named(v, "GPU1");
-    check(w && (*w)["status"] == "refused" && (*w)["badge"] == "Wrong results", "plan view: wrong results refuse");
+    check(w && (*w)["status"] == "refused" && (*w)["badge"] == "Wrong results" && (*w)["why_code"] == "refused", "plan view: wrong results refuse");
     const json * d = device_named(v, "GPU2");
-    check(d && (*d)["status"] == "unusable" && (*d)["why"] == "the probe ended without an answer",
+    check(d && (*d)["status"] == "unusable" && (*d)["why"] == "the probe ended without an answer" &&
+              (*d)["why_code"] == "unusable_reason",
           "plan view: a device that died says why");
     check(v["devices_none"] == "" && v["devices_none_text"] == "", "plan view: devices, so no none line");
     const json & pools = v["memory"]["pools"];
