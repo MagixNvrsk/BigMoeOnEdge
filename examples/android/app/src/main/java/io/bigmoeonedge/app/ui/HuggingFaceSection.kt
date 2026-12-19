@@ -31,6 +31,9 @@ import io.bigmoeonedge.app.data.formatBytes
 import io.bigmoeonedge.app.engine.Engine
 import io.bigmoeonedge.app.text.Words
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * A model from a Hugging Face repository, as four steps a person follows (docs/screens.md, "Models"):
