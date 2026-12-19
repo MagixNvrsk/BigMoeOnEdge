@@ -134,7 +134,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
             }
         }
         Text(
-            "A model's name to search for, or a repository. The server lists the repository's gguf files, reads the header of the one you pick before any download, and says whether it fits here.",
+            Words.t("hf.search.description"),
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // The keyboard's own key finds, as the button does and on the same terms; the keyboard then
@@ -257,7 +257,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
             HorizontalDivider()
             // The verdict as a headline: the server's line, coloured by its code; no threshold here.
             val tone = toneColor(fitTone(f.fit, f.mode))
-            Text(f.headline.ifEmpty { f.mode }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tone)
+            Text(f.summary.ifEmpty { f.headline.ifEmpty { f.mode } }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tone)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(f.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Chip(f.mode, tone)
