@@ -1151,4 +1151,6 @@ export const en = {
   'models.loadedState': 'Loaded',
   'models.onPhone': 'On this phone',
   'models.get': 'Get',
+  'models.loadFailedText': 'Last load failed: {error}',
+  'models.loadedName': 'Loaded: {name}',
 } as const;
