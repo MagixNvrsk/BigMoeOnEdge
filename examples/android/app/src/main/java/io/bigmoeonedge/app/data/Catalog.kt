@@ -100,8 +100,8 @@ fun bytesStillNeeded(expected: Long, onDisk: Long): Long = (expected - onDisk).c
  * (429), which pass; a 5xx and anything else are the line or the host failing for now.
  */
 fun httpRefusal(code: Int): String? =
-    if (code in 400..499 && code != 408 && code != 429) "the host answered HTTP $code: the link names no file it will serve" else null
+    if (code in 400..499 && code != 408 && code != 429) Words.t("download.error.hostRefused", "code" to code) else null
 
 /** Why a download needing [needed] more bytes cannot start with [free] available, or null when it fits. */
 fun freeSpaceRefusal(needed: Long, free: Long): String? =
-    if (needed > free) "needs ${formatBytes(needed)} more, only ${formatBytes(free)} free" else null
+    if (needed > free) Words.t("download.error.space", "needed" to formatBytes(needed), "free" to formatBytes(free)) else null
