@@ -80,6 +80,7 @@ object Words {
         "chat.delete.confirm.body" to "“{title}” and all its messages will be removed from the engine.",
         "chat.edit.dropped" to "Everything after this message is dropped, then the edited one is sent.",
         "chat.edit.dropped.images" to "Everything after this message is dropped, then the edited one is sent, with the same images.",
+        "chat.markdown.copied" to "Copied",
         "chat.more" to "More",
         "chat.noConversations" to "This engine keeps no conversations.",
         "chat.readingOptions" to "Reading the options…",
@@ -2296,6 +2297,7 @@ object Words {
         "hf.fact.residentLine" to "В оперативной памяти: ~{size}",
         "hf.fact.flashLine" to "Эксперты на накопителе: ~{size}, чтение ~{token} МиБ на токен",
         "hf.fact.diskLine" to "На диске: ~{size}{files}",
+        "chat.markdown.copied" to "Скопировано",
     )
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
