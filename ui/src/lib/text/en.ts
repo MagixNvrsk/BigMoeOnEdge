@@ -1589,4 +1589,6 @@ export const en = {
   'hf.memory.streamUnknown': 'Experts are read from storage as needed. {resident} stays resident, {mapped} of tables remain mapped, plus at least {cycle} for one token cycle; available memory is unknown.',
   'hf.memory.streamFits': 'Experts are read from storage as needed. {resident} stays resident plus {cycle} for one token cycle; this fits the {budget} memory budget.',
   'hf.memory.streamTooLarge': 'Streaming still needs at least {resident} plus {cycle}, more than the {budget} memory budget. Loading may fail or be very slow.',
+  'hf.memory.sessionCredit': 'The memory budget includes {size} released by unloading {model}.',
+  'hf.memory.sessionUnloaded': 'The estimate was measured with {model} loaded; more memory may be free after it is unloaded.',
 } as const;

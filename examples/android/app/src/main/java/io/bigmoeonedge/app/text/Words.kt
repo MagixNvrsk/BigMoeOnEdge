@@ -856,6 +856,8 @@ object Words {
         "hf.memory.streamUnknown" to "Experts are read from storage as needed. {resident} stays resident, {mapped} of tables remain mapped, plus at least {cycle} for one token cycle; available memory is unknown.",
         "hf.memory.streamFits" to "Experts are read from storage as needed. {resident} stays resident plus {cycle} for one token cycle; this fits the {budget} memory budget.",
         "hf.memory.streamTooLarge" to "Streaming still needs at least {resident} plus {cycle}, more than the {budget} memory budget. Loading may fail or be very slow.",
+        "hf.memory.sessionCredit" to "The memory budget includes {size} released by unloading {model}.",
+        "hf.memory.sessionUnloaded" to "The estimate was measured with {model} loaded; more memory may be free after it is unloaded.",
     )
     private val russian: Map<String, String> = mapOf(
         "action.cancel" to "Отмена",
@@ -2332,6 +2334,8 @@ object Words {
         "hf.memory.streamUnknown" to "Нужные эксперты читаются с накопителя. В памяти остаётся {resident}, ещё {mapped} таблиц отображается из файла, плюс не менее {cycle} на один цикл токена; доступная память неизвестна.",
         "hf.memory.streamFits" to "Нужные эксперты читаются с накопителя. В памяти остаётся {resident} и {cycle} на один цикл токена; это укладывается в бюджет {budget}.",
         "hf.memory.streamTooLarge" to "Даже при потоковой загрузке нужно не менее {resident} плюс {cycle}, что больше бюджета {budget}. Загрузка может не начаться или ответы будут очень медленными.",
+        "hf.memory.sessionCredit" to "В бюджет памяти включены {size}, которые освободятся после выгрузки модели {model}.",
+        "hf.memory.sessionUnloaded" to "Оценка сделана при загруженной модели {model}; после её выгрузки памяти может стать больше.",
     )
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key

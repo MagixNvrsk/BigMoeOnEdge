@@ -298,7 +298,12 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 "enough" -> Words.t("hf.disk.enough", "needed" to formatBytes(f.diskNeededBytes), "present" to formatBytes(f.diskPresentBytes), "free" to formatBytes(f.diskFreeBytes))
                 else -> f.disk
             }
-            Text(memoryLine.ifEmpty { f.memory }, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val sessionNote = when {
+                f.memorySessionModel.isBlank() -> ""
+                f.memorySessionHeldBytes > 0 -> Words.t("hf.memory.sessionCredit", "size" to formatBytes(f.memorySessionHeldBytes), "model" to f.memorySessionModel)
+                else -> Words.t("hf.memory.sessionUnloaded", "model" to f.memorySessionModel)
+            }
+            Text(listOf(memoryLine.ifEmpty { f.memory }, sessionNote).filter { it.isNotBlank() }.joinToString(" "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(diskLine.ifEmpty { f.disk }, fontSize = 12.sp, color = if (f.downloadable) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
             if (chosen.projectorBytes > 0 && added.isEmpty()) {
                 // Checked again on a change: what the disk must hold is the server's to say.
