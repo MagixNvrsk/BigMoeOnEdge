@@ -879,8 +879,6 @@ object Words {
         "setup.getStarted" to "Начало работы",
         "settings.configInvalid" to "Эта конфигурация некорректна: {error}. Пока ошибка не исправлена, загрузка модели невозможна.",
         "settings.reset.confirmTitle" to "Сбросить все ваши значения?",
-        "settings.reset.description.one" to "Это значение вернётся к настройке движка по умолчанию или к значению, выбранному планировщиком. Параметры запуска движка и модель не изменятся.",
-        "settings.reset.description.other" to "Эти {n} значения вернутся к настройкам движка по умолчанию или к значениям, выбранным планировщиком. Параметры запуска движка и модель не изменятся.",
         "settings.metrics.help" to "Текущие показатели генерации ответа и запись данных в CSV.",
         "action.reset" to "Сбросить",
         "action.keep" to "Оставить",
@@ -934,8 +932,6 @@ object Words {
         "models.resume" to "Продолжить ({got} из {total})",
         "models.loadFailedText" to "Последняя загрузка не удалась: {error}",
         "models.loadedName" to "Загружена: {name}",
-        "models.loading.planning" to "Проверяем возможности телефона и затем загружаем модель",
-        "models.loading.model" to "Загружаем модель",
         "plan.android.noPlanner" to "В этой сборке нет аппаратного планировщика.",
         "plan.android.change" to "Изменить",
         "plan.android.chooseModel" to "Выберите модель в разделе «Модели»: план составляется отдельно для каждой модели на этом телефоне.",
@@ -2194,6 +2190,10 @@ object Words {
         "plan.effect.deviceMemory.exceeds" to "Устройство «{device}» требует {held} при доступных {cap}. Загрузка модели может завершиться ошибкой.",
         "plan.effect.quality.lossy" to "Изменение этого параметра влияет на сами ответы: модель может работать быстрее, но результаты уже не будут такими же.",
         "plan.effect.moved" to "Чтобы учесть это изменение, планировщик скорректировал и другие параметры.",
+        "settings.reset.description.one" to "Это значение вернётся к настройке движка по умолчанию или к значению, выбранному планировщиком. Параметры запуска движка и модель не изменятся.",
+        "settings.reset.description.other" to "Эти {n} значения вернутся к настройкам движка по умолчанию или к значениям, выбранным планировщиком. Параметры запуска движка и модель не изменятся.",
+        "models.loading.planning" to "Проверяем возможности телефона и затем загружаем модель",
+        "models.loading.model" to "Загружаем модель",
     )
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
