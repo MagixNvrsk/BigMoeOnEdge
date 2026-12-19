@@ -1378,4 +1378,10 @@ export const en = {
   'action.hideValue': 'Hide',
   'plan.measured.afterAnswer': 'Measured after the first answer',
   'plan.measured.afterLoad': 'Measured after a load',
+  'hf.hideToken': 'Hide token',
+  'hf.token.short': 'Token',
+  'hf.readingHeader': 'Reading the header…',
+  'hf.checkFit': 'Check it fits here',
+  'advisor.showOnlyGood': 'Show only the ones good here',
+  'advisor.showHidden': 'Show {n} more that would be slow or not fit here',
 } as const;
