@@ -42,6 +42,7 @@ import io.bigmoeonedge.app.data.libraryRows
 import io.bigmoeonedge.app.data.resumeLabel
 import io.bigmoeonedge.app.engine.Advisor
 import io.bigmoeonedge.app.engine.Engine
+import io.bigmoeonedge.app.engine.ModelLoadHint
 import io.bigmoeonedge.app.engine.LocalModel
 import io.bigmoeonedge.app.text.Words
 import kotlinx.coroutines.Dispatchers
@@ -192,6 +193,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
             EngineDown(engine)
             if (engine.info?.state == "error") {
                 Text(Words.t("models.loadFailedText", "error" to engine.info?.error?.takeIf(String::isNotBlank).orEmpty().ifEmpty { Words.t("models.error.load") }), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                ModelLoadHint.forError(engine.info?.error.orEmpty())?.let { Hint(it) }
             }
             if (engine.loading) {
                 // Seconds since the load began, so a long load reads as progress rather than as a hang.
