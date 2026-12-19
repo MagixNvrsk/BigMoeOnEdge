@@ -2696,6 +2696,7 @@ static void plan_view_tests() {
     // pass: the prompt lane says so, as the session loads (offloads_wide_matmuls).
     check(v["summary"]["lanes"][0]["on"] == json::array({"CUDA0"}) &&
               (*device_named(v, "CUDA0"))["badge"] == "Layers, prompt and tokens" &&
+              (*device_named(v, "CUDA0"))["why_code"] == "layers_and_prompt" &&
               (*device_named(v, "CPU"))["badge"] == "Tokens",
           "plan view: layers on a card put the prompt there too");
     Plan overlapped = dp; // a run that gives the offload up keeps the prompt on the host
@@ -2704,7 +2705,8 @@ static void plan_view_tests() {
     overlapped.config.n_gpu_layers = 12;
     const json ov = plan_view(desk, overlapped);
     check(ov["summary"]["lanes"][0]["on"] == json::array({"CPU"}) &&
-              (*device_named(ov, "CUDA0"))["badge"] == "Layers and tokens",
+              (*device_named(ov, "CUDA0"))["badge"] == "Layers and tokens" &&
+              (*device_named(ov, "CUDA0"))["why_code"] == "layers",
           "plan view: under overlap the prompt stays on the host");
     dp.placement.shared_memory_placement = true;
     v = plan_view(desk, dp);
@@ -2728,6 +2730,7 @@ static void plan_view_tests() {
               sv["summary"]["lanes"][1]["on"] == json::array({"Vulkan0"}),
           "plan view: a model moved onto a shared-memory GPU runs its prompt and tokens there");
     check((*device_named(sv, "Vulkan0"))["badge"] == "Layers, prompt and tokens" &&
+              (*device_named(sv, "Vulkan0"))["why_code"] == "whole_model" &&
               (*device_named(sv, "CPU"))["badge"] == "Not used",
           "plan view: the GPU's row says it runs the model, the host's that it does not");
     sp.config.n_gpu_layers = 0;
