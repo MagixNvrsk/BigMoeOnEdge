@@ -6,7 +6,6 @@ object Words {
     @Volatile private var locale: String = "en"
     fun setLocale(value: String) { locale = if (value == "ru") "ru" else "en" }
     private val english: Map<String, String> = mapOf(
-        "chat.delete.confirm.body" to "“{title}” and all its messages will be removed from the engine.",
         "action.answerAgain" to "Answer again",
         "action.backToResults" to "Back to the results",
         "action.cancel" to "Cancel",
@@ -48,6 +47,7 @@ object Words {
         "chat.context.tokens.one" to "{n} token of the context",
         "chat.context.tokens.other" to "{n} tokens of the context",
         "chat.delete.confirm" to "Delete this conversation?",
+        "chat.delete.confirm.body" to "“{title}” and all its messages will be removed from the engine.",
         "chat.edit.dropped" to "Everything after this message is dropped, then the edited one is sent.",
         "chat.edit.dropped.images" to "Everything after this message is dropped, then the edited one is sent, with the same images.",
         "chat.more" to "More",
@@ -643,6 +643,8 @@ object Words {
         "setup.step.machine" to "This machine",
         "setup.step.model" to "A model",
         "setup.title" to "A private AI on this phone",
+        "state.error" to "Stopped with an error",
+        "state.running" to "Working",
         "status.connecting" to "Connecting to the engine…",
         "status.error" to "Engine error",
         "status.generating" to "Writing an answer",
@@ -676,9 +678,6 @@ object Words {
     )
 
     private val russian: Map<String, String> = mapOf(
-        "chat.delete.confirm.body" to "Диалог «{title}» и все его сообщения будут удалены из движка.",
-        "state.error" to "Остановлено из-за ошибки",
-        "state.running" to "Выполняется",
         "action.answerAgain" to "Повторить ответ",
         "action.backToResults" to "Вернуться к результатам",
         "action.cancel" to "Отмена",
@@ -721,6 +720,7 @@ object Words {
         "chat.context.tokens.one" to "{n} токен контекста",
         "chat.context.tokens.other" to "{n} токенов контекста",
         "chat.delete.confirm" to "Удалить этот диалог?",
+        "chat.delete.confirm.body" to "Диалог «{title}» и все его сообщения будут удалены из движка.",
         "chat.edit.dropped" to "Все сообщения после этого будут удалены, затем отправится изменённый текст.",
         "chat.edit.dropped.images" to "Все сообщения после этого будут удалены, затем отправится изменённый текст с теми же изображениями.",
         "chat.more" to "Ещё",
@@ -1835,6 +1835,8 @@ object Words {
         "setup.step.machine" to "Это устройство",
         "setup.step.model" to "Модель",
         "setup.title" to "Личный ИИ на этом телефоне",
+        "state.error" to "Остановлено из-за ошибки",
+        "state.running" to "Выполняется",
         "status.connecting" to "Подключение к движку…",
         "status.stopped.load" to "Загрузка остановлена. Когда будете готовы, снова загрузите модель в разделе «Модели».",
         "system.external" to "В этом диалоге работает другая агентная программа. Она формирует собственный системный запрос.",
