@@ -220,7 +220,7 @@ fun SetupScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit, onOpenMod
                                 if (engine.serverUp && checks[chosen.id] == null) {
                                     val id = chosen.id
                                     checks[id] = CheckState.Pending
-                                    checks[id] = Engine.inspectEntry(id).fold({ CheckState.Done(it) }, { CheckState.Failed(it.message ?: "") })
+                                    checks[id] = Engine.inspectEntry(id).fold({ CheckState.Done(it) }, { CheckState.Failed(it.message?.takeIf(String::isNotBlank) ?: Words.t("setup.check.errorDetail")) })
                                 }
                             }
                             CheckPanel(chosen.title, check)
