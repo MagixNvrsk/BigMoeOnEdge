@@ -191,7 +191,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         ) {
             EngineDown(engine)
             if (engine.info?.state == "error") {
-                Text("${Words.t("models.loadFailed")} ${engine.info?.error.orEmpty()}", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                Text("${Words.t("models.loadFailedText", "error" to engine.info?.error.orEmpty())} ${engine.info?.error.orEmpty()}", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
             if (engine.loading) {
                 // Seconds since the load began, so a long load reads as progress rather than as a hang.
@@ -216,7 +216,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                 // A model opened from outside the listed places has no row to carry these.
                 if (rows.none { it.state == RowState.LOADED }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${Words.t("models.loaded")} ${m.name}", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(Words.t("models.loadedName", "name" to m.name), fontSize = 13.sp, modifier = Modifier.weight(1f))
                         TextButton(shape = Corner, onClick = { scope.launch { Engine.unload() } }) { Text(Words.t("models.unload")) }
                         TextButton(shape = Corner, onClick = onOpenChat) { Text(Words.t("models.goToChat")) }
                     }
