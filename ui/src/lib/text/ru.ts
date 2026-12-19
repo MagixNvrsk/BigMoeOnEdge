@@ -155,4 +155,12 @@ export const ru = {
   'models.loadedState': 'Загружена',
   'models.onPhone': 'На этом телефоне',
   'models.get': 'Скачать',
+  'models.loadFailed': 'Последняя загрузка не удалась:',
+  'models.loaded': 'Используется:',
+  'models.title': 'Модели',
+  'models.delete': 'Удалить',
+  'models.load': 'Загрузить',
+  'models.download': 'Скачать',
+  'models.goToChat': 'Перейти в чат',
+  'models.resume': 'Продолжить загрузку',
 } as const;
