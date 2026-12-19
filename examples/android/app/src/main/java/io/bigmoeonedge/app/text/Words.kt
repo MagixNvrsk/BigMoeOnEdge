@@ -858,6 +858,10 @@ object Words {
         "hf.memory.streamTooLarge" to "Streaming still needs at least {resident} plus {cycle}, more than the {budget} memory budget. Loading may fail or be very slow.",
         "hf.memory.sessionCredit" to "The memory budget includes {size} released by unloading {model}.",
         "hf.memory.sessionUnloaded" to "The estimate was measured with {model} loaded; more memory may be free after it is unloaded.",
+        "hf.mode.streams" to "Streams experts from storage",
+        "hf.mode.plainMmap" to "Reads the model from its file",
+        "hf.mode.notModel" to "Not a runnable model",
+        "hf.mode.notReadable" to "Header could not be read",
     )
     private val russian: Map<String, String> = mapOf(
         "action.cancel" to "Отмена",
@@ -2336,6 +2340,10 @@ object Words {
         "hf.memory.streamTooLarge" to "Даже при потоковой загрузке нужно не менее {resident} плюс {cycle}, что больше бюджета {budget}. Загрузка может не начаться или ответы будут очень медленными.",
         "hf.memory.sessionCredit" to "В бюджет памяти включены {size}, которые освободятся после выгрузки модели {model}.",
         "hf.memory.sessionUnloaded" to "Оценка сделана при загруженной модели {model}; после её выгрузки памяти может стать больше.",
+        "hf.mode.streams" to "Потоковая загрузка экспертов с накопителя",
+        "hf.mode.plainMmap" to "Чтение модели непосредственно из файла",
+        "hf.mode.notModel" to "Не является запускаемой моделью",
+        "hf.mode.notReadable" to "Не удалось прочитать заголовок",
     )
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key

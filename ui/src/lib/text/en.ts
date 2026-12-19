@@ -1591,4 +1591,8 @@ export const en = {
   'hf.memory.streamTooLarge': 'Streaming still needs at least {resident} plus {cycle}, more than the {budget} memory budget. Loading may fail or be very slow.',
   'hf.memory.sessionCredit': 'The memory budget includes {size} released by unloading {model}.',
   'hf.memory.sessionUnloaded': 'The estimate was measured with {model} loaded; more memory may be free after it is unloaded.',
+  'hf.mode.streams': 'Streams experts from storage',
+  'hf.mode.plainMmap': 'Reads the model from its file',
+  'hf.mode.notModel': 'Not a runnable model',
+  'hf.mode.notReadable': 'Header could not be read',
 } as const;

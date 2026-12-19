@@ -257,15 +257,22 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
             HorizontalDivider()
             // The verdict as a headline: the server's line, coloured by its code; no threshold here.
             val tone = toneColor(fitTone(f.fit, f.mode))
-            Text(f.summary.ifEmpty { f.headline.ifEmpty { f.mode } }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tone)
+            val modeLabel = when (f.mode) {
+                "streams" -> Words.t("hf.mode.streams")
+                "plain mmap" -> Words.t("hf.mode.plainMmap")
+                "not a model" -> Words.t("hf.mode.notModel")
+                "not readable" -> Words.t("hf.mode.notReadable")
+                else -> f.mode
+            }
+            Text(f.summary.ifEmpty { f.headline.ifEmpty { modeLabel } }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tone)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(f.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Chip(f.mode, tone)
+                Chip(modeLabel, tone)
             }
             if (f.readable) {
                 val lines = buildList {
                     add(Words.t("hf.fact.architecture", "value" to f.arch.ifEmpty { "?" }))
-                    if (FileRole.isCompanion(f.role)) add(Words.t("hf.fact.what", "value" to FileRole.label(f.role)))
+                    if (FileRole.isCompanion(f.role)) add(Words.t("hf.fact.what", "value" to Words.t("role.${f.role}")))
                     add(if (f.isMoe) Words.t("hf.fact.expertsLine", "total" to f.nExpert, "used" to f.nExpertUsed) else Words.t("hf.fact.noExperts"))
                     if (f.streamable) {
                         add(Words.t("hf.fact.layersLine", "total" to f.nLayer, "moe" to f.nMoeLayer))
