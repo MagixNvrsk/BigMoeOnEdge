@@ -787,7 +787,7 @@ object Words {
         "action.stop" to "Остановить",
         "advisor.afterFirstLoad" to "После первой загрузки",
         "advisor.bits" to "{n} бит",
-        "advisor.calibrated" to "По измерениям этого телефона: модель показала {share}% от ожидаемой скорости, поэтому оценка планировщика скорректирована до {rate} ток/с.",
+        "advisor.calibrated" to "По измерениям этого телефона: модель показала {share}% от ожидаемой скорости, поэтому оценка планировщика скорректирована до {planned} ток/с.",
         "advisor.checking" to "Проверка…",
         "advisor.checkingModels" to "Проверяем каждую модель на этом устройстве…",
         "advisor.failed" to "Сейчас проверить не удалось.",
