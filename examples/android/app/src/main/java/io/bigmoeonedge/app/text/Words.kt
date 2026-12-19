@@ -6,6 +6,7 @@ object Words {
     @Volatile private var locale: String = "en"
     fun setLocale(value: String) { locale = if (value == "ru") "ru" else "en" }
     private val english: Map<String, String> = mapOf(
+        "chat.delete.confirm.body" to "“{title}” and all its messages will be removed from the engine.",
         "action.answerAgain" to "Answer again",
         "action.backToResults" to "Back to the results",
         "action.cancel" to "Cancel",
@@ -675,6 +676,9 @@ object Words {
     )
 
     private val russian: Map<String, String> = mapOf(
+        "chat.delete.confirm.body" to "Диалог «{title}» и все его сообщения будут удалены из движка.",
+        "state.error" to "Остановлено из-за ошибки",
+        "state.running" to "Выполняется",
         "action.answerAgain" to "Повторить ответ",
         "action.backToResults" to "Вернуться к результатам",
         "action.cancel" to "Отмена",
