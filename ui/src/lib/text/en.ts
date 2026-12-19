@@ -1190,4 +1190,13 @@ export const en = {
   'settings.theme.dark': 'Dark',
   'models.companions': 'Additional files',
   'setup.checked': 'Checked',
+  'models.searchAny': 'Search any model on Hugging Face',
+  'models.forPhone': 'For this phone',
+  'models.directLinkHint': 'A direct link to a GGUF file, or a file already on the phone.',
+  'models.storageHint': 'Downloads and imports are stored inside this app, where streamed reads are fastest:',
+  'models.scanDirsHint': 'Also listed here and loaded directly from their folders:',
+  'models.linkImportHint': 'A link to one file or to any shard of a split model. The other shards are downloaded alongside it. The model is added to Your models like any other download.',
+  'models.checkingLink': 'Checking the link…',
+  'plan.android.carriedHint': 'These are the settings currently carried over. Measure shows the complete plan.',
+  'plan.android.loadingModel': 'Loading the model. The plan for this load will appear when the session starts.',
 } as const;
