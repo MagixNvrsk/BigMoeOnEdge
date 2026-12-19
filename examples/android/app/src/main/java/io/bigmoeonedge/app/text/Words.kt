@@ -146,6 +146,7 @@ object Words {
         "engine.restarting" to "The engine is restarting; changes apply once it is back.",
         "engine.start" to "Start",
         "engine.starting" to "Starting the engine…",
+        "engine.startFailed" to "Could not start the engine. Check the app permissions and available storage, then try again.",
         "engine.stop" to "Stop engine",
         "engine.stopped" to "The engine was stopped.",
         "engine.version" to "Engine {version}",
