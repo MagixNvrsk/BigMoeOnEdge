@@ -39,7 +39,7 @@ object EngineLog {
     }
 
     /** Hand the logs to another app as content:// URIs (see the FileProvider in the manifest). */
-    fun share(ctx: Context) {
+    fun share(ctx: Context, chooserTitle: String) {
         val uris = ArrayList(files(ctx).map { FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", it) })
         if (uris.isEmpty()) return
         val intent = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
@@ -47,6 +47,6 @@ object EngineLog {
             if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris[0]) else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        runCatching { ctx.startActivity(Intent.createChooser(intent, "Share engine log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { ctx.startActivity(Intent.createChooser(intent, chooserTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }
