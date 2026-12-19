@@ -67,7 +67,9 @@ json estimate_model(const ModelProfile & model, const HardwareProfile & hw) {
     bool devices = false;
     for (const ComputeDevice & d : hw.devices)
         if (!d.is_cpu && d.shares_host_memory == Tri::No && d.usable != Tri::No) devices = true;
-    json o = {{"regime", regime_name(p.regime)}, {"sentence", p.streaming_declined ? p.decline_reason : ""}};
+    json o = {{"regime", regime_name(p.regime)},
+              {"sentence", p.streaming_declined ? p.decline_reason : ""},
+              {"scope", devices ? "host" : "machine"}};
     double s = p.allocation.seconds_per_token;
     // A model with no routed experts has no allocation to price: the engine runs it whole, so a token
     // reads every group's per-token demand at the host's measured rate on dense weights. The same
@@ -82,11 +84,16 @@ json estimate_model(const ModelProfile & model, const HardwareProfile & hw) {
         o["s_per_token"] = s;
         o["tok_s"] = 1.0 / s;
         o["text"] = "About " + decode_rate_text(1.0 / s) + " tokens a second here";
+        o["text_code"] = "rate_estimate";
     } else {
         o["text"] = "";
     }
-    o["scope"] = devices ? "host" : "machine";
-    if (devices) o["scope_text"] = "Priced on the processor alone: a graphics card can make it faster.";
+    if (devices) {
+        o["scope_text"] = "Priced on the processor alone: a graphics card can make it faster.";
+        o["scope_code"] = "host_only";
+    } else {
+        o["scope_code"] = "whole_machine";
+    }
     return o;
 }
 
