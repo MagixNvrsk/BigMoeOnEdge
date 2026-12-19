@@ -266,13 +266,13 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 val lines = buildList {
                     add(Words.t("hf.fact.architecture", "value" to f.arch.ifEmpty { "?" }))
                     if (FileRole.isCompanion(f.role)) add(Words.t("hf.fact.what", "value" to FileRole.label(f.role)))
-                    add(if (f.isMoe) Words.t("hf.fact.experts", "total" to f.nExpert, "used" to f.nExpertUsed) else Words.t("hf.fact.noExperts"))
+                    add(if (f.isMoe) Words.t("hf.fact.expertsLine", "total" to f.nExpert, "used" to f.nExpertUsed) else Words.t("hf.fact.noExperts"))
                     if (f.streamable) {
-                        add(Words.t("hf.fact.layers", "total" to f.nLayer, "moe" to f.nMoeLayer))
-                        add(Words.t("hf.fact.resident", "size" to formatBytes(f.denseBytes)))
-                        add(Words.t("hf.fact.flash", "size" to formatBytes(f.expertBytes), "token" to (f.tokenCycleBytes shr 20)))
+                        add(Words.t("hf.fact.layersLine", "total" to f.nLayer, "moe" to f.nMoeLayer))
+                        add(Words.t("hf.fact.residentLine", "size" to formatBytes(f.denseBytes)))
+                        add(Words.t("hf.fact.flashLine", "size" to formatBytes(f.expertBytes), "token" to (f.tokenCycleBytes shr 20)))
                     }
-                    add(Words.t("hf.fact.disk", "size" to formatBytes(f.bytes), "files" to if (f.files > 1) " " + Words.t("hf.fact.files", "n" to f.files) else ""))
+                    add(Words.t("hf.fact.diskLine", "size" to formatBytes(f.bytes), "files" to if (f.files > 1) " " + Words.t("hf.fact.files", "n" to f.files) else ""))
                 }
                 lines.forEach { Text(it, fontSize = 12.sp) }
             }
