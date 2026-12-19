@@ -489,7 +489,10 @@ data class PlanResult(
             args = strings(o.optJSONArray("args")),
             notApplicable = strings(o.optJSONArray("not_applicable")),
             settled = o.optJSONArray("settled")?.let { strings(it) },
-            warning = o.optString("warning"),
+            warning = when (o.optString("warning_code")) {
+                "measured_loaded" -> Words.t("plan.warning.measuredLoaded")
+                else -> o.optString("warning")
+            },
             fromLastLoad = o.optBoolean("from_last_load", false),
             explain = o.optString("explain"),
             cancelled = o.optBoolean("cancelled", false),
