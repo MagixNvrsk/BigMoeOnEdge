@@ -295,7 +295,7 @@ private fun PlanBody(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(shape = Corner, onClick = onMeasure, enabled = canMeasure, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text(if (measuring) "Measuring..." else "Measure again")
+                Text(if (measuring) Words.t("plan.measuring") else Words.t("plan.android.measureAgain"))
             }
             Button(shape = Corner, colors = primaryButtonColors(), onClick = onApply, enabled = canApply, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                 Text(if (applying) Words.t("plan.applying") else Words.t("plan.apply"))
@@ -597,7 +597,7 @@ private fun MatSpeed(f: PlanFigures, fromLastLoad: Boolean) {
             }
             f.measuredTokS != null && f.predictedTokS != null ->
                 MatText(Words.t("plan.android.expectedRate", "rate" to rateText(f.predictedTokS)), size = 13)
-            else -> MatText(if (fromLastLoad) "Measured after the first answer" else "Measured after a load", size = 13)
+            else -> MatText(Words.t(if (fromLastLoad) "plan.measured.afterAnswer" else "plan.measured.afterLoad"), size = 13)
         }
     }
 }
