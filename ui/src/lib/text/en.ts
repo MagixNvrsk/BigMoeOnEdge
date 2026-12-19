@@ -374,6 +374,7 @@ export const en = {
   'metrics.records.recording': 'Record each run',
   'metrics.records.recording.help': 'Writes what every token took to a file, one file for each model loaded from now on, to compare runs or attach to a report.',
   'metrics.records.failed': 'Something went wrong with the records:',
+  'metrics.records.listFailed': 'Could not load the records. Check that the engine is running, then try again.',
   'metrics.records.none': 'No records yet. Turn on Record each run, then load a model.',
   'metrics.records.none.on': 'No records yet: the next model loaded is recorded.',
   'metrics.records.tickTwo': 'Open a record to see its charts, or tick two to compare them.',
