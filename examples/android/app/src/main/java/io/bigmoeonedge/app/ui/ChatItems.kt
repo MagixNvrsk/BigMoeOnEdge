@@ -86,9 +86,9 @@ private fun UserMessage(item: ChatItem, editable: Boolean) {
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 // Copy copies the words: an item of images alone has none to copy.
                 if (item.text.isNotEmpty()) {
-                    DropdownMenuItem(text = { Text("Copy") }, onClick = { clipboard.setText(AnnotatedString(item.text)); menu = false })
+                    DropdownMenuItem(text = { Text(Words.t("action.copy")) }, onClick = { clipboard.setText(AnnotatedString(item.text)); menu = false })
                 }
-                DropdownMenuItem(text = { Text("Edit and send again") }, enabled = editable, onClick = { editing = true; menu = false })
+                DropdownMenuItem(text = { Text(Words.t("action.editResend")) }, enabled = editable, onClick = { editing = true; menu = false })
             }
         }
     }
@@ -96,7 +96,7 @@ private fun UserMessage(item: ChatItem, editable: Boolean) {
         var text by remember(item.id) { mutableStateOf(item.text) }
         AlertDialog(
             onDismissRequest = { editing = false },
-            title = { Text("Edit and send again") },
+            title = { Text(Words.t("action.editResend")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -111,9 +111,9 @@ private fun UserMessage(item: ChatItem, editable: Boolean) {
                 TextButton(
                     onClick = { Chat.editAndResend(item.id, text, item.images); editing = false },
                     enabled = text.isNotBlank() || item.images.isNotEmpty(),
-                ) { Text("Send") }
+                ) { Text(Words.t("action.send")) }
             },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(Words.t("action.cancel")) } },
         )
     }
 }
@@ -143,7 +143,7 @@ private fun AssistantMessage(item: ChatItem, answerAgain: Boolean, enabled: Bool
                         TextButton(
                             onClick = { Chat.answerAgain() }, enabled = enabled,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        ) { Text("Answer again", style = MaterialTheme.typography.labelMedium) }
+                        ) { Text(Words.t("action.answerAgain"), style = MaterialTheme.typography.labelMedium) }
                     }
                 }
                 if (figures != null) TurnFiguresView(figures, expectedTokS, nav)
@@ -231,7 +231,7 @@ private fun ReasoningBlock(reasoning: String, openWhileStreaming: Boolean) {
             ) {
                 Icon(if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight, null, tint = tokens.muted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Thinking", style = MaterialTheme.typography.labelLarge, color = tokens.muted)
+                Text(Words.t("chat.thinking"), style = MaterialTheme.typography.labelLarge, color = tokens.muted)
             }
             if (open) {
                 SelectionContainer {
