@@ -428,7 +428,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth()) {
                             Text(pool.label + if (pool.estimated) " (an even share of the devices' sum)" else "", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            if (pool.capBytes > 0) Text("of " + formatBytes(pool.capBytes), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (pool.capBytes > 0) Text(Words.t("plan.android.of") + " " + formatBytes(pool.capBytes), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         MemoryBar(pool)
                         MemoryRows(pool)
@@ -978,7 +978,7 @@ fun PlanProgressCard(p: PlanProgress?) {
         if (p != null) {
             StepLine(Words.t("plan.android.running"), MaterialTheme.colorScheme.primary, p.label)
             val left = p.count - p.index - 1
-            if (left > 0) StepLine(Words.t("plan.android.next", "n" to left), MaterialTheme.colorScheme.onSurfaceVariant, "$left more")
+            if (left > 0) StepLine(Words.t("plan.android.nextState"), MaterialTheme.colorScheme.onSurfaceVariant, Words.t("plan.android.next", "n" to left))
         }
     }
 }
@@ -1036,11 +1036,11 @@ private fun StatusBadge(text: String, colour: Color) {
 @Composable
 private fun SourceLabel(source: String) {
     val words = when (source) {
-        "measured" -> "Measured here"
-        "derived" -> "Worked out"
-        "policy" -> "Rule"
-        "operator" -> "Your setting"
-        "unprobed" -> "Not measured yet"
+        "measured" -> Words.t("plan.android.source.measured")
+        "derived" -> Words.t("plan.android.source.derived")
+        "policy" -> Words.t("plan.android.source.policy")
+        "operator" -> Words.t("plan.android.source.operator")
+        "unprobed" -> Words.t("plan.android.source.unprobed")
         else -> source
     }
     if (words.isNotEmpty()) Text(words, fontSize = 12.sp, color = if (source == "unprobed") warnColor() else MaterialTheme.colorScheme.onSurfaceVariant)
