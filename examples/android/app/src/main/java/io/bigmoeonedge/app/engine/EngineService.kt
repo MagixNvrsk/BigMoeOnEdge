@@ -13,6 +13,7 @@ import android.util.Log
 import io.bigmoeonedge.app.data.AppPrefs
 import io.bigmoeonedge.app.data.EngineLog
 import io.bigmoeonedge.app.data.ModelManager
+import io.bigmoeonedge.app.text.Words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -264,7 +265,7 @@ class EngineService : Service() {
             )
         } catch (t: Throwable) {
             server = null
-            Engine.serverExited(launch, -1, t.message ?: t.toString())
+            Engine.serverExited(launch, -1, Words.t("engine.startFailed"))
         }
     }
 
