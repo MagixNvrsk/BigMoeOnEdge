@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 import io.bigmoeonedge.app.data.AdvisorEntry
 import io.bigmoeonedge.app.data.AdvisorRow
 import io.bigmoeonedge.app.data.CheckState
-import io.bigmoeonedge.app.data.KEPT_TEXT
+import io.bigmoeonedge.app.data.keptText
 import io.bigmoeonedge.app.data.ModelCheck
 import io.bigmoeonedge.app.data.advisorRow
 import io.bigmoeonedge.app.data.advisorSubline
@@ -87,7 +87,7 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
                 Text(advisorSubline(r), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 when {
                     c != null -> Text(
-                        listOfNotNull(fitWord(c), r.tokS?.let(::tokSText) ?: "After a first load").joinToString(" · "),
+                        listOfNotNull(fitWord(c), r.tokS?.let(::tokSText) ?: Words.t("advisor.afterFirstLoad")).joinToString(" · "),
                         fontSize = 12.sp,
                         color = if (r.tone == "err") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
@@ -105,7 +105,7 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
                     if (c.sizeText.isNotEmpty()) Hint(c.sizeText)
                     if (c.scopeText.isNotEmpty()) Hint(c.scopeText)
                     calibratedText(c)?.let { Hint(it) }
-                    if (c.kept) Hint(KEPT_TEXT)
+                    if (c.kept) Hint(keptText())
                 }
                 state is CheckState.Failed -> Hint(Words.t("advisor.failed"))
                 else -> Hint(Words.t("advisor.checking"))
