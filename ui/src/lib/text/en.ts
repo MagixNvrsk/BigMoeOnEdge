@@ -934,9 +934,9 @@ export const en = {
   'download.error.redirects': 'The server returned too many redirects.',
   'download.error.hostRefused': 'The host answered HTTP {code}: the link does not identify a file it will serve.',
   'download.error.space': 'The download needs {needed} more, but only {free} is free.',
-  'download.error.networkDenied': 'This app has no network access. Allow it in Android app settings, or import the model file instead.',
   'download.error.network': 'The connection to the model host was interrupted. Check the internet connection; the download can resume from the saved part.',
-  'download.error.unknown': 'The download failed for an unknown reason. Check the connection and free space, then try again.';
+  'download.error.networkDenied': 'This app has no network access. Allow it in Android app settings, or import the model file instead.',
+  'download.error.unknown': 'The download failed for an unknown reason. Check the connection and free space, then try again.',
   'models.cancelled': 'Download cancelled. The partial file is kept: Resume continues it.',
   'models.confirmDelete.one': 'Delete this file ({size}) from the disk? Press Delete again to confirm.',
   'models.confirmDelete.other': 'Delete all {n} files ({size}) from the disk? Press Delete again to confirm.',
