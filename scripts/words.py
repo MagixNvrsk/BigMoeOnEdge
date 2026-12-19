@@ -188,7 +188,7 @@ def main():
     a_keys, a_fam = scan([ANDROID_SRC], ".kt", ANDROID_OUT)
     i_keys, i_fam = scan(IOS_SRCS, ".swift", IOS_OUT)
     android = pick(words, a_keys, a_fam, "the Android app")
-    android_ru = {k: russian[k] for k in android if k in russian}
+    android_ru = russian  # Keep the complete locale dictionary; extra keys are harmless and simplify validation.
     ios = pick(words, i_keys, i_fam, "the iOS app")
     unused = sorted(k for k in phone if k not in android and k not in ios)
     if unused:
