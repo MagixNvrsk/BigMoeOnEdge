@@ -518,4 +518,13 @@ export const ru = {
   'plan.measuring': 'Измерение…',
   'plan.measured.afterAnswer': 'Измерено после первого ответа',
   'plan.measured.afterLoad': 'Измерено после загрузки модели',
+  'hf.looking': 'Ищем…',
+  'hf.find': 'Найти',
+  'hf.hideToken': 'Скрыть токен',
+  'hf.token.short': 'Токен',
+  'hf.readingHeader': 'Читаем заголовок файла…',
+  'hf.checkFit': 'Проверить, поместится ли модель',
+  'hf.starting': 'Запуск…',
+  'advisor.showOnlyGood': 'Показывать только подходящие модели',
+  'advisor.showHidden': 'Показать ещё {n} моделей, которые будут работать медленно или не поместятся в память',
 } as const;
