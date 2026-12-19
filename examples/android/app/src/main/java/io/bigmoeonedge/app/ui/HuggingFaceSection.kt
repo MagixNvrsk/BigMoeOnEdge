@@ -224,7 +224,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                                 listOfNotNull(
                                     m.quant.takeIf { it.isNotEmpty() },
                                     "~${formatBytes(m.bytes)}",
-                                    if (m.count > 1) "${m.count} shards" else null,
+                                    if (m.count > 1) Words.t("models.meta.shards", "n" to m.count) else null,
                                     if (!m.complete) Words.t("hf.meta.incomplete") else null,
                                 ).joinToString(", "),
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
