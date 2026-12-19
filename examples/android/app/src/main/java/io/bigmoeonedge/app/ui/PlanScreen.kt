@@ -149,7 +149,7 @@ fun PlanScreen(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!planner) Text("This build does not include the hardware planner.", color = MaterialTheme.colorScheme.error)
+            if (!planner) Text(Words.t("plan.android.noPlanner"), color = MaterialTheme.colorScheme.error)
             // Which model the plan is for, said first: a plan is for one model, and Measure is about it.
             if (modelName.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -160,10 +160,10 @@ fun PlanScreen(
                         },
                         fontSize = 14.sp, modifier = Modifier.weight(1f),
                     )
-                    TextButton(shape = Corner, onClick = onOpenModels) { Text("Change") }
+                    TextButton(shape = Corner, onClick = onOpenModels) { Text(Words.t("plan.android.change")) }
                 }
             } else if (!chosen && engine.params != null) {
-                Text("Choose a model from Models: a plan is for one model on this phone.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Words.t("plan.android.chooseModel"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             // A failed plan can be retried where it says so: measuring is the person's tap, never automatic.
             if (shownError.isNotEmpty()) RetryLine(shownError, canMeasure) { measure() }
@@ -189,7 +189,7 @@ fun PlanScreen(
                 !p.available -> Text(p.error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 p.error.isNotEmpty() -> {} // in the banner above
                 p.none -> Tile {
-                    Text("Not measured yet.", fontSize = 22.sp, lineHeight = 26.sp)
+                    Text(Words.t("plan.android.notMeasured"), fontSize = 22.sp, lineHeight = 26.sp)
                     Text(
                         if (modelName.isNotEmpty()) "Measure this phone for $modelName." else "Measure this phone to see what the plan does with the chosen model.",
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -228,7 +228,7 @@ fun PlanScreen(
             // last applied plan, grouped the same way: the screen is never empty once a plan was made.
             val carried = cfg?.plan.orEmpty()
             if (engine.info?.model == null && carried.isNotEmpty() && (p == null || p.none || p.error.isNotEmpty() || !p.available)) {
-                Text("Decisions from the last applied plan", style = MaterialTheme.typography.titleMedium)
+                Text(Words.t("plan.android.lastDecisions"), style = MaterialTheme.typography.titleMedium)
                 Hint("What the settings carry now; Measure shows the plan in full.")
                 Decisions(carried, onOpenSetting)
             }
@@ -247,7 +247,7 @@ private fun PrimaryAction(text: String, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun AutoPlanSwitch(checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Plan before every load", fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(Words.t("plan.android.beforeEveryLoad"), fontSize = 14.sp, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
@@ -257,7 +257,7 @@ private fun AutoPlanSwitch(checked: Boolean, enabled: Boolean, onChange: (Boolea
 private fun RetryLine(error: String, canMeasure: Boolean, onMeasure: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        OutlinedButton(shape = Corner, onClick = onMeasure, enabled = canMeasure) { Text("Measure again") }
+        OutlinedButton(shape = Corner, onClick = onMeasure, enabled = canMeasure) { Text(Words.t("plan.android.measureAgain")) }
     }
 }
 
@@ -285,9 +285,9 @@ private fun PlanBody(
     // The verdict in a sentence, then the way to act on it; the speed is the mat's last part.
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
-            loading -> StatusBadge("From before this load", MaterialTheme.colorScheme.onSurfaceVariant)
-            p.fromLastLoad -> StatusBadge("The loaded model runs this plan", okColor())
-            p.cached -> StatusBadge("The last plan measured", MaterialTheme.colorScheme.onSurfaceVariant)
+            loading -> StatusBadge(Words.t("plan.android.fromBeforeLoad"), MaterialTheme.colorScheme.onSurfaceVariant)
+            p.fromLastLoad -> StatusBadge(Words.t("plan.android.loadedRunsPlan"), okColor())
+            p.cached -> StatusBadge(Words.t("plan.android.lastMeasured"), MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(p.sentence.ifEmpty { "Regime: ${p.regime}" }, style = MaterialTheme.typography.bodyLarge)
         if (p.machine.isNotEmpty()) Text(p.machine, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -304,7 +304,7 @@ private fun PlanBody(
         Text(Words.t("plan.apply.help"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         applied?.let { changes ->
             if (changes.isEmpty()) {
-                Text("Plan applied: every setting already had the plan's value.", fontSize = 13.sp, color = okColor())
+                Text(Words.t("plan.android.appliedAll"), fontSize = 13.sp, color = okColor())
             } else {
                 Text("Plan applied. ${if (changes.size == 1) "One setting changed" else "${changes.size} settings changed"}:", fontSize = 13.sp, color = okColor())
                 changes.forEach { c ->
@@ -579,7 +579,7 @@ private fun JobBadge(text: String) {
 private fun MatSpeed(f: PlanFigures, fromLastLoad: Boolean) {
     val rate = f.measuredTokS ?: f.predictedTokS
     if (rate == null) {
-        MatText("No speed yet: it shows here once the model answers.", size = 13)
+        MatText(Words.t("plan.android.noSpeed"), size = 13)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -628,7 +628,7 @@ private fun OtherDevices(devices: List<PlanDevice>) {
     Surface(color = tokens.surface, shape = MatCorner, border = BorderStroke(1.dp, tokens.lineStrong), modifier = Modifier.fillMaxWidth()) {
         Column {
             Row(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Other devices", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(Words.t("plan.android.otherDevices"), fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("${devices.size} not used", fontSize = 13.sp, color = tokens.muted)
                 Spacer(Modifier.width(4.dp))
                 Chevron(open)
@@ -666,7 +666,7 @@ private fun HitsLine(f: PlanFigures) {
     if (measured == null && credited == null) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Cache hits", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(Words.t("plan.android.cacheHits"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Text(
                 String.format(Locale.US, "%.0f%%", measured ?: credited) + if (measured != null) " measured" else " credited",
                 style = FigureStyle,
@@ -718,7 +718,7 @@ private fun MemoryRows(pool: PlanPool) {
         if (free > 0) {
             if (held.isNotEmpty()) HorizontalDivider(color = tokens.line)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Free", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(Words.t("plan.android.free"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text(formatBytes(free), fontFamily = MonoFont, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -972,13 +972,13 @@ fun PlanProgressCard(p: PlanProgress?) {
         last = p.label
     }
     Tile {
-        Text("Measuring this phone", fontSize = 18.sp)
+        Text(Words.t("plan.android.measuring"), fontSize = 18.sp)
         Meter(if (p != null && p.count > 0) p.index.toFloat() / p.count else 0f, MaterialTheme.colorScheme.primary)
-        done.forEach { StepLine("done", okColor(), it) }
+        done.forEach { StepLine(Words.t("plan.android.done"), okColor(), it) }
         if (p != null) {
-            StepLine("running", MaterialTheme.colorScheme.primary, p.label)
+            StepLine(Words.t("plan.android.running"), MaterialTheme.colorScheme.primary, p.label)
             val left = p.count - p.index - 1
-            if (left > 0) StepLine("next", MaterialTheme.colorScheme.onSurfaceVariant, "$left more")
+            if (left > 0) StepLine(Words.t("plan.android.next", "n" to left), MaterialTheme.colorScheme.onSurfaceVariant, "$left more")
         }
     }
 }
