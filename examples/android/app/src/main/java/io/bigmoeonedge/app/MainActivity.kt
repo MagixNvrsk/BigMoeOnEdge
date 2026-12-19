@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
         Engine.start(this)
         setContent {
             val theme by AppPrefs.theme(this).collectAsStateWithLifecycle()
+            val language by AppPrefs.language(this).collectAsStateWithLifecycle()
+            SideEffect { Words.setLocale(language) }
             BmoeTheme(AppPrefs.paletteFor(theme, isSystemInDarkTheme())) {
                 Surface(color = MaterialTheme.colorScheme.background) { Root() }
             }
@@ -100,15 +103,17 @@ private val MachineIcon: ImageVector = ImageVector.Builder("machine", 24.dp, 24.
 }.build()
 
 /** A screen and the bar item that shows it as current: Metrics has no item of its own, it sits under Settings. */
-private enum class Screen(val label: String, val icon: ImageVector?) {
-    CHAT("Chat", Icons.Filled.Email),
+private enum class Screen(private val labelKey: String, val icon: ImageVector?) {
+    CHAT("nav.chat", Icons.Filled.Email),
     /** The plan, shown as the machine it runs on (docs/screens.md, "Wizard (the plan)"). */
-    PLAN(Words.t("nav.plan"), MachineIcon),
-    MODELS("Models", Icons.AutoMirrored.Filled.List),
-    SETTINGS("Settings", Icons.Filled.Settings),
-    METRICS("Metrics", null),
+    PLAN("nav.plan", MachineIcon),
+    MODELS("nav.models", Icons.AutoMirrored.Filled.List),
+    SETTINGS("nav.settings", Icons.Filled.Settings),
+    METRICS("nav.metrics", null),
     /** The first run: getting a first model onto the phone. Under Models, where it would otherwise be found. */
-    SETUP("Get started", null),
+    SETUP("setup.getStarted", null);
+
+    val label: String get() = Words.t(labelKey)
 }
 
 /** The bar item lit while [this] is shown. */
