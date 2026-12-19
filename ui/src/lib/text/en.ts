@@ -1451,6 +1451,8 @@ export const en = {
   'advisor.afterFirstLoad': 'After a first load',
   'advisor.rate': '{rate} tok/s',
   'plan.speed.measured.label': 'tokens a second\non the last answer',
+  'plan.speed.against.factor': 'times the expected {rate} tok/s',
+  'plan.speed.against.percent': 'against the expected {rate} tok/s',
   'plan.speed.expected.label': 'tokens a second,\nexpected',
   'plan.decisions.setBy': 'Set by the plan',
   'plan.decisions.kept.title': 'Left as is',
