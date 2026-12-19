@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
         }
         Chat.init(this)
         Engine.start(this)
+        AppPrefs.refreshLanguage(this)
         Words.setLocale(AppPrefs.language(this).value)
         setContent {
             val theme by AppPrefs.theme(this).collectAsStateWithLifecycle()
