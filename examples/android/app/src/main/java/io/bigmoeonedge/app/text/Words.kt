@@ -377,6 +377,8 @@ object Words {
         "updates.installHelp" to "Download the APK from the release page and install it over this one: your models and settings stay.",
         "updates.error" to "The check did not work. Check the connection and try again: {error}",
         "updates.startEngine" to "The engine checks for updates: start it first.",
+        "engine.version" to "Engine {version}",
+        "network.raise" to "Raise {label}",
     )
 
     private val russian: Map<String, String> = mapOf(
@@ -499,6 +501,8 @@ object Words {
         "updates.installHelp" to "Скачайте APK со страницы выпуска и установите поверх текущей версии. Модели и настройки сохранятся.",
         "updates.error" to "Не удалось проверить обновления. Проверьте подключение и повторите попытку: {error}",
         "updates.startEngine" to "Для проверки обновлений сначала запустите движок.",
+        "engine.version" to "Версия движка: {version}",
+        "network.raise" to "Увеличить {label}",
     )
 
     /** `key`'s text, its placeholders filled; the key itself when the dictionary lacks it. */
