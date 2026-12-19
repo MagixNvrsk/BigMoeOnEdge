@@ -1571,4 +1571,5 @@ export const en = {
   'hf.fact.residentLine': 'Resident: ~{size}',
   'hf.fact.flashLine': 'Experts on flash: ~{size}, ~{token} MiB a token',
   'hf.fact.diskLine': 'On disk: ~{size}{files}',
+  'chat.markdown.copied': 'Copied',
 } as const;
