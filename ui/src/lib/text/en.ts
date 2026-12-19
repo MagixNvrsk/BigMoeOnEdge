@@ -1189,4 +1189,5 @@ export const en = {
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',
   'models.companions': 'Additional files',
+  'setup.checked': 'Checked',
 } as const;
