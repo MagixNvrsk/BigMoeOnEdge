@@ -15,15 +15,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import java.io.RandomAccessFile
 import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.net.URL
+import javax.net.ssl.SSLException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -260,8 +263,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
  */
 internal fun downloadFailureMessage(error: Throwable): String = when (error) {
     is HttpRefused -> error.message ?: Words.t("download.error.unknown")
-    is UnknownHostException, is SocketTimeoutException, is ConnectException, is IOException ->
-        Words.t("download.error.network")
+    is UnknownHostException, is SocketTimeoutException, is ConnectException, is SocketException,
+    is EOFException, is SSLException -> Words.t("download.error.network")
     else -> Words.t("download.error.unknown")
 }
 
