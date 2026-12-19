@@ -369,7 +369,7 @@ private fun ChoiceCard(title: String, size: String, checked: CheckState.Done?, s
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(size, fontSize = 13.sp, color = tokens.muted)
-            checked?.let { Text("Checked", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = toneColor(checkTone(it))) }
+            checked?.let { Text(Words.t("setup.checked"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = toneColor(checkTone(it))) }
         }
     }
 }
