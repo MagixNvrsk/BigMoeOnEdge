@@ -742,7 +742,7 @@ object Engine {
         serving = false
         currentLaunch = launches.incrementAndGet()
         client = null
-        _state.update { it.copy(serverUp = false, serverError = "The engine was stopped.", info = null, port = null) }
+        _state.update { it.copy(serverUp = false, serverError = Words.t("engine.stopped"), info = null, port = null) }
     }
 
     /**
@@ -754,7 +754,7 @@ object Engine {
     @Synchronized
     internal fun serverExited(launch: Long, code: Int, stderrTail: String): Boolean {
         if (launch != currentLaunch) return false // a server already stopped or replaced
-        val why = if (code == 0) "The engine stopped." else "The engine process ended (exit $code)."
+        val why = if (code == 0) Words.t("engine.stopped") else Words.t("engine.processEnded", "code" to code)
         val tail = stderrTail.trim().takeLast(1500)
         val now = SystemClock.elapsedRealtime()
         val again = code != 0 && serving && (lastCrashRestart == 0L || now - lastCrashRestart > CRASH_RESTART_GAP_MS)
@@ -764,7 +764,7 @@ object Engine {
                 serverUp = false,
                 serverError = if (tail.isEmpty()) why else "$why\n$tail",
                 info = null,
-                crashNote = if (again) "The engine stopped unexpectedly (exit $code) and was started again." else it.crashNote,
+                crashNote = if (again) Words.t("engine.crashRestarted", "code" to code) else it.crashNote,
             )
         }
         return again
@@ -794,9 +794,7 @@ object Engine {
                             it.copy(
                                 serverUp = false,
                                 info = null,
-                                serverError = "Port ${it.port} answers as a server this app did not start, so the " +
-                                    "engine is not used there. Start the engine again; if it persists, choose " +
-                                    "another port under Serve on the network.",
+                                serverError = Words.t("engine.portConflict", "port" to it.port),
                             )
                         }
                     }
@@ -843,7 +841,7 @@ object Engine {
                 } else {
                     // Anything else (a key, a policy, a broken stream) is what a person needs to read.
                     val why = t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName
-                    _state.update { it.copy(serverError = "Engine not reachable: $why", networkDenied = false) }
+                    _state.update { it.copy(serverError = Words.t("engine.notReachable", "reason" to why), networkDenied = false) }
                 }
             }
             if (_state.value.serverUp) _state.update { it.copy(serverUp = false) }
