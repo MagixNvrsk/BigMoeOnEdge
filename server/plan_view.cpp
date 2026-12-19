@@ -20,6 +20,19 @@ std::string sentence_case(std::string s) {
 
 // What a plan says at a glance. Built from the regime and the allocation alone, so it reads the
 // same on every machine.
+std::string summary_code(const Plan & plan) {
+    if (plan.streaming_declined && plan.regime != Regime::Fits && plan.regime != Regime::NotMoe)
+        return "declined";
+    switch (plan.regime) {
+    case Regime::ExpertsStream: return plan.allocation.cache_bytes == 0 ? "experts_no_cache" : "experts_cache";
+    case Regime::Fits: return "fits";
+    case Regime::DenseOversized: return "dense_oversized";
+    case Regime::NotMoe: return "not_moe";
+    case Regime::Unknown: break;
+    }
+    return "unknown";
+}
+
 std::string summary_sentence(const Plan & plan) {
     // A plan that declines streaming says what the run is, in the regime's words: the decline's reason is
     // the planner's, kept in decline_reason and the decisions for whoever asks how it was worked out.
@@ -355,7 +368,9 @@ json host_json(const HardwareProfile & hw) {
     }
     return json{{"memory_total", hw.memory_total}, {"memory_installed", hw.memory_installed},
                 {"holdable", hw.residency_budget}, {"cores", hw.n_cores},
-                {"storage_mibs", storage},         {"text", text}};
+                {"storage_mibs", storage},
+                {"text", text},
+                {"text_code", hw.memory_total > 0 ? (hw.residency_budget > 0 ? "memory_available" : "memory_unknown") : ""}};
 }
 
 } // namespace
@@ -595,7 +610,10 @@ json plan_view(const HardwareProfile & hw, const Plan & plan) {
     if (plan.allocation.cache_bytes > 0 && plan.allocation.cache_hit_credited > 0)
         predicted["cache_hit_pct"] = 100.0 * plan.allocation.cache_hit_credited;
     const std::string none = devices_none(hw);
-    return json{{"summary", {{"sentence", summary_sentence(plan)}, {"lanes", lanes_json(hw, plan)}}},
+    return json{{"summary", {{"sentence", summary_sentence(plan)},
+                              {"code", summary_code(plan)},
+                              {"cache_text", size_brief(plan.allocation.cache_bytes)},
+                              {"lanes", lanes_json(hw, plan)}}},
                 {"host", host_json(hw)},
                 {"predicted", predicted},
                 {"memory", memory_json(hw, plan)},
