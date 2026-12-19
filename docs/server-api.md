@@ -1304,7 +1304,8 @@ its model at (`priced_tok_s` in `GET /api/runs`), and once an answer of 32 token
 every estimate is multiplied by the median of measured over priced across the runs (those of the
 same `regime` where there are any, else every run; bounded to 0.25-4 so one odd turn does not
 reprice every model). Such an estimate carries `planned_tok_s` (the rules' own price) and
-`calibration` (the factor), and its `tok_s`, `s_per_token`, `text` and the verdict follow it; the
+`calibration` (the factor), and its `tok_s`, `s_per_token`, `text` and the verdict follow it; `scope_code` is `host_only` when the estimate prices the processor
+alone (and `scope_text` remains the English fallback), or `whole_machine` otherwise. The
 variant a family offers is picked on it too. The factor is this machine's own, from its runs, never
 a constant. Each priced check is kept in the data folder (`model-checks.json`): after a restart,
 before anything is measured again, a model's last priced check is the answer, with `estimate.kept`
@@ -1567,7 +1568,11 @@ which the headline says). A UI keeps no threshold of its own; it shows the line 
 colours by the code, and a code it does not know gets no colour.
 
 `verdict.summary` and `verdict.tone` are the same answer for a person who is not choosing an
-engine: one sentence with no engine term in it ("Runs here, whole in memory: the fastest answers.",
+engine: one sentence with no engine term in it. `verdict.summary_code` is the stable wording key
+for that sentence: `unreadable`, `projector`, `adapter`, `draft`, `not_model`,
+`whole_unknown`, `whole_fits`, `whole_slow`, `stream_too_large`, `stream_fits`,
+`stream_reads_storage`, `stream_unknown` or `no_disk`. Clients can translate by this code
+without parsing the English fallback in `summary`. ("Runs here, whole in memory: the fastest answers.",
 "Runs here. It is larger than the memory free now, so it reads the parts it needs from storage as
 it answers.", "Too large for the memory free here now: it may not start, or answer very slowly.",
 "Not enough free storage here to download it."), and the tone it is said in: `ok`, `warn`, `err`,
@@ -1666,7 +1671,11 @@ prose. The additional `why_code` and `why_device` fields identify a device expla
 from the existing English `why` fallback; Android uses them for its selected-language wording.
 A stage or role the server adds can therefore reach every UI without changing the existing text fields:
 
-- `summary.sentence` is what the plan decided, in a sentence, in the regime's words (a plan that
+- `summary.sentence` is what the plan decided, in a sentence, in the regime's words;
+  `summary.code` is the stable key (`declined`, `experts_no_cache`, `experts_cache`, `fits`,
+  `dense_oversized`, `not_moe` or `unknown`) and `summary.cache_text` is the formatted cache
+  size used by `experts_cache`. A client can translate the sentence from these facts while retaining
+  the existing English `sentence` as a fallback (a plan that
   declines streaming because the model fits says so, and `decline_reason` keeps the planner's
   reason); `summary.lanes` which device names
   compute the prompt and the tokens (a device holding layers in memory of its own is on the
@@ -1675,6 +1684,9 @@ A stage or role the server adds can therefore reach every UI without changing th
   where one is armed; else that whole-model device; else the devices holding layers, where the run
   lets the backends take a wide graph's matmuls (`offloads_wide_matmuls`, the rule the session loads
   by); else the host.
+- `host.text_code` is `memory_available` or `memory_unknown` when the total memory is known;
+  `memory_total_text` and `holdable_text` carry the formatted values for a localized host-memory
+  sentence. The existing `host.text` remains the English fallback.
 - `predicted` is decode as the plan priced it, the figures `bmoe-cli --auto` prints after a run:
   `s_per_token`; `cache_hit_pct` where there is a cache, the hit rate the cost model credited the
   cache with (`Allocation::cache_hit_credited`), not the cache's share of the experts: read off
