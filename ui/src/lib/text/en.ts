@@ -1173,4 +1173,10 @@ export const en = {
   'plan.android.done': 'done',
   'plan.android.running': 'running',
   'plan.android.next': '{n} more',
+  'plan.android.reloadNeeded': 'Some applied values need a model reload: Settings has the Reload.',
+  'plan.android.locked': 'locked',
+  'plan.android.borrowedCache': '{label}: {size} borrowed from the expert cache while a prompt runs, given back after.',
+  'plan.android.expectedRate': '{rate} tokens a second expected under this plan',
+  'plan.android.why': 'Why',
+  'plan.android.settingLabel': '{label} in Settings',
 } as const;
