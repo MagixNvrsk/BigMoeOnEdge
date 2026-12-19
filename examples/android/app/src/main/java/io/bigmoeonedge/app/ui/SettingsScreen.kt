@@ -462,7 +462,7 @@ private fun Updates(serverUp: Boolean) {
                     checking = true
                     error = ""
                     scope.launch {
-                        Engine.checkUpdate().onSuccess { info = it }.onFailure { error = it.message ?: Words.t("updates.noAnswer") }
+                        Engine.checkUpdate().onSuccess { info = it }.onFailure { error = it.message?.takeIf(String::isNotBlank) ?: Words.t("updates.noAnswer") }
                         checking = false
                     }
                 },
