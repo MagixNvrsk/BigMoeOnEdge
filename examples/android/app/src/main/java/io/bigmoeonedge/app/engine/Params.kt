@@ -4,6 +4,13 @@ import io.bigmoeonedge.app.text.Words
 import org.json.JSONArray
 import org.json.JSONObject
 
+// words-family: param.spec.
+// words-family: param.group.
+private fun localizedParamWord(key: String, fallback: String): String {
+    val value = Words.t(key)
+    return if (value == key) fallback else value
+}
+
 private inline fun String.indexOfFirst(from: Int, predicate: (Char) -> Boolean): Int {
     for (i in from until length) if (predicate(this[i])) return i
     return -1
@@ -81,10 +88,16 @@ data class ParamSpec(
         fun parse(arr: JSONArray): List<ParamSpec> = (0 until arr.length()).map { i -> of(arr.getJSONObject(i)) }
 
         fun of(o: JSONObject): ParamSpec {
+            val paramKey = o.optString("key")
+            val wordKey = paramKey.replace('-', '_')
+            val groupKey = o.optString("group", "")
             val choices = o.optJSONArray("choices")?.let { c ->
                 (0 until c.length()).map { i ->
                     val x = c.getJSONObject(i)
-                    x.optString("value") to x.optString("label").ifEmpty { x.optString("value") }
+                    x.optString("value") to localizedParamWord(
+                        "param.spec.$wordKey.choice.$i.label",
+                        x.optString("label").ifEmpty { x.optString("value") },
+                    )
                 }
             }.orEmpty()
             val verdicts = mutableMapOf<String, Pair<String, String>>()
@@ -94,12 +107,19 @@ data class ParamSpec(
                     val x = c.getJSONObject(i)
                     x.optString("card").takeIf { it.isNotEmpty() }?.let { cards[x.optString("value")] = it }
                     x.optJSONObject("verdict")?.let { v ->
-                        verdicts[x.optString("value")] = v.optString("badge") to v.optString("why")
+                        verdicts[x.optString("value")] =
+                            localizedParamWord("param.spec.$wordKey.choice.$i.badge", v.optString("badge")) to
+                            localizedParamWord("param.spec.$wordKey.choice.$i.why", v.optString("why"))
                     }
                 }
             }
             val effects = o.optJSONArray("effects")?.let { e ->
-                (0 until e.length()).map { i -> e.getJSONObject(i).let { it.optString("label") to it.optString("text") } }
+                (0 until e.length()).map { i ->
+                    e.getJSONObject(i).let {
+                        localizedParamWord("param.spec.$wordKey.effect.$i.label", it.optString("label")) to
+                        localizedParamWord("param.spec.$wordKey.effect.$i.text", it.optString("text"))
+                    }
+                }
             }.orEmpty()
             val typical = o.optJSONObject("typical")?.let { r ->
                 if (r.has("min") && r.has("max")) r.getDouble("min")..r.getDouble("max") else null
@@ -107,21 +127,23 @@ data class ParamSpec(
             val special = o.optJSONArray("special")?.let { s ->
                 (0 until s.length()).map { i ->
                     val x = s.getJSONObject(i)
-                    paramValueText(x.opt("value")) to x.optString("label")
+                    paramValueText(x.opt("value")) to localizedParamWord(
+                        "param.spec.$wordKey.special.$i.label", x.optString("label"),
+                    )
                 }
             }.orEmpty()
             return ParamSpec(
-                key = o.getString("key"),
+                key = paramKey,
                 file = o.optBoolean("file", false),
-                label = o.optString("label", o.getString("key")),
+                label = localizedParamWord("param.spec.$wordKey.label", o.optString("label", paramKey)),
                 type = o.optString("type", "text"),
                 group = o.optString("group", ""),
-                groupLabel = o.optString("group_label", o.optString("group", "")),
+                groupLabel = localizedParamWord("param.group.$groupKey.label", o.optString("group_label", groupKey)),
                 level = o.optString("level", "basic"),
                 form = if (o.has("form") && !o.isNull("form")) o.getBoolean("form") else o.optString("level", "basic") == "basic",
                 scope = o.optString("scope", "session"),
-                help = o.optString("help", ""),
-                details = o.optString("details", ""),
+                help = localizedParamWord("param.spec.$wordKey.help", o.optString("help", "")),
+                details = localizedParamWord("param.spec.$wordKey.details", o.optString("details", "")),
                 // A switch has no flag that takes a value: its own switches name it.
                 flag = o.optString("flag", "").ifEmpty {
                     o.optJSONArray("switches")?.let { s -> (0 until s.length()).joinToString(" ") { s.getJSONObject(it).optString("flag") } }.orEmpty()
@@ -136,17 +158,17 @@ data class ParamSpec(
                 typical = typical,
                 special = special,
                 groupOrder = if (o.has("group_order") && !o.isNull("group_order")) o.optInt("group_order") else null,
-                groupHelp = o.optString("group_help", ""),
+                groupHelp = localizedParamWord("param.group.$groupKey.help", o.optString("group_help", "")),
                 groupReadOnly = o.optBoolean("group_read_only", false),
                 groupPlace = o.optString("group_place", "").ifEmpty { "answer" },
                 groupPart = o.optString("group_part", ""),
                 custom = o.optBoolean("custom", false),
-                automaticLabel = o.optString("automatic_label", ""),
+                automaticLabel = localizedParamWord("param.spec.$wordKey.automatic", o.optString("automatic_label", "")),
                 effects = effects,
                 choiceVerdicts = verdicts,
                 multiple = o.optBoolean("multiple", false),
                 emptyValue = o.optString("empty_value", ""),
-                emptyLabel = o.optString("empty_label", ""),
+                emptyLabel = localizedParamWord("param.spec.$wordKey.empty", o.optString("empty_label", "")),
                 choiceCards = cards,
             )
         }
