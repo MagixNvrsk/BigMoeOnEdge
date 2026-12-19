@@ -586,7 +586,7 @@ private fun MatSpeed(f: PlanFigures, fromLastLoad: Boolean) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Readout(rateText(rate), 60.sp)
             MatText(
-                if (f.measuredTokS != null) "tokens a second\non the last answer" else "tokens a second,\nexpected",
+                Words.t(if (f.measuredTokS != null) "plan.speed.measured.label" else "plan.speed.expected.label"),
                 size = 13, modifier = Modifier.padding(bottom = 4.dp),
             )
         }
@@ -771,7 +771,7 @@ private fun Decisions(all: List<PlanDecision>, onOpenSetting: (String) -> Unit) 
     val by = all.groupBy { it.group.ifEmpty { "set" } }
     by["set"]?.let { rows ->
         Tile {
-            GroupTitle("Set by the plan", rows.size)
+            GroupTitle(Words.t("plan.decisions.setBy"), rows.size)
             rows.forEachIndexed { i, d ->
                 if (i > 0) HorizontalDivider(color = tokens.line)
                 DecisionRow(d, onOpenSetting)
@@ -779,10 +779,10 @@ private fun Decisions(all: List<PlanDecision>, onOpenSetting: (String) -> Unit) 
         }
     }
     by["kept"]?.let { rows ->
-        Folded("Left as is", "Settings the plan looked at and left as they were.", count = rows.size) { rows.forEach { DecisionRow(it, onOpenSetting) } }
+        Folded(Words.t("plan.decisions.kept.title"), Words.t("plan.decisions.kept.hint"), count = rows.size) { rows.forEach { DecisionRow(it, onOpenSetting) } }
     }
     by["notes"]?.let { rows ->
-        Folded("Notes", "What the plan measured and weighed. None of these is a setting.", count = rows.size) { rows.forEach { DecisionRow(it, onOpenSetting) } }
+        Folded(Words.t("plan.decisions.notes.title"), Words.t("plan.decisions.notes.hint"), count = rows.size) { rows.forEach { DecisionRow(it, onOpenSetting) } }
     }
 }
 
