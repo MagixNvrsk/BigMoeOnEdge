@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import io.bigmoeonedge.app.data.AppPrefs
+import io.bigmoeonedge.app.data.EngineLog
 import io.bigmoeonedge.app.data.CatalogEntry
 import io.bigmoeonedge.app.data.DiscoveredModel
 import io.bigmoeonedge.app.data.HfFacts
@@ -733,7 +734,9 @@ object Engine {
     @Synchronized
     internal fun serverListening(launch: Long, port: Int) {
         if (launch != currentLaunch) return // a server already stopped or replaced
-        client = Api(ServerProcess.baseUrl(port), launchKey)
+        client = Api(ServerProcess.baseUrl(port), launchKey) { diagnostic ->
+            appContext?.let { EngineLog.recordApiFailure(it, diagnostic) }
+        }
         _state.update { it.copy(port = port) }
     }
 
