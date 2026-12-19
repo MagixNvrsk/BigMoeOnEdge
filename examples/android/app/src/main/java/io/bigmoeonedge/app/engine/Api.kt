@@ -313,11 +313,8 @@ class Api(
      * response text, API key, conversation id, model name or server-provided error message.
      */
     private fun reportFailure(method: String, path: String, started: Long, error: Throwable) {
-        val route = path.substringBefore('?').split('/').filter { it.isNotEmpty() }.take(2)
-            .joinToString("/", prefix = "/").ifEmpty { "/" }
-        val status = (error as? ApiException)?.status?.let { " HTTP " + it }.orEmpty()
         val elapsed = (SystemClock.elapsedRealtime() - started).coerceAtLeast(0)
-        runCatching { onDiagnostic?.invoke(method + " " + route + " failed" + status + " after " + elapsed + "ms (" + error.javaClass.simpleName + ")") }
+        runCatching { onDiagnostic?.invoke(apiFailureDiagnostic(method, path, elapsed, error)) }
     }
 
     companion object {
@@ -351,4 +348,17 @@ class Api(
                 ?: text.takeIf { it.isNotBlank() && it.length < 300 }
                 ?: "HTTP $code"
     }
+}
+
+
+/**
+ * A deliberately coarse diagnostic: endpoint family, status and exception type only.
+ * Dynamic path segments, query strings and server-provided messages are never retained.
+ */
+internal fun apiFailureDiagnostic(method: String, path: String, elapsedMs: Long, error: Throwable): String {
+    val route = path.substringBefore('?').split('/').filter { it.isNotEmpty() }.take(2)
+        .joinToString("/", prefix = "/").ifEmpty { "/" }
+    val status = (error as? ApiException)?.status?.let { " HTTP " + it }.orEmpty()
+    return method + " " + route + " failed" + status + " after " +
+        elapsedMs.coerceAtLeast(0) + "ms (" + error.javaClass.simpleName + ")"
 }
