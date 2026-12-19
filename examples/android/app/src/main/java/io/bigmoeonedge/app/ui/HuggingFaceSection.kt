@@ -153,9 +153,9 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 colors = primaryButtonColors(),
                 shape = Corner, onClick = { list() },
                 enabled = canList, modifier = Modifier.weight(1f),
-            ) { Text(if (busy == "list") "Looking…" else "Find") }
+            ) { Text(Words.t(if (busy == "list") "hf.looking" else "hf.find")) }
             OutlinedButton(shape = Corner, onClick = { askToken = !askToken }, modifier = Modifier.weight(1f)) {
-                Text(if (askToken) "Hide token" else "Token")
+                Text(Words.t(if (askToken) "hf.hideToken" else "hf.token.short"))
             }
         }
         if (askToken) {
@@ -247,7 +247,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                     colors = primaryButtonColors(),
                     shape = Corner, onClick = { inspect() },
                     enabled = chosen != null && busy.isEmpty(), modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (busy == "inspect") "Reading the header…" else "Check it fits here") }
+                ) { Text(Words.t(if (busy == "inspect") "hf.readingHeader" else "hf.checkFit")) }
                 if (chosen == null) Hint(Words.t("hf.pickFirst"))
             }
         }
@@ -296,7 +296,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                     colors = primaryButtonColors(),
                     shape = Corner, onClick = { add() },
                     enabled = f.downloadable && chosen.complete && busy.isEmpty(), modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (busy == "add") "Starting…" else "Download") }
+                ) { Text(if (busy == "add") Words.t("hf.starting") else Words.t("action.download")) }
                 if (!chosen.complete) Hint(Words.t("hf.shardsMissing"))
             }
         }
