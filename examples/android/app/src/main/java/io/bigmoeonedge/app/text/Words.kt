@@ -169,7 +169,7 @@ object Words {
         "hf.token.label" to "Access token, for a gated or private repository",
         "hf.token.short" to "Token",
         "language.auto" to "Automatic (system)",
-        "language.en" to "English",
+        "language.en" to "Английский",
         "language.ru" to "Russian",
         "log.empty" to "The engine has written nothing yet.",
         "log.failed" to "Could not read the log:",
