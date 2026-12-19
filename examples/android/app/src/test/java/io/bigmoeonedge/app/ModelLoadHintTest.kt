@@ -18,6 +18,19 @@ class ModelLoadHintTest {
     }
 
     @Test
+    fun explainsMemoryAndDeviceDiagnosticsWithoutGuessingForOtherFailures() {
+        val cases = listOf(
+            "CUDA error: out of memory",
+            "the model could not be opened on Vulkan0 (allocation refused, 128 MiB free there)",
+            "{device-list} names device 'CUDA1', which this build does not have: plan again on this machine",
+            "{device-split} names device 'Metal', which this build does not have: plan again on this machine",
+            "{draft-device} names no device this build has: CUDA0",
+        )
+        cases.forEach { assertNotNull(it, ModelLoadHint.forError(it)) }
+        assertNull(ModelLoadHint.forError("driver initialization failed with code 42"))
+    }
+
+    @Test
     fun leavesUnknownDiagnosticsUnclassified() {
         assertNull(ModelLoadHint.forError("the compute backend failed: vendor error 17"))
         assertNull(ModelLoadHint.forError(""))
