@@ -1946,3 +1946,6 @@ Downloads the installer of the feed last read into `<data>/updates/`, checks its
 and answers once it is there: `200` with `{ok, version, path}`; progress as `update` events. The
 desktop app runs `path` (`bmoeDesktop.applyUpdate`), which accepts nothing outside that folder.
 `409` with `no_feed`, `up_to_date` or `no_installer` (the feed has none for this target), or `busy`; `502` `failed` when it does not arrive whole.
+
+
+A plan measured while a model is loaded carries `warning_code: "measured_loaded"` alongside the legacy `warning` sentence; clients can localize this stable code.
