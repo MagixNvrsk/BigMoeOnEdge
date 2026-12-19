@@ -1105,4 +1105,14 @@ export const en = {
   'setup.part.memory.sub': '{total}, {free} free',
   'setup.part.threads': '{n} threads',
   'setup.back': 'Back',
+
+  'settings.language': 'Language',
+  'settings.language.help': 'Choose the app language. Automatic follows the Android system language; you can also select English or Russian. The change applies immediately.',
+  'language.auto': 'Automatic (system)',
+  'language.ru': 'Русский',
+  'language.en': 'English',
+  'nav.chat': 'Chat',
+  'nav.models': 'Models',
+  'nav.metrics': 'Metrics',
+  'setup.getStarted': 'Get started',
 } as const;
