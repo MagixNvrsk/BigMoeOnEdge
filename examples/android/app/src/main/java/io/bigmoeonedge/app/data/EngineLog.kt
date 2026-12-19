@@ -42,14 +42,14 @@ object EngineLog {
         val file = File(d, NAME)
         runCatching {
             file.appendText(buildString {
-                append("\\n[app] Could not start the engine process\\n")
+                append("\n[app] Could not start the engine process\n")
                 append(error.javaClass.simpleName)
                 error.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
-                append('\\n')
+                append('\n')
                 val trace = java.io.StringWriter()
                 error.printStackTrace(java.io.PrintWriter(trace))
                 append(trace.toString())
-                append('\\n')
+                append('\n')
             })
         }
     }
