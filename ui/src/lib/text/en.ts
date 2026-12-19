@@ -1144,4 +1144,7 @@ export const en = {
   'updates.installHelp': 'Download the APK from the release page and install it over this one: your models and settings stay.',
   'updates.error': 'The check did not work. Check the connection and try again: {error}',
   'updates.startEngine': 'The engine checks for updates: start it first.',
+
+  'engine.version': 'Engine {version}',
+  'network.raise': 'Raise {label}',
 } as const;
