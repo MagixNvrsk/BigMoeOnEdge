@@ -370,6 +370,8 @@ json host_json(const HardwareProfile & hw) {
                 {"holdable", hw.residency_budget}, {"cores", hw.n_cores},
                 {"storage_mibs", storage},
                 {"text", text},
+                {"memory_total_text", size_brief(hw.memory_total)},
+                {"holdable_text", size_brief(hw.residency_budget)},
                 {"text_code", hw.memory_total > 0 ? (hw.residency_budget > 0 ? "memory_available" : "memory_unknown") : ""}};
 }
 
