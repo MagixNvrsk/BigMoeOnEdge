@@ -647,6 +647,7 @@ object Words {
         "plan.speed.against.percent" to "against the expected {rate} tok/s",
         "plan.speed.expected.label" to "tokens a second,\nexpected",
         "plan.speed.measured.label" to "tokens a second\non the last answer",
+        "plan.warning.measuredLoaded" to "Измерение выполнено при загруженной модели: её память считается занятой, поэтому план рассчитан на меньший объём памяти, чем есть в компьютере. Автоматический план составляется без загруженной модели.",
         "port.default" to "Default",
         "port.invalid" to "Enter a port from {min} to {max}, or leave empty for the default.",
         "port.label" to "Port",
