@@ -2434,25 +2434,29 @@ static void hf_tests() {
     check(v.mode == "plain mmap" && v.memory.find(in.refusal) != std::string::npos,
           "hf: a refused MoE carries the reason");
     in.readable = false;
-    check(fit_verdict(in).mode == "not readable", "hf: an unreadable header is a fact, not a guess");
+    check(fit_verdict(in).mode == "not readable" && fit_verdict(in).summary_code == "unreadable",
+          "hf: an unreadable header is a fact, not a guess");
 
     in.readable = true;
     in.refusal.clear();
     in.role = "projector";
     v = fit_verdict(in);
-    check(v.mode == "not a model" && v.downloadable && v.memory.find("beside the model") != std::string::npos,
+    check(v.mode == "not a model" && v.summary_code == "projector" && v.downloadable &&
+              v.memory.find("beside the model") != std::string::npos,
           "hf: a projector is not a model to chat with, and is offered for download beside its model");
     in.role = "draft";
     v = fit_verdict(in);
     check(v.mode == "not a model" && !v.downloadable, "hf: a draft head is not offered for download");
     in.role = "projector";
     in.role = "draft";
-    check(fit_verdict(in).mode == "not a model" && fit_verdict(in).memory.find("draft") != std::string::npos,
+    check(fit_verdict(in).mode == "not a model" && fit_verdict(in).summary_code == "draft" &&
+              fit_verdict(in).memory.find("draft") != std::string::npos,
           "hf: nor is a draft head");
     in.role = "other";
     check(fit_verdict(in).mode == "not a model", "hf: nor a file with no transformer blocks");
     in.role = "adapter";
-    check(fit_verdict(in).fit == "companion" && fit_verdict(in).headline.find("LoRA") != std::string::npos,
+    check(fit_verdict(in).fit == "companion" && fit_verdict(in).summary_code == "adapter" &&
+              fit_verdict(in).headline.find("LoRA") != std::string::npos,
           "hf: a LoRA adapter is said to be one, and may be downloaded");
 
     // The model loaded now is given back: loading this one unloads it first (#285). The figures are
@@ -2544,10 +2548,12 @@ static void hf_tests() {
     check(fit_verdict(s).tone.empty() && plain(fit_verdict(s)), "summary: an unknown budget claims no tone");
     s.is_moe = s.streamable = false;
     s.budget = 12ull << 30;
-    check(fit_verdict(s).tone == "ok" && fit_verdict(s).summary.find("whole in memory") != std::string::npos,
+    check(fit_verdict(s).tone == "ok" && fit_verdict(s).summary_code == "whole_fits" &&
+              fit_verdict(s).summary.find("whole in memory") != std::string::npos,
           "summary: a dense model that fits what is free is the fastest");
     s.budget = 4ull << 30;
-    check(fit_verdict(s).tone == "warn" && plain(fit_verdict(s)),
+    check(fit_verdict(s).tone == "warn" && fit_verdict(s).summary_code == "whole_slow" &&
+              plain(fit_verdict(s)),
           "summary: a dense model past it is slow, and said so");
     s.disk_free = 1ull << 30;
     check(fit_verdict(s).tone == "err" && fit_verdict(s).summary.find("storage") != std::string::npos,
