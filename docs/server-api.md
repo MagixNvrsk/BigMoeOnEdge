@@ -1775,8 +1775,9 @@ comparison in words, so every UI shows the same thing without working it out:
 are within 2x of each other, and a ratio once they are further apart either way
 (`{"badge": "84x", "against": "the 0.020 expected", ...}`, where a percentage would read +8314%).
 `tone` is `ok` when the turn met or beat the plan and `warn` when not, a code that only picks the
-badge's colour; the expected rate keeps two significant digits below 0.1 tok/s, so it never reads
-0.0. `speed_check` comes only with the plan the model runs (`from_last_load`) and only when both
+badge's colour. New clients should use `comparison_code` (`percent` or `factor`) and `expected_rate`
+to localize the comparison; `against` remains for older clients. The expected rate keeps two
+significant digits below 0.1 tok/s, so it never reads 0.0. `speed_check` comes only with the plan the model runs (`from_last_load`) and only when both
 figures are there; the numbers stay in `predicted` and `measured`. `GET /api/plan?cached=1` never measures:
 it answers the last plan this server holds (the last measurement, else the last load's) with
 `"cached": true`, or `{"available": true, "none": true}` when it holds none, so a screen can open on
