@@ -72,8 +72,8 @@ internal fun LiveCard() {
             }
             val done = t.avgTokensPerSecond > 0
             Text(
-                if (done) String.format(loc, "%.2f tok/s   avg (%d tokens)", t.avgTokensPerSecond, t.step)
-                else String.format(loc, "%.2f tok/s   (token %d/%d)", t.tokensPerSecond, t.step, t.steps),
+                if (done) Words.t("metrics.tokens.rate.done", "rate" to String.format(loc, "%.2f", t.avgTokensPerSecond), "n" to t.step)
+                else Words.t("metrics.tokens.rate.live", "rate" to String.format(loc, "%.2f", t.tokensPerSecond), "current" to t.step, "total" to t.steps),
                 fontWeight = FontWeight.Bold, fontSize = 18.sp,
             )
             // A model held whole in memory still has its speeds, its time split and its prompt figures:
@@ -84,7 +84,7 @@ internal fun LiveCard() {
             }
             val b = breakdown(t)
             if (b.wallMs > 0.0) {
-                Text(String.format(loc, "%.0f ms/token  →  %.2f tok/s", b.wallMs, 1000.0 / b.wallMs), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(Words.t("metrics.rate.line", "ms" to String.format(loc, "%.0f", b.wallMs), "rate" to String.format(loc, "%.2f", 1000.0 / b.wallMs)), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
             val last = engine.lastDone?.takeIf { done }
             if (last == null) {
@@ -120,26 +120,25 @@ internal fun LiveCard() {
                 if (hit >= 0) Text("${Words.t("figure.cache")}: ${Words.t("figure.cache.value", "n" to Math.round(hit))}", fontSize = 13.sp)
             }
             if (b.cpuBusyPct >= 0.0) {
-                val diag = String.format(loc, "CPU %.0f%% busy", b.cpuBusyPct) +
-                    if (b.faultsPerToken >= 0.0) String.format(loc, ", %.0f faults/tok", b.faultsPerToken) else ""
+                val diag = Words.t("metrics.cpu.busy", "pct" to String.format(loc, "%.0f", b.cpuBusyPct)) +
+                    if (b.faultsPerToken >= 0.0) Words.t("metrics.faults.perToken", "n" to String.format(loc, "%.0f", b.faultsPerToken)) else ""
                 Text(diag, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             engine.cpuTempC?.let { Text(Words.t("metrics.cpuTemp", "temp" to String.format(loc, "%.1f", it)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (done) {
-                val prefill = if (t.prefillTps > 0) String.format(loc, "prefill %.1f tok/s", t.prefillTps) else ""
-                val ttft = if (t.ttftS >= 0) String.format(loc, "TTFT %.2fs", t.ttftS) else ""
+                val prefill = if (t.prefillTps > 0) Words.t("metrics.prefill.rate", "rate" to String.format(loc, "%.1f", t.prefillTps)) else ""
+                val ttft = if (t.ttftS >= 0) Words.t("metrics.ttft", "seconds" to String.format(loc, "%.2f", t.ttftS)) else ""
                 if (prefill.isNotEmpty() || ttft.isNotEmpty()) Text(listOf(prefill, ttft).filter { it.isNotEmpty() }.joinToString(", "), fontSize = 13.sp)
-                val read = if (streamed && t.readMib >= 0) String.format(loc, "streamed %.0f MB", t.readMib) else ""
-                val cache = if (streamed && t.cacheResidentMib >= 0) String.format(loc, "cache %.0f/%.0f MiB", t.cacheResidentMib, t.cacheBudgetMib) else ""
+                val read = if (streamed && t.readMib >= 0) Words.t("metrics.streamed.read", "mb" to String.format(loc, "%.0f", t.readMib)) else ""
+                val cache = if (streamed && t.cacheResidentMib >= 0) Words.t("metrics.cache.resident", "resident" to String.format(loc, "%.0f", t.cacheResidentMib), "budget" to String.format(loc, "%.0f", t.cacheBudgetMib)) else ""
                 if (read.isNotEmpty() || cache.isNotEmpty()) Text(listOf(read, cache).filter { it.isNotEmpty() }.joinToString(", "), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // The cache's own account, which a field report could only read from the command line.
-                val again = if (streamed && t.cacheBudgetMib > 0 && t.cacheRereadsPerTok >= 0) String.format(loc, "read again %.1f parts per token", t.cacheRereadsPerTok) else ""
-                val wait = if (streamed && t.readMib > 0 && t.avgFlashWaitMs >= 0) String.format(loc, "waiting for disk %.0f ms per token", t.avgFlashWaitMs) else ""
+                val again = if (streamed && t.cacheBudgetMib > 0 && t.cacheRereadsPerTok >= 0) Words.t("metrics.cache.rereads", "n" to String.format(loc, "%.1f", t.cacheRereadsPerTok)) else ""
+                val wait = if (streamed && t.readMib > 0 && t.avgFlashWaitMs >= 0) Words.t("metrics.disk.wait.perToken", "ms" to String.format(loc, "%.0f", t.avgFlashWaitMs)) else ""
                 if (again.isNotEmpty() || wait.isNotEmpty()) Text(listOf(again, wait).filter { it.isNotEmpty() }.joinToString(", "), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (t.mtpDecodes > 0 && t.mtpDrafted > 0) {
                     Text(
-                        String.format(loc, "guessing: %d/%d kept (%.0f%%), %.2f tok per pass, %.2f tok/s real",
-                            t.mtpAccepted, t.mtpDrafted, t.mtpAcceptancePct, t.mtpTokensPerDecode, t.effectiveTokensPerSecond),
+                        Words.t("metrics.mtp.summary", "accepted" to t.mtpAccepted, "drafted" to t.mtpDrafted, "pct" to String.format(loc, "%.0f", t.mtpAcceptancePct), "perPass" to String.format(loc, "%.2f", t.mtpTokensPerDecode), "rate" to String.format(loc, "%.2f", t.effectiveTokensPerSecond)),
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
