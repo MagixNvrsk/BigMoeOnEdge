@@ -1563,4 +1563,7 @@ export const en = {
   'hf.fact.what': 'What it is: {value}',
   'hf.fact.noExperts': 'Experts: none (dense)',
   'hf.fact.files': ' in {n} files',
+  'models.delete': 'Delete model',
+  'models.download': 'Download',
+  'action.download': 'Download',
 } as const;
