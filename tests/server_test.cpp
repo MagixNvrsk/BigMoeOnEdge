@@ -4376,6 +4376,16 @@ static void plan_effect_tests() {
     check(e[0]["tone"] == "ok" && e[0]["text"].get<std::string>().find("same speed") != std::string::npos &&
               e[0]["i18n"]["key"] == "plan.effect.speed.same",
           "a price that moved by 1% is about the same speed");
+    e = plan_effects(base, body(0.025, (8ull << 30) * 95 / 100, "5000"), {"cache-mb"});
+    check(e[0]["i18n"]["key"] == "plan.effect.speed.faster" &&
+              e[1]["i18n"]["key"] == "plan.effect.memory.tight",
+          "faster estimates and tight memory carry localized messages");
+    json with_device = body(0.05, 6ull << 30, "5000");
+    with_device["memory"]["pools"].push_back(
+        {{"name", "gpu"}, {"label", "GPU memory"}, {"held_bytes", 9ull << 30}, {"cap_bytes", 8ull << 30}});
+    e = plan_effects(base, with_device, {});
+    check(e.back()["i18n"]["key"] == "plan.effect.deviceMemory.exceeds",
+          "a device memory limit carries a localized message");
     json moved = body(0.05, 6ull << 30, "5000");
     moved["decisions"][1]["value"] = "256";
     e = plan_effects(base, moved, {"threads"});
