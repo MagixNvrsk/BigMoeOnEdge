@@ -518,6 +518,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.headline = "Nothing could be read about this file";
         v.summary = "Nothing could be read about this file, so it could not be checked.";
         v.memory = "the file's header could not be read, so nothing about it is known";
+        v.summary_code = "unreadable";
         return v;
     }
     if (in.role != "model") {
@@ -550,6 +551,8 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.headline = c->headline;
         v.summary = c->summary;
         v.memory = c->memory;
+        v.summary_code = in.role == "projector" ? "projector" : in.role == "adapter" ? "adapter" :
+                          in.role == "draft" ? "draft" : "not_model";
         v.downloadable = v.downloadable && c->useful;
         v.tone = c->useful ? "" : "err";
         return v;
@@ -576,11 +579,14 @@ FitVerdict verdict_parts(const FitInputs & in) {
     const auto whole_model = [&](FitVerdict & w) {
         if (!budget) {
             w.summary = "Runs here. The memory free now could not be read, so its speed is not known.";
+            w.summary_code = "whole_unknown";
         } else if (in.file_bytes <= budget) {
             w.summary = "Runs here, whole in memory: the fastest answers.";
+            w.summary_code = "whole_fits";
             w.tone = "ok";
         } else {
             w.summary = "Runs here, but it is larger than the memory free now: expect slow answers.";
+            w.summary_code = "whole_slow";
             w.tone = "warn";
         }
     };
@@ -629,12 +635,14 @@ FitVerdict verdict_parts(const FitInputs & in) {
             v.fit = "will_not_fit";
             v.headline = "Will not fit in the memory this process may hold";
             v.summary = "Too large for the memory free here now: it may not start, or answer very slowly.";
+            v.summary_code = "stream_too_large";
             v.tone = "err";
         } else {
             v.summary = in.file_bytes <= budget
                             ? "Runs here, within the memory free now."
                             : "Runs here. It is larger than the memory free now, so it reads the parts it needs from "
                               "storage as it answers.";
+            v.summary_code = in.file_bytes <= budget ? "stream_fits" : "stream_reads_storage";
             v.tone = "ok";
         }
     } else {
@@ -643,6 +651,7 @@ FitVerdict verdict_parts(const FitInputs & in) {
         v.headline = "Streams from flash; the memory free here could not be read";
         v.summary = "Runs here, reading the parts it needs from storage. The memory free now could not be read, so "
                     "its speed is not known.";
+        v.summary_code = "stream_unknown";
     }
     return v;
 }
@@ -657,6 +666,7 @@ FitVerdict fit_verdict(const FitInputs & in) {
         v.fit = "no_disk";
         v.headline = "Will not fit on this disk";
         v.summary = "Not enough free storage here to download it.";
+        v.summary_code = "no_disk";
         v.tone = "err";
     }
     return v;
