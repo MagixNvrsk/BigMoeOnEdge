@@ -95,6 +95,7 @@ void register_plan_routes(httplib::Server & svr, App & app) {
         if (app.host.loaded_or_loading())
             body["warning"] = "measured with a model loaded: its memory reads as taken, so this plan is sized for a "
                               "smaller machine than this one. Auto mode plans with the model unloaded.";
+            body["warning_code"] = "measured_loaded";
         app.pictures.decorate(body);
         send_json(res, body);
     });
