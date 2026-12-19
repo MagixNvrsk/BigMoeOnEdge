@@ -373,7 +373,7 @@ private fun ShareSection(open: Boolean, onOpen: (Boolean) -> Unit, port: Int?, c
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(shape = Corner, onClick = { showKey = !showKey }) { Text(if (showKey) "Hide" else "Show") }
-            TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(key)) }) { Text("Copy") }
+            TextButton(shape = Corner, onClick = { clipboard.setText(AnnotatedString(key)) }) { Text(Words.t("action.copy")) }
             TextButton(shape = Corner, onClick = { key = AppPrefs.regenerateApiKey(context); Engine.restart(context) }) { Text(Words.t("network.newKey")) }
         }
         if (first != null && port != null) Hint(Words.t("network.clientHint", "url" to LanAddress.url(first, port)))
