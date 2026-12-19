@@ -1186,4 +1186,7 @@ export const en = {
   'plan.android.source.policy': 'Rule',
   'plan.android.source.operator': 'Your setting',
   'plan.android.source.unprobed': 'Not measured yet',
+  'settings.theme.light': 'Light',
+  'settings.theme.dark': 'Dark',
+  'models.companions': 'Additional files',
 } as const;
