@@ -101,6 +101,11 @@ object AppPrefs {
         return language
     }
 
+    /** Re-resolve the automatic choice after Android recreates the activity for a locale change. */
+    fun refreshLanguage(ctx: Context) {
+        language.value = resolvedLanguage(prefs(ctx).getString("language", SYSTEM_LANGUAGE) ?: SYSTEM_LANGUAGE)
+    }
+
     fun languageChoice(ctx: Context): String =
         prefs(ctx).getString("language", SYSTEM_LANGUAGE)?.takeIf { it in LANGUAGES } ?: SYSTEM_LANGUAGE
 
