@@ -125,23 +125,23 @@ def kotlin(words, russian):
 package io.bigmoeonedge.app.text
 
 /** Runtime dictionaries; untranslated Russian entries fall back to English. */
-object Words {
+object Words {{
     @Volatile private var locale: String = "en"
-    fun setLocale(value: String) { locale = if (value == "ru") "ru" else "en" }
+    fun setLocale(value: String) {{ locale = if (value == "ru") "ru" else "en" }}
     private val english: Map<String, String> = mapOf(
 {rows(words)}
     )
     private val russian: Map<String, String> = mapOf(
 {rows(russian)}
     )
-    fun t(key: String, vararg vars: Pair<String, Any?>): String {
+    fun t(key: String, vararg vars: Pair<String, Any?>): String {{
         var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
         for ((name, value) in vars) s = s.replace("{{$name}}", value.toString())
         return s
-    }
+    }}
     fun tp(key: String, n: Int, vararg vars: Pair<String, Any?>): String =
-        t("$key.${if (n == 1) "one" else "other"}", "n" to n, *vars)
-}
+        t("$key.${{if (n == 1) "one" else "other"}}", "n" to n, *vars)
+}}
 """
 def swift(words):
     rows = "\n".join(f"        {swift_str(k)}: {swift_str(v)}," for k, v in words.items())
