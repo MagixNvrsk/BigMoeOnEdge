@@ -190,4 +190,11 @@ export const ru = {
   'plan.applied.one': 'План применён. Изменена одна настройка:',
   'plan.applied.other': 'План применён. Изменено настроек: {n}',
   'plan.notApplicable': 'Не применяется в этой сборке:',
+  'plan.android.nextState': 'далее',
+  'plan.android.of': 'из',
+  'plan.android.source.measured': 'Измерено на этом устройстве',
+  'plan.android.source.derived': 'Рассчитано',
+  'plan.android.source.policy': 'Правило',
+  'plan.android.source.operator': 'Ваша настройка',
+  'plan.android.source.unprobed': 'Пока не измерено',
 } as const;
