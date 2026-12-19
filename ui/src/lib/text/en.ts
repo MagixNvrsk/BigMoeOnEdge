@@ -1199,4 +1199,5 @@ export const en = {
   'models.checkingLink': 'Checking the link…',
   'plan.android.carriedHint': 'These are the settings currently carried over. Measure shows the complete plan.',
   'plan.android.loadingModel': 'Loading the model. The plan for this load will appear when the session starts.',
+
 } as const;
