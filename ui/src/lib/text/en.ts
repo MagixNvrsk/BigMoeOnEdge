@@ -1222,4 +1222,6 @@ export const en = {
   'advisor.checkingModels': 'Checking each model against this phone…',
   'engine.starting': 'Starting the engine…',
   'action.startEngine': 'Start engine',
+  'chat.edit.dropped': 'Everything after this message is dropped, then the edited one is sent.',
+  'chat.edit.dropped.images': 'Everything after this message is dropped, then the edited one is sent, with the same images.',
 } as const;
