@@ -6,7 +6,7 @@ package io.bigmoeonedge.app.text
  * phone.ts). Values may name `{placeholders}`; a plural picks `<key>.one` or `<key>.other` by `n`.
  */
 object Words {
-    private val words: Map<String, String> = mapOf(
+    private val english: Map<String, String> = mapOf(
         "action.cancel" to "Cancel",
         "action.close" to "Close",
         "action.copy" to "Copy",
@@ -343,9 +343,107 @@ object Words {
         "waiting.sending" to "Sending…",
     )
 
+    private val russian: Map<String, String> = mapOf(
+        "action.cancel" to "Отмена",
+        "action.close" to "Закрыть",
+        "action.copy" to "Копировать",
+        "action.delete" to "Удалить",
+        "action.dismiss" to "Скрыть",
+        "action.pause" to "Приостановить",
+        "action.retry" to "Повторить",
+        "action.save" to "Сохранить",
+        "action.showDetails" to "Показать подробности",
+        "action.hideDetails" to "Скрыть подробности",
+        "nav.chat" to "Чат",
+        "nav.plan" to "План",
+        "nav.models" to "Модели",
+        "nav.settings" to "Настройки",
+        "settings.appearance" to "Внешний вид",
+        "settings.theme" to "Тема оформления",
+        "settings.theme.help" to "Выберите оформление приложения. При системной теме приложение автоматически переключается между светлым и тёмным режимами вслед за Android.",
+        "settings.theme.system" to "Как в системе",
+        "settings.thisApp" to "Приложение",
+        "settings.yours" to "Ваши настройки",
+        "settings.reloadNeeded" to "Изменения вступят в силу после повторной загрузки модели.",
+        "settings.reload" to "Перезагрузить модель",
+        "settings.reloadFailed" to "Не удалось перезагрузить модель",
+        "settings.saveFailed" to "Не удалось сохранить настройку",
+        "network.title" to "Доступ по локальной сети",
+        "network.help" to "Позволяет другим устройствам в вашей сети обращаться к движку этого телефона как к серверу, совместимому с OpenAI. Включайте только в доверенной сети: запросы и ответы передаются без шифрования.",
+        "network.off" to "Доступ выключен",
+        "network.noNetwork" to "Нет подключения к сети",
+        "network.on" to "Доступен: {address}",
+        "network.allow" to "Разрешить",
+        "buddy.error" to "Модель не загрузилась. Откройте раздел «Модели».",
+        "buddy.hello" to "Конфиденциально: всё остаётся на этом телефоне.",
+        "buddy.loading" to "Загрузка модели…",
+        "buddy.measuring" to "Проверяем возможности телефона…",
+        "buddy.noModel" to "Модель не загружена",
+        "buddy.thinking" to "Думаю…",
+        "buddy.unreachable" to "Движок не запущен.",
+        "buddy.waking" to "Подключение…",
+        "models.title" to "Модели",
+        "models.download" to "Скачать",
+        "models.delete" to "Удалить модель",
+        "models.loading" to "Загрузка…",
+        "models.empty" to "Пока нет загруженных моделей.",
+        "models.load" to "Загрузить модель",
+        "setup.title" to "Личный ИИ на этом телефоне",
+        "setup.lead" to "Большие модели работают прямо здесь. Ваши сообщения не отправляются в интернет. Для начала достаточно скачать модель.",
+        "setup.pick.title" to "Выберите модель",
+        "setup.pick.suggested" to "Рекомендуем для первого запуска",
+        "setup.skip" to "Пока пропустить",
+        "setup.measuring" to "Проверяем скорость…",
+        "figure.speed" to "Скорость ответа",
+        "figure.speed.hint" to "Количество токенов, которое модель генерирует за секунду. Токен — небольшая часть текста: например, часть слова или целое короткое слово. Чем выше значение, тем быстрее появляется ответ.",
+        "figure.cache" to "Найдено в кэше",
+        "figure.cache.hint" to "Показывает, какая доля нужных частей модели уже находилась в быстрой памяти, а не загружалась с накопителя. Чем выше значение, тем меньше ожидание чтения с диска.",
+        "figure.context" to "Использовано контекста",
+        "figure.context.hint" to "Контекст — объём текста, который модель может учитывать в разговоре. Когда он заполнится, начните новый диалог или увеличьте размер контекста в настройках и перезагрузите модель.",
+        "figure.drafts" to "Подтверждённые догадки",
+        "figure.stopped" to "Остановлено",
+        "figure.toPlan" to "Посмотреть план",
+        "figure.toMetrics" to "Все показатели",
+        "machine.storage" to "Накопитель",
+        "machine.story.memory" to "Свободная память",
+        "machine.story.model" to "Модель",
+        "machine.why" to "Почему выбран этот план",
+        "machine.tab.choices" to "Параметры",
+        "machine.tab.runs" to "Последние запуски",
+        "metrics.noModel" to "Модель не загружена",
+        "metrics.speed" to "Скорость ответа",
+        "metrics.disk" to "Чтение с диска",
+        "metrics.memory" to "Использование памяти",
+        "metrics.cache" to "Найдено в кэше",
+        "metrics.meaning" to "Что означают показатели",
+        "composer.label" to "Сообщение",
+        "composer.send" to "Отправить",
+        "composer.stop" to "Остановить",
+        "composer.think" to "Обдумывание",
+        "composer.think.off" to "Без дополнительного обдумывания",
+        "composer.think.hint" to "Дайте модели больше времени на анализ перед ответом. Ответ будет медленнее, но это часто помогает со сложными вопросами.",
+        "conversation.new" to "Новый диалог",
+        "conversation.search" to "Поиск по диалогам",
+        "conversation.list" to "Диалоги",
+        "conversation.none" to "Диалогов пока нет. Создайте новый.",
+        "conversation.welcome" to "Чем займёмся?",
+        "conversation.welcome.plain" to "Задайте вопрос.",
+        "settings.language" to "Язык приложения",
+        "settings.language.help" to "Выберите язык интерфейса. Автоматический режим использует язык Android. Можно также явно выбрать русский или английский. Изменение применяется сразу.",
+        "language.auto" to "Автоматически (как в системе)",
+        "language.ru" to "Русский",
+        "language.en" to "English",
+        "nav.metrics" to "Показатели",
+        "setup.getStarted" to "Начало работы",
+    )
+
     /** `key`'s text, its placeholders filled; the key itself when the dictionary lacks it. */
+    @Volatile private var locale: String = "en"
+    fun setLocale(value: String) { locale = if (value == "ru") "ru" else "en" }
+
+    /** Text lookup with English fallback for untranslated Russian entries. */
     fun t(key: String, vararg vars: Pair<String, Any?>): String {
-        var s = words[key] ?: return key
+        var s = (if (locale == "ru") russian[key] ?: english[key] else english[key]) ?: return key
         for ((name, value) in vars) s = s.replace("{$name}", value.toString())
         return s
     }
