@@ -32,6 +32,28 @@ object EngineLog {
         return runCatching { FileWriter(cur) }.getOrNull()
     }
 
+    /**
+     * Preserve failures that happen before the native process starts (when there is no stderr
+     * stream to collect). Do not include process arguments: they contain the private API key.
+     */
+    fun recordStartFailure(ctx: Context, error: Throwable) {
+        val d = dir(ctx) ?: return
+        if (!d.isDirectory && !d.mkdirs()) return
+        val file = File(d, NAME)
+        runCatching {
+            file.appendText(buildString {
+                append("\\n[app] Could not start the engine process\\n")
+                append(error.javaClass.simpleName)
+                error.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+                append('\\n')
+                val trace = java.io.StringWriter()
+                error.printStackTrace(java.io.PrintWriter(trace))
+                append(trace.toString())
+                append('\\n')
+            })
+        }
+    }
+
     /** The logs there are to share, the current start's first. */
     fun files(ctx: Context): List<File> {
         val d = dir(ctx) ?: return emptyList()
