@@ -51,11 +51,11 @@ fun AdvisorSection(
     val hidden = rows.size - shown.size
     var open by rememberSaveable { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Hint("Each model checked against this phone before any download: whether it fits, and how fast it would answer here.")
+        Hint(Words.t("advisor.fitHint"))
         if (entries.any { checks[it.id] == null || checks[it.id] == CheckState.Pending }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                Hint("Checking each model against this phone…")
+                Hint(Words.t("advisor.checkingModels"))
             }
         }
         shown.forEach { r ->
@@ -91,8 +91,8 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
                         fontSize = 12.sp,
                         color = if (r.tone == "err") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
-                    state is CheckState.Failed -> Hint("Not checked")
-                    else -> Hint("Checking…")
+                    state is CheckState.Failed -> Hint(Words.t("advisor.notChecked"))
+                    else -> Hint(Words.t("advisor.checking"))
                 }
             }
             action()
@@ -107,8 +107,8 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
                     calibratedText(c)?.let { Hint(it) }
                     if (c.kept) Hint(KEPT_TEXT)
                 }
-                state is CheckState.Failed -> Hint("Could not be checked now.")
-                else -> Hint("Checking…")
+                state is CheckState.Failed -> Hint(Words.t("advisor.failed"))
+                else -> Hint(Words.t("advisor.checking"))
             }
         }
     }
