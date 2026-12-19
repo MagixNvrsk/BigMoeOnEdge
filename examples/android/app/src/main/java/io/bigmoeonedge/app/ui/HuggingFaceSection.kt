@@ -272,7 +272,7 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                         add(Words.t("hf.fact.residentLine", "size" to formatBytes(f.denseBytes)))
                         add(Words.t("hf.fact.flashLine", "size" to formatBytes(f.expertBytes), "token" to (f.tokenCycleBytes shr 20)))
                     }
-                    add(Words.t("hf.fact.diskLine", "size" to formatBytes(f.bytes), "files" to if (f.files > 1) " " + Words.t("hf.fact.files", "n" to f.files) else ""))
+                    add(Words.t("hf.fact.diskLine", "size" to formatBytes(f.bytes), "files" to if (f.files > 1) Words.t("hf.fact.files", "n" to f.files) else ""))
                 }
                 lines.forEach { Text(it, fontSize = 12.sp) }
             }
