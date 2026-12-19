@@ -150,7 +150,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
         getting = getting + m.id
         Engine.discoverAdd(m, check?.picked?.name ?: m.name)
             .mapCatching { added(it) }
-            .onFailure { say("${m.title}: ${it.message ?: "download failed to start"}") }
+            .onFailure { say("${m.title}: ${it.message ?: Words.t("models.error.downloadStart")}") }
         getting = getting - m.id
     }
     val advisorAction: @Composable (String, ModelCheck?) -> Unit = { id, check ->
@@ -231,7 +231,7 @@ fun ModelsScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit = {}) {
                     modelsDir = models?.modelsDir.orEmpty(),
                     followed = r.entry != null && r.entry.id == focusId,
                     canLoad = canLoad,
-                    onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message ?: "load failed") } } },
+                    onLoad = { path -> scope.launch { Engine.load(path).onFailure { say(it.message ?: Words.t("models.error.load")) } } },
                     onUnload = { scope.launch { Engine.unload() } },
                     onOpenChat = onOpenChat,
                     onDownload = { download(it) },
@@ -555,7 +555,7 @@ private fun LinkImport(onAdded: suspend (CatalogEntry) -> Unit) {
         busy = true
         error = ""
         Engine.addUrl(url.trim()).fold(
-            onSuccess = { e -> runCatching { onAdded(e) }.onSuccess { url = "" }.onFailure { error = it.message ?: "download failed to start" } },
+            onSuccess = { e -> runCatching { onAdded(e) }.onSuccess { url = "" }.onFailure { error = it.message ?: Words.t("models.error.downloadStart") } },
             onFailure = { error = it.message ?: Words.t("models.error.linkRefused") },
         )
         busy = false
