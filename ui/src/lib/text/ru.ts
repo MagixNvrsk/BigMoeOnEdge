@@ -1472,4 +1472,5 @@ export const ru = {
   'hf.fact.residentLine': 'В оперативной памяти: ~{size}',
   'hf.fact.flashLine': 'Эксперты на накопителе: ~{size}, чтение ~{token} МиБ на токен',
   'hf.fact.diskLine': 'На диске: ~{size}{files}',
+  'chat.markdown.copied': 'Скопировано',
 } as const;
