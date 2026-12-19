@@ -1404,7 +1404,7 @@ export const ru = {
   'plan.android.storageReadDuringGeneration': 'Во время генерации ответа модель считывает отсюда те данные, которых нет в оперативной памяти.',
   'plan.android.memory': 'Память',
   'plan.android.memoryWithSize': 'Память: {size}',
-  'plan.android.memoryHeld': 'занято: {unit}',
+  'plan.android.memoryHeld': '{unit} занято',
   'plan.android.memoryEvenShare': 'Равная доля общей памяти устройств',
   'plan.android.memoryEvenShareSuffix': ' (равная доля общей памяти устройств)',
   'plan.android.close': 'Закрыть',
