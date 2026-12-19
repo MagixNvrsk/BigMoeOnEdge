@@ -276,8 +276,30 @@ fun HuggingFaceSection(onAdded: suspend (id: String) -> Unit) {
                 }
                 lines.forEach { Text(it, fontSize = 12.sp) }
             }
-            Text(f.memory, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(f.disk, fontSize = 12.sp, color = if (f.downloadable) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+            val memoryLine = when (f.memoryCode) {
+                "unreadable" -> Words.t("hf.memory.unreadable")
+                "projector" -> Words.t("hf.memory.projector")
+                "adapter" -> Words.t("hf.memory.adapter")
+                "draft" -> Words.t("hf.memory.draft")
+                "other" -> Words.t("hf.memory.other")
+                "dense_unknown" -> Words.t("hf.memory.denseUnknown", "size" to formatBytes(f.memoryFileBytes))
+                "dense_fits" -> Words.t("hf.memory.denseFits", "size" to formatBytes(f.memoryFileBytes), "budget" to formatBytes(f.memoryBudgetBytes))
+                "dense_slow" -> Words.t("hf.memory.denseSlow", "size" to formatBytes(f.memoryFileBytes), "budget" to formatBytes(f.memoryBudgetBytes))
+                "dense" -> Words.t("hf.memory.dense", "size" to formatBytes(f.memoryFileBytes), "budget" to formatBytes(f.memoryBudgetBytes))
+                "moe_unstreamable" -> Words.t("hf.memory.moeUnstreamable", "reason" to f.memoryRefusal)
+                "stream_unknown" -> Words.t("hf.memory.streamUnknown", "resident" to formatBytes(f.memoryResidentBytes), "mapped" to formatBytes(f.memoryMappedBytes), "cycle" to formatBytes(f.memoryTokenCycleBytes))
+                "stream_fits" -> Words.t("hf.memory.streamFits", "resident" to formatBytes(f.memoryResidentBytes), "cycle" to formatBytes(f.memoryTokenCycleBytes), "budget" to formatBytes(f.memoryBudgetBytes))
+                "stream_too_large" -> Words.t("hf.memory.streamTooLarge", "resident" to formatBytes(f.memoryResidentBytes), "cycle" to formatBytes(f.memoryTokenCycleBytes), "budget" to formatBytes(f.memoryBudgetBytes))
+                else -> f.memory
+            }
+            val diskLine = when (f.diskCode) {
+                "unknown" -> Words.t("hf.disk.unknown")
+                "insufficient" -> Words.t("hf.disk.insufficient", "needed" to formatBytes(f.diskNeededBytes), "free" to formatBytes(f.diskFreeBytes))
+                "enough" -> Words.t("hf.disk.enough", "needed" to formatBytes(f.diskNeededBytes), "present" to formatBytes(f.diskPresentBytes), "free" to formatBytes(f.diskFreeBytes))
+                else -> f.disk
+            }
+            Text(memoryLine.ifEmpty { f.memory }, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(diskLine.ifEmpty { f.disk }, fontSize = 12.sp, color = if (f.downloadable) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
             if (chosen.projectorBytes > 0 && added.isEmpty()) {
                 // Checked again on a change: what the disk must hold is the server's to say.
                 Row(

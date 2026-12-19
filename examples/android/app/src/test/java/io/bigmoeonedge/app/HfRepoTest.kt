@@ -55,6 +55,34 @@ class HfRepoTest {
     }
 
     @Test
+    fun structuredDiskAndMemoryExplanationsAreReadWithBackwardCompatibility() {
+        val structured = HfFacts.of(JSONObject("""{"name":"x.gguf","bytes":1000,
+            "verdict":{"disk":"legacy disk","memory":"legacy memory","disk_code":"insufficient",
+                "disk_args":{"needed_bytes":3000,"present_bytes":1000,"free_bytes":2000},
+                "memory_code":"stream_too_large",
+                "memory_args":{"file_bytes":9000,"budget_bytes":4000,"resident_bytes":2500,
+                    "mapped_bytes":500,"token_cycle_bytes":2000,"session_held_bytes":700,
+                    "session_model":"old.gguf","refusal":"unsupported experts"}}}"""))
+        assertEquals("insufficient", structured.diskCode)
+        assertEquals(3000L, structured.diskNeededBytes)
+        assertEquals(1000L, structured.diskPresentBytes)
+        assertEquals(2000L, structured.diskFreeBytes)
+        assertEquals("stream_too_large", structured.memoryCode)
+        assertEquals(2500L, structured.memoryResidentBytes)
+        assertEquals(500L, structured.memoryMappedBytes)
+        assertEquals(2000L, structured.memoryTokenCycleBytes)
+        assertEquals(4000L, structured.memoryBudgetBytes)
+        assertEquals(700L, structured.memorySessionHeldBytes)
+        assertEquals("old.gguf", structured.memorySessionModel)
+        assertEquals("unsupported experts", structured.memoryRefusal)
+        val legacy = HfFacts.of(JSONObject("""{"name":"old.gguf","verdict":{"disk":"old disk","memory":"old memory"}}"""))
+        assertEquals("", legacy.diskCode)
+        assertEquals("", legacy.memoryCode)
+        assertEquals("old disk", legacy.disk)
+        assertEquals("old memory", legacy.memory)
+    }
+
+    @Test
     fun anUnreadableHeaderIsAFactNotACrash() {
         val f = HfFacts.of(JSONObject("""{"name":"x.gguf","bytes":1,"model":{"readable":false},"verdict":{"downloadable":true,"mode":"not readable","disk":"","memory":""}}"""))
         assertFalse(f.readable)

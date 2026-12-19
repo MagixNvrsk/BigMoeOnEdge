@@ -85,6 +85,19 @@ data class HfFacts(
     val summary: String = "",
     /** The server's technical line, shown only as a fallback. */
     val headline: String = "",
+    val diskCode: String = "",
+    val diskNeededBytes: Long = 0,
+    val diskPresentBytes: Long = 0,
+    val diskFreeBytes: Long = 0,
+    val memoryCode: String = "",
+    val memoryFileBytes: Long = 0,
+    val memoryBudgetBytes: Long = 0,
+    val memoryResidentBytes: Long = 0,
+    val memoryMappedBytes: Long = 0,
+    val memoryTokenCycleBytes: Long = 0,
+    val memorySessionHeldBytes: Long = 0,
+    val memorySessionModel: String = "",
+    val memoryRefusal: String = "",
 ) {
     companion object {
         fun of(o: JSONObject): HfFacts {
@@ -132,6 +145,19 @@ data class HfFacts(
                     else -> v.optString("summary", "")
                 },
                 headline = v.optString("headline", ""),
+                diskCode = v.optString("disk_code", ""),
+                diskNeededBytes = v.optJSONObject("disk_args")?.optLong("needed_bytes", 0) ?: 0,
+                diskPresentBytes = v.optJSONObject("disk_args")?.optLong("present_bytes", 0) ?: 0,
+                diskFreeBytes = v.optJSONObject("disk_args")?.optLong("free_bytes", 0) ?: 0,
+                memoryCode = v.optString("memory_code", ""),
+                memoryFileBytes = v.optJSONObject("memory_args")?.optLong("file_bytes", 0) ?: 0,
+                memoryBudgetBytes = v.optJSONObject("memory_args")?.optLong("budget_bytes", 0) ?: 0,
+                memoryResidentBytes = v.optJSONObject("memory_args")?.optLong("resident_bytes", 0) ?: 0,
+                memoryMappedBytes = v.optJSONObject("memory_args")?.optLong("mapped_bytes", 0) ?: 0,
+                memoryTokenCycleBytes = v.optJSONObject("memory_args")?.optLong("token_cycle_bytes", 0) ?: 0,
+                memorySessionHeldBytes = v.optJSONObject("memory_args")?.optLong("session_held_bytes", 0) ?: 0,
+                memorySessionModel = v.optJSONObject("memory_args")?.optString("session_model", "") ?: "",
+                memoryRefusal = v.optJSONObject("memory_args")?.optString("refusal", "") ?: "",
             )
         }
     }
