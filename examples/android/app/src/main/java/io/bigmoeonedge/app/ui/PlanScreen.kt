@@ -289,7 +289,7 @@ private fun PlanBody(
             p.fromLastLoad -> StatusBadge(Words.t("plan.android.loadedRunsPlan"), okColor())
             p.cached -> StatusBadge(Words.t("plan.android.lastMeasured"), MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(p.sentence.ifEmpty { "Regime: ${p.regime}" }, style = MaterialTheme.typography.bodyLarge)
+        Text(p.sentence.ifEmpty { Words.t("plan.regime", "regime" to p.regime) }, style = MaterialTheme.typography.bodyLarge)
         if (p.machine.isNotEmpty()) Text(p.machine, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -668,13 +668,13 @@ private fun HitsLine(f: PlanFigures) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Words.t("plan.android.cacheHits"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Text(
-                String.format(Locale.US, "%.0f%%", measured ?: credited) + if (measured != null) " measured" else " credited",
+                Words.t(if (measured != null) "plan.measured" else "plan.credited", "pct" to String.format(Locale.US, "%.0f", measured ?: credited)),
                 style = FigureStyle,
             )
         }
         Meter(((measured ?: credited ?: 0.0) / 100).toFloat(), roleColour(Role.MEMORY), mark = if (measured != null) credited?.let { (it / 100).toFloat() } else null)
         if (measured != null && credited != null) {
-            Text(String.format(Locale.US, "The mark is the %.0f%% credited", credited), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Words.t("plan.cache.markerHint", "pct" to String.format(Locale.US, "%.0f", credited)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
