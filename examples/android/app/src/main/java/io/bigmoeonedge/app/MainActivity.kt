@@ -28,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,7 +81,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val theme by AppPrefs.theme(this).collectAsStateWithLifecycle()
             val language by AppPrefs.language(this).collectAsStateWithLifecycle()
-            SideEffect { Words.setLocale(language) }
+            Words.setLocale(language)
             BmoeTheme(AppPrefs.paletteFor(theme, isSystemInDarkTheme())) {
                 Surface(color = MaterialTheme.colorScheme.background) { Root() }
             }
