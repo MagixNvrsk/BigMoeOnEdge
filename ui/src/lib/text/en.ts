@@ -731,6 +731,8 @@ export const en = {
   'setup.pick.suggested': 'Suggested for a first run',
   'setup.check.pending': 'Checking {name} on this computer…',
   'setup.check.failed': 'Could not check {name} from here. It can still be downloaded.',
+  'setup.check.errorDetail': 'The device could not complete the model check. Check the connection to the local engine and try again.',
+  'plan.error.unavailable': 'The hardware plan could not be retrieved. Try measuring this device again.',
   'setup.check.how': 'How it was checked',
   'setup.other.have': 'Use gguf files I already have',
   'setup.other.find': 'Find a model on Hugging Face',
