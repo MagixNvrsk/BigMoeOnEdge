@@ -8,6 +8,7 @@ import io.bigmoeonedge.app.ui.SystemDarkPalette
 import io.bigmoeonedge.app.ui.SystemLightPalette
 import io.bigmoeonedge.app.ui.paletteById
 import java.security.SecureRandom
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -86,6 +87,27 @@ object AppPrefs {
         val v = themeOf(value)
         prefs(ctx).edit().putString("theme", v).apply()
         theme.value = v
+    }
+
+    /** Language preference: system follows Android; explicit choices are persisted per installation. */
+    const val SYSTEM_LANGUAGE = "system"
+    val LANGUAGES = listOf(SYSTEM_LANGUAGE, "ru", "en")
+    private val language = MutableStateFlow("")
+    private fun resolvedLanguage(choice: String): String =
+        if (choice == SYSTEM_LANGUAGE) if (Locale.getDefault().language == "ru") "ru" else "en" else choice
+
+    fun language(ctx: Context): StateFlow<String> {
+        if (language.value.isEmpty()) language.value = resolvedLanguage(prefs(ctx).getString("language", SYSTEM_LANGUAGE) ?: SYSTEM_LANGUAGE)
+        return language
+    }
+
+    fun languageChoice(ctx: Context): String =
+        prefs(ctx).getString("language", SYSTEM_LANGUAGE)?.takeIf { it in LANGUAGES } ?: SYSTEM_LANGUAGE
+
+    fun setLanguage(ctx: Context, value: String) {
+        val choice = value.takeIf { it in LANGUAGES } ?: SYSTEM_LANGUAGE
+        prefs(ctx).edit().putString("language", choice).apply()
+        language.value = resolvedLanguage(choice)
     }
 
     /** The load whose context warning was dismissed on this phone, or "": one at a time is enough. */
