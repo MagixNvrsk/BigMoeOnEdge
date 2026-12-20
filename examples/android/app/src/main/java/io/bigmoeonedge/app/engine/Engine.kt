@@ -884,15 +884,17 @@ object Engine {
                 val before = _state.value.info
                 if (before?.state != info.state || (info.state == "error" && before.error != info.error)) {
                     val elapsedMs = if (info.loadElapsedS >= 0) (info.loadElapsedS * 1000).toLong() else -1L
-                    EngineLog.recordModelState(
-                        appContext ?: return,
-                        info.state,
-                        elapsedMs,
-                        info.ramTotalMib,
-                        info.ramAvailableMib,
-                        info.cpuThreads,
-                        if (info.state == "error") ModelLoadHint.categoryForError(info.error) else null,
-                    )
+                    appContext?.let { context ->
+                        EngineLog.recordModelState(
+                            context,
+                            info.state,
+                            elapsedMs,
+                            info.ramTotalMib,
+                            info.ramAvailableMib,
+                            info.cpuThreads,
+                            if (info.state == "error") ModelLoadHint.categoryForError(info.error) else null,
+                        )
+                    }
                 }
                 val loadingNow = info.state == "loading" || info.state == "planning"
                 val loadingBefore = before?.state == "loading" || before?.state == "planning"
