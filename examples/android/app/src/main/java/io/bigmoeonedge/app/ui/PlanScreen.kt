@@ -447,7 +447,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                 ) {
                     if (d.badge.isNotEmpty()) JobBadge(d.badge)
                     if (d.rateText.isNotEmpty()) MatText(d.rateText, MaterialTheme.colorScheme.onSurface)
-                    if (d.why.isNotEmpty()) MatText(d.why)
+                    if (d.whyCode.isNotEmpty() || d.why.isNotEmpty()) MatText(Words.t(planDeviceWhyKey(d.whyCode), "device" to d.name))
                 }
             }
             MatConnector(Role.COMPUTE, "")
@@ -644,7 +644,7 @@ private fun OtherDevices(devices: List<PlanDevice>) {
 @Composable
 private fun OtherDeviceRow(d: PlanDevice) {
     var why by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clickable(enabled = d.why.isNotEmpty()) { why = !why }.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().clickable(enabled = d.whyCode.isNotEmpty() || d.why.isNotEmpty()) { why = !why }.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.alpha(0.75f)) { Plate(d.picture, 56.dp, 38.dp, faded = true) }
             Column(Modifier.weight(1f)) {
@@ -654,7 +654,7 @@ private fun OtherDeviceRow(d: PlanDevice) {
             }
             if (d.badge.isNotEmpty()) StatusBadge(d.badge, deviceColour(d))
         }
-        if (why) Text(d.why, fontSize = 12.sp, color = tokens.muted)
+        if (why) Text(Words.t(planDeviceWhyKey(d.whyCode), "device" to d.name), fontSize = 12.sp, color = tokens.muted)
     }
 }
 
