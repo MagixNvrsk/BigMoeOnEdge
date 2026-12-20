@@ -25,6 +25,7 @@ object EngineLog {
     private const val MAX_APP_LOG_BYTES = 128 * 1024L
     private const val API_FAILURE_REPEAT_MS = 15_000L
     private val recentApiFailures = mutableMapOf<String, Long>()
+    private var lastModelState = ""
 
     private fun dir(ctx: Context): File? = ctx.getExternalFilesDir(null)?.let { File(it, DIR) }
 
@@ -34,6 +35,7 @@ object EngineLog {
         val d = dir(ctx) ?: return null
         if (!d.isDirectory && !d.mkdirs()) return null
         recentApiFailures.clear()
+        lastModelState = ""
         rotate(File(d, APP_NAME), File(d, APP_PREVIOUS))
         val cur = File(d, NAME)
         if (cur.length() > 0) {
@@ -86,6 +88,36 @@ object EngineLog {
         }
     }
 
+    /**
+     * Record a model lifecycle transition without model names, paths, raw server errors or device
+     * identifiers. RAM values come from the server's host report and are not GPU/VRAM figures.
+     */
+    @Synchronized
+    fun recordModelState(
+        ctx: Context, state: String, elapsedMs: Long, hostRamTotalMib: Long,
+        hostRamAvailableMib: Long, cpuThreads: Int, failureCategory: String?,
+    ) {
+        val safeState = state.takeIf { it in setOf("empty", "planning", "loading", "ready", "error") } ?: "other"
+        val safeCategory = failureCategory?.takeIf {
+            it in setOf("metadata", "streaming", "projector", "experts", "memory", "device_open", "device_missing")
+        }
+        val signature = "$safeState|${safeCategory.orEmpty()}"
+        if (signature == lastModelState) return
+        lastModelState = signature
+        val d = dir(ctx) ?: return
+        if (!d.isDirectory && !d.mkdirs()) return
+        val current = File(d, APP_NAME)
+        val fields = buildList {
+            add("model state=$safeState")
+            if (elapsedMs >= 0) add("elapsed_ms=$elapsedMs")
+            if (hostRamTotalMib > 0) add("host_ram_total_mib=$hostRamTotalMib")
+            if (hostRamAvailableMib > 0) add("host_ram_available_mib=$hostRamAvailableMib")
+            if (cpuThreads > 0) add("cpu_threads=$cpuThreads")
+            safeCategory?.let { add("failure_category=$it") }
+        }
+        if (current.length() >= MAX_APP_LOG_BYTES) rotate(current, File(d, APP_PREVIOUS))
+        runCatching { current.appendText("[${java.time.Instant.now()}] ${fields.joinToString(" ")}\n") }
+    }
     private fun rotate(current: File, previous: File) {
         if (current.length() <= 0) return
         previous.delete()
