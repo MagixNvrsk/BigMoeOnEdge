@@ -1036,7 +1036,10 @@ object Engine {
         if (_state.value.measuring) return
         scope.launch {
             catching { PlanResult.of(api.plan(measure = false)) }
-                .onSuccess { p -> _state.update { it.copy(plan = p, planError = "") } }
+                .onSuccess { p ->
+                    appContext?.let { EngineLog.recordPlanDiagnostics(it, p) }
+                    _state.update { it.copy(plan = p, planError = "") }
+                }
                 .onFailure { e -> _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) } }
         }
     }
@@ -1051,7 +1054,10 @@ object Engine {
                 // A stopped measurement kept nothing: the plan shown stays the one held before it.
                 .onSuccess { p ->
                     cancelled = p.available && p.cancelled
-                    if (!cancelled) _state.update { it.copy(plan = p, planError = "") }
+                    if (!cancelled) {
+                        appContext?.let { EngineLog.recordPlanDiagnostics(it, p) }
+                        _state.update { it.copy(plan = p, planError = "") }
+                    }
                 }
                 .onFailure { e -> _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) } }
             _state.update { it.copy(measuring = false, planProgress = null) }
