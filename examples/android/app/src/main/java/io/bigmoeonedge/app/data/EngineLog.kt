@@ -138,15 +138,7 @@ object EngineLog {
         val kinds = plan.devices.groupingBy {
             it.kind.takeIf { kind -> kind in setOf("cpu", "card", "shared") } ?: "other"
         }.eachCount().toSortedMap()
-        val reasons = plan.devices.groupingBy {
-            it.whyCode.takeIf { code ->
-                code in setOf(
-                    "host", "whole_model", "unusable_probe", "unusable_reason",
-                    "prompt_same_results", "layers_and_prompt", "layers", "refused",
-                    "not_measured", "prompt_follows_layers", "armed_for_prompt",
-                )
-            } ?: "other"
-        }.eachCount().toSortedMap()
+        val reasons = plan.devices.groupingBy { plannerReasonCode(it.whyCode) }.eachCount().toSortedMap()
         val hostPool = plan.pools.filter { it.name == "host" }
         val acceleratorPools = plan.pools.filter { it.name.isNotEmpty() && it.name != "host" }
         fun mib(bytes: Long): Long = (bytes.coerceAtLeast(0) / 1_048_576L)
@@ -218,3 +210,12 @@ internal fun plannerBackendCode(value: String): String = when (value.lowercase(L
     "webgpu" -> "webgpu"
     else -> "other"
 }
+
+/** Whitelist planner reason codes; never persist the associated free-form explanation. */
+internal fun plannerReasonCode(value: String): String = value.takeIf {
+    it in setOf(
+        "host", "whole_model", "unusable_probe", "unusable_reason",
+        "prompt_same_results", "layers_and_prompt", "layers", "refused",
+        "not_measured", "prompt_follows_layers", "armed_for_prompt",
+    )
+} ?: "other"
