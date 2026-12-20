@@ -6,6 +6,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 import io.bigmoeonedge.app.engine.PlanResult
 import java.io.FileWriter
+import java.util.Locale
 
 /**
  * The engine's own log, kept in a file as the server writes it, for a report.
@@ -137,6 +138,15 @@ object EngineLog {
         val kinds = plan.devices.groupingBy {
             it.kind.takeIf { kind -> kind in setOf("cpu", "card", "shared") } ?: "other"
         }.eachCount().toSortedMap()
+        val reasons = plan.devices.groupingBy {
+            it.whyCode.takeIf { code ->
+                code in setOf(
+                    "host", "whole_model", "unusable_probe", "unusable_reason",
+                    "prompt_same_results", "layers_and_prompt", "layers", "refused",
+                    "not_measured", "prompt_follows_layers", "armed_for_prompt",
+                )
+            } ?: "other"
+        }.eachCount().toSortedMap()
         val hostPool = plan.pools.filter { it.name == "host" }
         val acceleratorPools = plan.pools.filter { it.name.isNotEmpty() && it.name != "host" }
         fun mib(bytes: Long): Long = (bytes.coerceAtLeast(0) / 1_048_576L)
@@ -145,6 +155,7 @@ object EngineLog {
             if (backends.isNotEmpty()) add("backends=" + backends.entries.joinToString(",") { "${it.key}:${it.value}" })
             if (statuses.isNotEmpty()) add("device_status=" + statuses.entries.joinToString(",") { "${it.key}:${it.value}" })
             if (kinds.isNotEmpty()) add("device_kinds=" + kinds.entries.joinToString(",") { "${it.key}:${it.value}" })
+            if (reasons.isNotEmpty()) add("device_reasons=" + reasons.entries.joinToString(",") { "${it.key}:${it.value}" })
             add("host_pools=${hostPool.size}")
             add("accelerator_pools=${acceleratorPools.size}")
             val hostCap = hostPool.sumOf { it.capBytes.coerceAtLeast(0) }
@@ -197,7 +208,7 @@ object EngineLog {
 }
 
 /** Whitelist backend labels so driver/device strings cannot enter the diagnostic file. */
-internal fun plannerBackendCode(value: String): String = when (value.lowercase()) {
+internal fun plannerBackendCode(value: String): String = when (value.lowercase(Locale.ROOT)) {
     "cpu" -> "cpu"
     "cuda" -> "cuda"
     "vulkan" -> "vulkan"
