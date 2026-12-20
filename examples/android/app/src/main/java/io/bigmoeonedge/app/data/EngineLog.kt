@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileWriter
+import io.bigmoeonedge.app.engine.PlanResult
 
 /**
  * The engine's own log, kept in a file as the server writes it, for a report.
@@ -26,6 +27,7 @@ object EngineLog {
     private const val API_FAILURE_REPEAT_MS = 15_000L
     private val recentApiFailures = mutableMapOf<String, Long>()
     private var lastModelState = ""
+    private var lastPlanSignature = ""
 
     private fun dir(ctx: Context): File? = ctx.getExternalFilesDir(null)?.let { File(it, DIR) }
 
@@ -36,6 +38,7 @@ object EngineLog {
         if (!d.isDirectory && !d.mkdirs()) return null
         recentApiFailures.clear()
         lastModelState = ""
+        lastPlanSignature = ""
         rotate(File(d, APP_NAME), File(d, APP_PREVIOUS))
         val cur = File(d, NAME)
         if (cur.length() > 0) {
@@ -117,6 +120,67 @@ object EngineLog {
         }
         if (current.length() >= MAX_APP_LOG_BYTES) rotate(current, File(d, APP_PREVIOUS))
         runCatching { current.appendText("[${java.time.Instant.now()}] ${fields.joinToString(" ")}\n") }
+    }
+
+    /**
+     * Record only aggregate planner outcomes. Device names, model paths, raw explanations and
+     * backend-specific identifiers are deliberately excluded. Pool figures are planner budgets,
+     * not a claim about physically free VRAM.
+     */
+    @Synchronized
+    fun recordPlanDiagnostics(ctx: Context, plan: PlanResult) {
+        if (!plan.available || plan.error.isNotEmpty() || plan.none) return
+        val backends = plan.devices.groupingBy { backendCode(it.backend) }.eachCount().toSortedMap()
+        val statuses = plan.devices.groupingBy {
+            it.status.takeIf { status -> status in setOf("used", "refused", "unusable", "unused") } ?: "other"
+        }.eachCount().toSortedMap()
+        val kinds = plan.devices.groupingBy {
+            it.kind.takeIf { kind -> kind in setOf("cpu", "card", "shared") } ?: "other"
+        }.eachCount().toSortedMap()
+        val hostPool = plan.pools.filter { it.name == "host" }
+        val acceleratorPools = plan.pools.filter { it.name.isNotEmpty() && it.name != "host" }
+        fun mib(bytes: Long): Long = (bytes.coerceAtLeast(0) / 1_048_576L)
+        val fields = buildList {
+            add("planner devices=${plan.devices.size}")
+            if (backends.isNotEmpty()) add("backends=" + backends.entries.joinToString(",") { "${it.key}:${it.value}" })
+            if (statuses.isNotEmpty()) add("device_status=" + statuses.entries.joinToString(",") { "${it.key}:${it.value}" })
+            if (kinds.isNotEmpty()) add("device_kinds=" + kinds.entries.joinToString(",") { "${it.key}:${it.value}" })
+            add("host_pools=${hostPool.size}")
+            add("accelerator_pools=${acceleratorPools.size}")
+            val hostCap = hostPool.sumOf { it.capBytes.coerceAtLeast(0) }
+            val hostHeld = hostPool.sumOf { it.heldBytes.coerceAtLeast(0) }
+            val accelCap = acceleratorPools.sumOf { it.capBytes.coerceAtLeast(0) }
+            val accelHeld = acceleratorPools.sumOf { it.heldBytes.coerceAtLeast(0) }
+            if (hostCap > 0) add("host_pool_cap_mib=${mib(hostCap)}")
+            if (hostHeld > 0) add("host_pool_held_mib=${mib(hostHeld)}")
+            if (accelCap > 0) add("accelerator_pool_cap_mib=${mib(accelCap)}")
+            if (accelHeld > 0) add("accelerator_pool_held_mib=${mib(accelHeld)}")
+        }
+        val signature = fields.joinToString(" ")
+        if (signature == lastPlanSignature) return
+        lastPlanSignature = signature
+        appendAppLine(ctx, signature)
+    }
+
+    private fun backendCode(value: String): String = when (value.lowercase()) {
+        "cpu" -> "cpu"
+        "cuda" -> "cuda"
+        "vulkan" -> "vulkan"
+        "metal" -> "metal"
+        "opencl" -> "opencl"
+        "sycl" -> "sycl"
+        "webgpu" -> "webgpu"
+        else -> "other"
+    }
+
+    @Synchronized
+    private fun appendAppLine(ctx: Context, line: String) {
+        val d = dir(ctx) ?: return
+        if (!d.isDirectory && !d.mkdirs()) return
+        val current = File(d, APP_NAME)
+        val record = "[${java.time.Instant.now()}] ${line.take(1_000)}\\n"
+        if (current.length() + record.toByteArray().size > MAX_APP_LOG_BYTES) rotate(current, File(d, APP_PREVIOUS))
+        runCatching { current.appendText(record) }
     }
     private fun rotate(current: File, previous: File) {
         if (current.length() <= 0) return
