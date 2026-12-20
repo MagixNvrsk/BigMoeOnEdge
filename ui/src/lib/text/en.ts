@@ -1528,6 +1528,8 @@ export const en = {
   'plan.device.why.refused': 'Its results did not match the host, so the planner excludes it.',
   'plan.device.why.unusableProbe': 'The hardware probe failed, so this device is not used.',
   'plan.device.why.wholeModel': 'Runs the whole model from its own memory; it measured faster than the host here.',
+  'plan.device.why.unusableReason': 'The planner reported that this device cannot be used, but gave no more specific reason.',
+  'plan.device.why.unknown': 'The engine did not provide a detailed reason for this device\'s status.',
   'plan.host.memoryAvailable': 'This computer has {total} of memory; {free} is available to the model now.',
   'plan.host.memoryUnknown': 'This computer has {total} of memory; the amount available to the model could not be read.',
   'plan.summary.denseOversized': 'Even the dense weights do not fit in memory.',
