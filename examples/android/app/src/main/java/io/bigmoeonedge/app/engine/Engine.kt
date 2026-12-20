@@ -443,6 +443,7 @@ data class PlanResult(
                     backend = it.optString("backend"),
                     picture = PlanPicture.of(it.optJSONObject("picture")),
                     uses = uses,
+                    whyCode = it.optString("why_code"),
                 )
             },
             devicesNoneText = when (o.optString("devices_none")) {
@@ -544,6 +545,8 @@ data class PlanDevice(
     val picture: PlanPicture? = null,
     /** Stable role codes from the planner, used to render a localized badge. */
     val uses: List<String> = emptyList(),
+    /** Stable planner reason code; free-form explanation stays out of diagnostic logs. */
+    val whyCode: String = "",
 )
 
 /**
