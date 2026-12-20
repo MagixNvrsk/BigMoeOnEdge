@@ -73,6 +73,7 @@ import androidx.compose.ui.text.withStyle
 import io.bigmoeonedge.app.data.formatBytes
 import io.bigmoeonedge.app.text.Words
 import io.bigmoeonedge.app.engine.planModelName
+import io.bigmoeonedge.app.engine.planDeviceWhyKey
 import java.util.Locale
 
 /**
