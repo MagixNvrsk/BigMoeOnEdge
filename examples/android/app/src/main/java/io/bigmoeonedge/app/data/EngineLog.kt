@@ -139,6 +139,10 @@ object EngineLog {
             it.kind.takeIf { kind -> kind in setOf("cpu", "card", "shared") } ?: "other"
         }.eachCount().toSortedMap()
         val reasons = plan.devices.groupingBy { plannerReasonCode(it.whyCode) }.eachCount().toSortedMap()
+        val uses = plan.devices.flatMap { it.uses }
+            .map { plannerUseCode(it) }
+            .filter { it != "other" }
+            .groupingBy { it }.eachCount().toSortedMap()
         val hostPool = plan.pools.filter { it.name == "host" }
         val acceleratorPools = plan.pools.filter { it.name.isNotEmpty() && it.name != "host" }
         fun mib(bytes: Long): Long = (bytes.coerceAtLeast(0) / 1_048_576L)
@@ -148,6 +152,7 @@ object EngineLog {
             if (statuses.isNotEmpty()) add("device_status=" + statuses.entries.joinToString(",") { "${it.key}:${it.value}" })
             if (kinds.isNotEmpty()) add("device_kinds=" + kinds.entries.joinToString(",") { "${it.key}:${it.value}" })
             if (reasons.isNotEmpty()) add("device_reasons=" + reasons.entries.joinToString(",") { "${it.key}:${it.value}" })
+            if (uses.isNotEmpty()) add("device_uses=" + uses.entries.joinToString(",") { "${it.key}:${it.value}" })
             add("host_pools=${hostPool.size}")
             add("accelerator_pools=${acceleratorPools.size}")
             val hostCap = hostPool.sumOf { it.capBytes.coerceAtLeast(0) }
@@ -218,4 +223,9 @@ internal fun plannerReasonCode(value: String): String = value.takeIf {
         "prompt_same_results", "layers_and_prompt", "layers", "refused",
         "not_measured", "prompt_follows_layers", "armed_for_prompt",
     )
+} ?: "other"
+
+/** Keep only the planner's stable work-phase labels. */
+internal fun plannerUseCode(value: String): String = value.takeIf {
+    it in setOf("layers", "prompt", "tokens")
 } ?: "other"
