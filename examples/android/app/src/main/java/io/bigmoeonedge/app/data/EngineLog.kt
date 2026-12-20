@@ -130,7 +130,7 @@ object EngineLog {
     @Synchronized
     fun recordPlanDiagnostics(ctx: Context, plan: PlanResult) {
         if (!plan.available || plan.error.isNotEmpty() || plan.none) return
-        val backends = plan.devices.groupingBy { backendCode(it.backend) }.eachCount().toSortedMap()
+        val backends = plan.devices.groupingBy { plannerBackendCode(it.backend) }.eachCount().toSortedMap()
         val statuses = plan.devices.groupingBy {
             it.status.takeIf { status -> status in setOf("used", "refused", "unusable", "unused") } ?: "other"
         }.eachCount().toSortedMap()
@@ -160,17 +160,6 @@ object EngineLog {
         if (signature == lastPlanSignature) return
         lastPlanSignature = signature
         appendAppLine(ctx, signature)
-    }
-
-    private fun backendCode(value: String): String = when (value.lowercase()) {
-        "cpu" -> "cpu"
-        "cuda" -> "cuda"
-        "vulkan" -> "vulkan"
-        "metal" -> "metal"
-        "opencl" -> "opencl"
-        "sycl" -> "sycl"
-        "webgpu" -> "webgpu"
-        else -> "other"
     }
 
     @Synchronized
@@ -205,4 +194,16 @@ object EngineLog {
         }
         runCatching { ctx.startActivity(Intent.createChooser(intent, chooserTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+}
+
+/** Whitelist backend labels so driver/device strings cannot enter the diagnostic file. */
+internal fun plannerBackendCode(value: String): String = when (value.lowercase()) {
+    "cpu" -> "cpu"
+    "cuda" -> "cuda"
+    "vulkan" -> "vulkan"
+    "metal" -> "metal"
+    "opencl" -> "opencl"
+    "sycl" -> "sycl"
+    "webgpu" -> "webgpu"
+    else -> "other"
 }
