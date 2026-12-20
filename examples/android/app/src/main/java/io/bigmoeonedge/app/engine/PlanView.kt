@@ -95,3 +95,20 @@ fun planModelName(plan: PlanResult?, params: List<ParamSpec>?, cfg: ConfigState?
     val path = planned.ifEmpty { target }.ifEmpty { loadedPath.orEmpty() }
     return path.substringAfterLast('/').substringAfterLast('\\')
 }
+
+
+/** Stable planner reason code to the localized explanation shown beside a device. */
+fun planDeviceWhyKey(whyCode: String): String = when (whyCode) {
+    "host" -> "plan.device.why.host"
+    "whole_model" -> "plan.device.why.wholeModel"
+    "unusable_probe" -> "plan.device.why.unusableProbe"
+    "unusable_reason" -> "plan.device.why.unusableReason"
+    "prompt_same_results" -> "plan.device.why.promptSameResults"
+    "layers_and_prompt" -> "plan.device.why.layersAndPrompt"
+    "layers" -> "plan.device.why.layers"
+    "refused" -> "plan.device.why.refused"
+    "not_measured" -> "plan.device.why.notMeasured"
+    "prompt_follows_layers" -> "plan.device.why.promptFollowsLayers"
+    "armed_for_prompt" -> "plan.device.why.armedForPrompt"
+    else -> "plan.device.why.unknown"
+}
