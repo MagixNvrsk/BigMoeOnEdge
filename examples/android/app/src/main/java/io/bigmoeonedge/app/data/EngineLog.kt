@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import java.io.File
-import java.io.FileWriter
 import io.bigmoeonedge.app.engine.PlanResult
+import java.io.FileWriter
 
 /**
  * The engine's own log, kept in a file as the server writes it, for a report.
@@ -167,7 +167,7 @@ object EngineLog {
         val d = dir(ctx) ?: return
         if (!d.isDirectory && !d.mkdirs()) return
         val current = File(d, APP_NAME)
-        val record = "[${java.time.Instant.now()}] ${line.take(1_000)}\\n"
+        val record = "[${java.time.Instant.now()}] ${line.take(1_000)}\n"
         if (current.length() + record.toByteArray().size > MAX_APP_LOG_BYTES) rotate(current, File(d, APP_PREVIOUS))
         runCatching { current.appendText(record) }
     }
