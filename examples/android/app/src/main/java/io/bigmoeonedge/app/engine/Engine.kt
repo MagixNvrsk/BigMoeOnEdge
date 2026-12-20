@@ -422,23 +422,10 @@ data class PlanResult(
                     },
                     status = status,
                     badge = badge,
-                    why = when (it.optString("why_code")) {
-                        "host" -> Words.t("plan.device.why.host")
-                        "whole_model" -> Words.t("plan.device.why.wholeModel")
-                        "unusable_probe" -> Words.t("plan.device.why.unusableProbe")
-                        "unusable_reason" -> it.optString("why")
-                        "prompt_same_results" -> Words.t("plan.device.why.promptSameResults")
-                        "layers_and_prompt" -> Words.t("plan.device.why.layersAndPrompt")
-                        "layers" -> Words.t("plan.device.why.layers")
-                        "refused" -> Words.t("plan.device.why.refused")
-                        "not_measured" -> Words.t("plan.device.why.notMeasured")
-                        "prompt_follows_layers" -> Words.t("plan.device.why.promptFollowsLayers")
-                        "armed_for_prompt" -> Words.t(
-                            "plan.device.why.armedForPrompt",
-                            "device" to it.optString("why_device"),
-                        )
-                        else -> it.optString("why")
-                    },
+                    why = Words.t(
+                        planDeviceWhyKey(it.optString("why_code")),
+                        "device" to it.optString("why_device").ifEmpty { it.optString("name") },
+                    ),
                     kind = it.optString("kind"),
                     backend = it.optString("backend"),
                     picture = PlanPicture.of(it.optJSONObject("picture")),
