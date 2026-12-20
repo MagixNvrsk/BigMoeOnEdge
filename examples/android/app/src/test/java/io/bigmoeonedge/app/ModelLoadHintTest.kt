@@ -3,6 +3,7 @@ package io.bigmoeonedge.app
 import io.bigmoeonedge.app.engine.ModelLoadHint
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ModelLoadHintTest {
@@ -28,6 +29,14 @@ class ModelLoadHintTest {
         )
         cases.forEach { assertNotNull(it, ModelLoadHint.forError(it)) }
         assertNull(ModelLoadHint.forError("driver initialization failed with code 42"))
+    }
+
+    @Test
+    fun exposesOnlyStableCategoriesForDiagnosticLogs() {
+        assertEquals("memory", ModelLoadHint.categoryForError("CUDA error: out of memory"))
+        assertEquals("device_open", ModelLoadHint.categoryForError("the model could not be opened on Vulkan0 (private details)"))
+        assertEquals("device_missing", ModelLoadHint.categoryForError("{device-list} names device CUDA1"))
+        assertNull(ModelLoadHint.categoryForError("driver initialization failed with code 42"))
     }
 
     @Test
