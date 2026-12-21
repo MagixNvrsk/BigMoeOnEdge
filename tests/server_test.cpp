@@ -2717,6 +2717,10 @@ static void plan_view_tests() {
           "plan view: a memory-limited device carries the planner's exclusion reason");
     check((*device_named(excluded_view, "GPU4"))["why_code"] == "device_speed_unmeasured",
           "plan view: an unmeasured device speed is distinguished from an unprobed device");
+    Plan pinned = plan;
+    pinned.kept_by_setting = "gpu-layers";
+    check((*device_named(plan_view(hw, pinned), "GPU0"))["why_code"] == "device_operator_setting",
+          "plan view: an operator-pinned setting is distinguished from automatic rejection");
     Plan unarmed = plan;
     unarmed.config.prefill.device.clear();
     const json unarmed_view = plan_view(hw, unarmed);
