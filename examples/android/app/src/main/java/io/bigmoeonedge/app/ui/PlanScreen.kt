@@ -457,6 +457,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                 ) {
                     if (d.badge.isNotEmpty()) JobBadge(d.badge)
                     MatText(Words.t(planDeviceStateKey(d.stateCode)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                    if (d.layerCountKnown && !d.cpu) MatText(Words.t("plan.device.layersAssigned", "count" to d.layerCount), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     MatText(Words.t(planDeviceKindKey(d.kind)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     if (d.backend.isNotBlank()) {
                         MatText(Words.t("plan.device.backend", "backend" to d.backend), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
@@ -671,6 +672,7 @@ private fun OtherDeviceRow(d: PlanDevice) {
                 val line = listOf(d.description.takeIf { it != d.name }.orEmpty(), d.rateText).filter { it.isNotEmpty() }.joinToString(", ")
                 if (line.isNotEmpty()) Text(line, fontSize = 12.sp, color = tokens.muted)
                 Text(Words.t(planDeviceStateKey(d.stateCode)), fontSize = 12.sp, color = tokens.muted)
+                if (d.layerCountKnown && !d.cpu) Text(Words.t("plan.device.layersAssigned", "count" to d.layerCount), fontSize = 12.sp, color = tokens.muted)
             }
             if (d.badge.isNotEmpty()) StatusBadge(d.badge, deviceColour(d))
         }
