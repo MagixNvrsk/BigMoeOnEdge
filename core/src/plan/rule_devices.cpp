@@ -256,7 +256,8 @@ std::string why_not_answering(const Plan & p, const ComputeDevice & d, const Pla
     if (!may_answer(req, c, d))
         return "{prefill-device} is set to " + c.prefill.device +
                ", and the layers that write the answer cannot go on one device while another reads the prompt";
-    if (!p.kept_by_setting.empty()) return "{" + p.kept_by_setting + "}, which you set, keeps the model with the CPU";
+    if (!d.has_own_memory() && !p.kept_by_setting.empty())
+        return "{" + p.kept_by_setting + "}, which you set, keeps the model with the CPU";
     for (auto k = p.kept_out.rbegin(); k != p.kept_out.rend(); ++k)
         if (k->first == d.name) return k->second;
     return "the plan found no place for this model's layers on it";
