@@ -123,3 +123,9 @@ fun planDeviceUseHintKeys(uses: List<String>): List<String> = uses.distinct().ma
         else -> null
     }
 }
+
+
+/** Memory pool explanations distinguish process RAM accounting from accelerator pool budgets. */
+fun planMemoryPoolHintKey(poolName: String): String =
+    if (poolName == "host") "plan.android.memoryHint.host"
+    else "plan.android.memoryHint.device"
