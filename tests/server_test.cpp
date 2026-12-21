@@ -2741,6 +2741,15 @@ static void plan_view_tests() {
     prefill_memory.decisions.push_back(memory_decision);
     check((*device_named(plan_view(hw, prefill_memory), "GPU0"))["why_code"] == "prefill_memory_limited",
           "plan view: prefill memory refusal is attributed to the named device");
+    Plan prefill_rearmed = prefill_memory;
+    Decision rearmed_decision;
+    rearmed_decision.knob = "prefill-device";
+    rearmed_decision.value = "GPU1";
+    rearmed_decision.source = Source::Measured;
+    rearmed_decision.reason = "prompts run on GPU1";
+    prefill_rearmed.decisions.push_back(rearmed_decision);
+    check((*device_named(plan_view(hw, prefill_rearmed), "GPU0"))["why_code"] != "prefill_memory_limited",
+          "plan view: a newer armed prefill decision supersedes an older refusal");
     Plan prefill_cache = unarmed;
     Decision cache_decision;
     cache_decision.knob = "prefill-device";
