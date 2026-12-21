@@ -153,6 +153,32 @@ std::string excluded_device_why_code(const Plan & plan, const ComputeDevice & de
     return "";
 }
 
+// Explain an explicit device-cache decision only when its recorded reason names this
+// device. Cache-vs-host performance decisions are per candidate; generic planner notes are not.
+std::string device_cache_why_code(const Plan & plan, const ComputeDevice & device) {
+    for (auto it = plan.decisions.rbegin(); it != plan.decisions.rend(); ++it) {
+        if (it->knob != "device-cache-mb" || it->value != "0") continue;
+        const std::string & reason = it->reason;
+        if (reason.find(device.name) == std::string::npos) return "";
+        if (reason.find("cannot compute the experts from a cache in its memory") != std::string::npos)
+            return "device_cache_unsupported";
+        if (reason.find("cannot hold a cache beside the rest of the model") != std::string::npos)
+            return "device_cache_memory_limited";
+        if (reason.find("under this model's token cycle") != std::string::npos)
+            return "device_cache_too_small";
+        if (reason.find("loads with the device cache failed on this machine") != std::string::npos)
+            return "device_cache_load_failed";
+        if (reason.find("not past the other price") != std::string::npos ||
+            reason.find("not past the ") != std::string::npos)
+            return "device_cache_not_faster";
+        if (reason.find("serves a request at least as fast as") != std::string::npos ||
+            reason.find("host computes this model's experts at") != std::string::npos)
+            return "device_cache_host_preferred";
+        return "";
+    }
+    return "";
+}
+
 // Explain why an otherwise eligible device did not receive the prompt pass. The
 // planner's prefill decision is authoritative; device-specific reasons are shown only when
 // that decision names this device, while global operator/cache choices remain global.
@@ -238,7 +264,7 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             } else if (const std::string excluded = excluded_device_why_code(plan, d); !excluded.empty()) {
                 why_code = excluded;
                 why = "The planner excluded this device for the current model.";
-            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {
+            } else if (const std::string cache_reason = device_cache_why_code(plan, d); !cache_reason.empty()) {\n                why_code = cache_reason;\n                why = "The planner kept the existing expert placement instead of using a device cache.";\n            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {
                 why_code = prefill_reason;
                 why = "The planner kept prompt processing on the CPU for this reason.";
             } else if (!own_memory(d) && !plan.kept_by_setting.empty()) {
