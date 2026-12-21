@@ -507,7 +507,7 @@ data class SpeedCheck(val badge: String, val against: String, val ok: Boolean)
 /** One line of the memory ledger. `inTurn`: lent by the expert cache while a prompt runs. */
 data class PlanRow(val label: String, val bytes: Long, val locked: Boolean, val inTurn: Boolean)
 
-/** One memory pool: the host's, or a device's that is its own. `estimated`: an even share of a sum. */
+/** One memory pool: the host's, or a device's own. `estimated`: a fallback allocation, not an exact per-device projection. */
 data class PlanPool(
     val label: String,
     val estimated: Boolean,
