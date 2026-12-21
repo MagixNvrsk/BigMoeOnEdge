@@ -2707,6 +2707,16 @@ static void plan_view_tests() {
     check(du && (*du)["why_code"] == "unusable_probe", "plan view: an empty probe failure has its own code");
     const json * um = device_named(v, "GPU4");
     check(um && (*um)["why_code"] == "not_measured", "plan view: an unmeasured prompt rate has its own code");
+    Plan exclusions = plan;
+    exclusions.kept_out = {
+        {"GPU0", "there is not enough free memory to hold this model's layers on it"},
+        {"GPU4", "its speed at writing this model's answer could not be measured"},
+    };
+    const json excluded_view = plan_view(hw, exclusions);
+    check((*device_named(excluded_view, "GPU0"))["why_code"] == "device_memory_limited",
+          "plan view: a memory-limited device carries the planner's exclusion reason");
+    check((*device_named(excluded_view, "GPU4"))["why_code"] == "device_speed_unmeasured",
+          "plan view: an unmeasured device speed is distinguished from an unprobed device");
     Plan unarmed = plan;
     unarmed.config.prefill.device.clear();
     const json unarmed_view = plan_view(hw, unarmed);
