@@ -524,8 +524,6 @@ data class PlanDevice(
     val name: String,
     val description: String,
     val cpu: Boolean,
-    val layerCount: Int = 0,
-    val layerCountKnown: Boolean = false,
     val promptRatio: Double,
     val rateText: String,
     val status: String,
@@ -541,6 +539,9 @@ data class PlanDevice(
     val whyCode: String = "",
     /** Evidence-based planner state: selected, detected, probe_failed, results_mismatch, cpu_selected, cpu_reference. */
     val stateCode: String = "",
+    /** Exact count from the resolved device split; unknown when the fitter did not provide one. */
+    val layerCount: Int = 0,
+    val layerCountKnown: Boolean = false,
 )
 
 /**
