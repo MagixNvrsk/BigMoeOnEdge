@@ -1559,6 +1559,8 @@ export const en = {
   'plan.android.memoryHeld': '{unit} held',
   'plan.android.memoryEvenShare': 'An even share of the devices’ total',
   'plan.android.memoryEvenShareSuffix': ' (an even share of the devices’ total)',
+  'plan.android.memoryHint.host': 'This is the planner’s host-memory budget, not the phone’s live free RAM.',
+  'plan.android.memoryHint.device': 'This is a planner memory-pool budget, not a live reading of physically free GPU memory.',
   'plan.android.close': 'Close',
   'plan.android.open': 'Open',
   'plan.android.laneOn': '{label}: {devices}',
