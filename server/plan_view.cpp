@@ -133,6 +133,26 @@ std::string rate_text(const ComputeDevice & d, double prompt_ratio) {
 }
 
 // Every device the plan saw, with what it does in this run and why, from the facts the rules read.
+// Map only the planner's own, stable exclusion phrases. Unknown or dynamic explanations
+// deliberately keep the generic fallback instead of being guessed from device names or metrics.
+std::string excluded_device_why_code(const Plan & plan, const ComputeDevice & device) {
+    for (auto it = plan.kept_out.rbegin(); it != plan.kept_out.rend(); ++it) {
+        if (it->first != device.name) continue;
+        const std::string & reason = it->second;
+        if (reason == "it failed its check on this machine") return "device_probe_failed";
+        if (reason == "its results for this model did not match the CPU's") return "device_results_mismatch";
+        if (reason == "it has not been shown to give the CPU's results for this model") return "device_results_unverified";
+        if (reason == "it cannot compute this model in the format of this file") return "device_format_unsupported";
+        if (reason == "it cannot compute this model's experts from a cache in its memory") return "device_cache_unsupported";
+        if (reason == "it needs the model's weights in a layout of its own, which this file does not have") return "device_layout_incompatible";
+        if (reason == "its speed at writing this model's answer could not be measured") return "device_speed_unmeasured";
+        if (reason == "there is not enough free memory to hold this model's layers on it") return "device_memory_limited";
+        if (reason == "loads of this model on it failed on this machine") return "device_model_load_failed";
+        return "";
+    }
+    return "";
+}
+
 json devices_json(const HardwareProfile & hw, const Plan & plan) {
     const std::string & armed = plan.config.prefill.device;
     const std::vector<std::string> prompt = prompt_devices(hw, plan);
@@ -188,6 +208,9 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
                 status = "refused";
                 why_code = "refused";
                 why = "Its results did not match the host's, so it is never used.";
+            } else if (const std::string excluded = excluded_device_why_code(plan, d); !excluded.empty()) {
+                why_code = excluded;
+                why = "The planner excluded this device for the current model.";
             } else if (prompt_ratio == 0) {
                 why_code = "not_measured";
                 why = "Not measured at prompt width, so the plan does not arm it.";
