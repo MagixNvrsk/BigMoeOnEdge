@@ -33,6 +33,11 @@ class PlanDeviceStateTest {
         assertEquals("plan.device.why.prefillMemoryTradeoff", planDeviceWhyKey("prefill_memory_tradeoff"))
         assertEquals("plan.device.why.prefillCacheConflict", planDeviceWhyKey("prefill_cache_conflict"))
         assertEquals("plan.device.why.prefillDisabledBySetting", planDeviceWhyKey("prefill_disabled_by_setting"))
+        assertEquals("plan.device.why.cacheMemoryLimited", planDeviceWhyKey("device_cache_memory_limited"))
+        assertEquals("plan.device.why.cacheTooSmall", planDeviceWhyKey("device_cache_too_small"))
+        assertEquals("plan.device.why.cacheLoadFailed", planDeviceWhyKey("device_cache_load_failed"))
+        assertEquals("plan.device.why.cacheNotFaster", planDeviceWhyKey("device_cache_not_faster"))
+        assertEquals("plan.device.why.cacheHostPreferred", planDeviceWhyKey("device_cache_host_preferred"))
     }
 
     @Test
