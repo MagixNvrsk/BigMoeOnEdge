@@ -173,6 +173,8 @@ std::string device_cache_why_code(const Plan & plan, const ComputeDevice & devic
         if (reason.find("not past the other price") != std::string::npos ||
             reason.find("not past the ") != std::string::npos)
             return "device_cache_not_faster";
+        if (reason.find("past the ") != std::string::npos && reason.find("fitter's placement") != std::string::npos)
+            return "device_cache_existing_plan_preferred";
         if (reason.find("serves a request at least as fast as") != std::string::npos ||
             reason.find("host computes this model's experts at") != std::string::npos)
             return "device_cache_host_preferred";
