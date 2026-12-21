@@ -1720,9 +1720,10 @@ A stage or role the server adds can therefore reach every UI without changing th
 - `devices` is every device the plan saw, the host included: its rate against the host on a
   prompt-wide matmul (`prompt_ratio`, in words `rate_text`) and on one token (`token_ratio`), 0
   when unmeasured; `layer_count` and `layer_count_known`, the exact number of layers assigned to this device
-  by the resolved split (including 0 for a device left out) and whether that count is known. The count is
-  unknown when the fitter did not run, its shared-memory placement was not applied, or the all-layers
-  sentinel did not provide a per-device count; `uses`, which of `prompt`, `tokens`, `layers` it does in this run; `status`,
+  by the resolved split (including 0 for a device left out); the CPU row instead reports the actual
+  model blocks left on the host. The count is unknown when the fitter did not run or its shared-memory
+  placement was not applied; for an accelerator, an all-layers sentinel also leaves the per-device count
+  unknown when the split is not explicit. `uses` lists which of `prompt`, `tokens`, `layers` it does in this run; `status`,
   `used`, `unused`, `refused` (its results did not match the host's) or `unusable` (its probe did
   not come back); `badge`, the role in words; `why`, the English fallback sentence. `why_code` is one
   of `host`, `whole_model`, `unusable_probe`, `unusable_reason`, `prompt_same_results`,
