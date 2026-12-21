@@ -125,6 +125,7 @@ fun planDeviceWhyKey(whyCode: String): String = when (whyCode) {
     "device_cache_load_failed" -> "plan.device.why.cacheLoadFailed"
     "device_cache_not_faster" -> "plan.device.why.cacheNotFaster"
     "device_cache_host_preferred" -> "plan.device.why.cacheHostPreferred"
+    "device_cache_existing_plan_preferred" -> "plan.device.why.cacheExistingPlanPreferred"
     "prefill_memory_limited" -> "plan.device.why.prefillMemoryLimited"
     "prefill_cache_priority" -> "plan.device.why.prefillCachePriority"
     "prefill_memory_tradeoff" -> "plan.device.why.prefillMemoryTradeoff"
