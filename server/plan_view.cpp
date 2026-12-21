@@ -157,7 +157,9 @@ std::string excluded_device_why_code(const Plan & plan, const ComputeDevice & de
 // device. Cache-vs-host performance decisions are per candidate; generic planner notes are not.
 std::string device_cache_why_code(const Plan & plan, const ComputeDevice & device) {
     for (auto it = plan.decisions.rbegin(); it != plan.decisions.rend(); ++it) {
-        if (it->knob != "device-cache-mb" || it->value != "0") continue;
+        if (it->knob != "device-cache-mb") continue;
+        // The latest decision is authoritative; an older rejection must not survive a later arm.
+        if (it->value != "0") return "";
         const std::string & reason = it->reason;
         if (reason.find(device.name) == std::string::npos) return "";
         if (reason.find("cannot compute the experts from a cache in its memory") != std::string::npos)
