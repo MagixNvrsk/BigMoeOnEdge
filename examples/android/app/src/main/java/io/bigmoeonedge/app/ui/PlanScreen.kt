@@ -77,6 +77,7 @@ import io.bigmoeonedge.app.engine.planDeviceWhyKey
 import io.bigmoeonedge.app.engine.planDeviceUseHintKeys
 import io.bigmoeonedge.app.engine.planMemoryPoolHintKey
 import io.bigmoeonedge.app.engine.planDeviceKindKey
+import io.bigmoeonedge.app.engine.planDeviceStateKey
 import java.util.Locale
 
 /**
@@ -454,6 +455,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                     out = if (i < used.lastIndex) Role.MEMORY else Role.COMPUTE,
                 ) {
                     if (d.badge.isNotEmpty()) JobBadge(d.badge)
+                    MatText(Words.t(planDeviceStateKey(d.stateCode)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     MatText(Words.t(planDeviceKindKey(d.kind)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     if (d.backend.isNotBlank()) {
                         MatText(Words.t("plan.device.backend", "backend" to d.backend), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
@@ -668,6 +670,7 @@ private fun OtherDeviceRow(d: PlanDevice) {
                 Text(d.name, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 val line = listOf(d.description.takeIf { it != d.name }.orEmpty(), d.rateText).filter { it.isNotEmpty() }.joinToString(", ")
                 if (line.isNotEmpty()) Text(line, fontSize = 12.sp, color = tokens.muted)
+                Text(Words.t(planDeviceStateKey(d.stateCode)), fontSize = 12.sp, color = tokens.muted)
             }
             if (d.badge.isNotEmpty()) StatusBadge(d.badge, deviceColour(d))
         }
