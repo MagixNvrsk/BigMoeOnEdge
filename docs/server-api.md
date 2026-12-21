@@ -1652,7 +1652,7 @@ unusable instead of ending the server; `--no-isolated-probes` runs them in-proce
                        "rows": [{"name": "dense", "label": "Dense", "bytes": 1932735283,
                                  "locked": false, "in_turn": false}]}]},
  "devices": [{"name": "CPU", "description": "...", "cpu": true, "own_memory": false, "memory_total": 0,
-              "layer_count": 0, "layer_count_known": true,
+              "layer_count": 0, "layer_count_known": false,
               "prompt_ratio": 1.0, "token_ratio": 1.0, "rate_text": "The reference",
               "uses": ["prompt", "tokens"], "status": "used", "badge": "Prompt and tokens",
               "why": "The host: every rate is measured against it.", "why_code": "host", "why_device": ""}],
