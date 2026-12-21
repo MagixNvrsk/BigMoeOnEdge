@@ -38,6 +38,7 @@ class PlanDeviceStateTest {
         assertEquals("plan.device.why.cacheLoadFailed", planDeviceWhyKey("device_cache_load_failed"))
         assertEquals("plan.device.why.cacheNotFaster", planDeviceWhyKey("device_cache_not_faster"))
         assertEquals("plan.device.why.cacheHostPreferred", planDeviceWhyKey("device_cache_host_preferred"))
+        assertEquals("plan.device.why.cacheExistingPlanPreferred", planDeviceWhyKey("device_cache_existing_plan_preferred"))
     }
 
     @Test
