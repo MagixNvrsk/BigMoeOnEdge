@@ -75,6 +75,7 @@ import io.bigmoeonedge.app.text.Words
 import io.bigmoeonedge.app.engine.planModelName
 import io.bigmoeonedge.app.engine.planDeviceWhyKey
 import io.bigmoeonedge.app.engine.planDeviceUseHintKeys
+import io.bigmoeonedge.app.engine.planMemoryPoolHintKey
 import java.util.Locale
 
 /**
@@ -425,7 +426,10 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                 Modifier.padding(top = 8.dp).fillMaxWidth().clip(PlateCorner).background(tokens.surface.copy(alpha = 0.92f)).padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (host != null) MemoryRows(host)
+                if (host != null) {
+                    MemoryRows(host)
+                    MatText(Words.t(planMemoryPoolHintKey(host.name)), size = 11)
+                }
                 p.pools.filter { it !== host }.forEach { pool ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth()) {
@@ -434,6 +438,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                         }
                         MemoryBar(pool)
                         MemoryRows(pool)
+                        MatText(Words.t(planMemoryPoolHintKey(pool.name)), size = 11)
                     }
                 }
             }
