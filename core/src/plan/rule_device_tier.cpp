@@ -425,6 +425,9 @@ void arm_device_tier(Planning & s, const ComputeDevice & dev, const TierBudget &
     // Every layer's experts back to the host, where the streamer or the resident set serves them, and
     // the bytes the fitter gave them, with what it left free, become the cache. The regime and the
     // ledger below see the host holding the whole expert set, which is now what it holds.
+    // The device tier turns part of the fitter's device weights into a host-resident expert
+    // cache. Its per-card model-byte projection no longer describes the final memory ledger.
+    pl.device_memory_breakdown_exact = false;
     pl.host_expert_layers = m.moe_layers;
     if (pl.host_expert_layers.empty())
         for (uint32_t il = 0; il < m.n_layer; ++il)
