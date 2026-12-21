@@ -2892,6 +2892,35 @@ static void plan_view_tests() {
               v["memory"]["pools"][1]["rows"][0]["bytes"] == (8ull << 30) &&
               v["memory"]["pools"][1]["estimated"] == false,
           "plan view: a device's own memory is its own pool");
+    // Unequal fitter projections must remain per-device, not be divided evenly.
+    HardwareProfile multi = desk;
+    ComputeDevice second = device("CUDA1");
+    second.shares_host_memory = Tri::No;
+    second.memory_total = 8ull << 30;
+    multi.devices.push_back(second);
+    Plan split = dp;
+    split.placement.device_bytes = 1340;
+    split.placement.device_context_bytes = 200;
+    split.placement.device_compute_bytes = 140;
+    split.placement.projected_devices = {"CUDA0", "CUDA1"};
+    split.placement.projected_model_bytes = {700, 300};
+    split.placement.projected_context_bytes = {120, 80};
+    split.placement.projected_compute_bytes = {50, 90};
+    split.placement.device_memory_breakdown_exact = true;
+    const json split_pools = plan_view(multi, split)["memory"]["pools"];
+    check(split_pools.size() == 3 &&
+              split_pools[1]["rows"][0]["bytes"] == 700 &&
+              split_pools[1]["rows"][1]["bytes"] == 170 &&
+              split_pools[1]["estimated"] == false &&
+              split_pools[2]["rows"][0]["bytes"] == 300 &&
+              split_pools[2]["rows"][1]["bytes"] == 170 &&
+              split_pools[2]["estimated"] == false,
+          "plan view: unequal per-device model, context and compute projections stay exact");
+    split.placement.device_memory_breakdown_exact = false;
+    const json fallback_pools = plan_view(multi, split)["memory"]["pools"];
+    check(fallback_pools[1]["estimated"] == true && fallback_pools[2]["estimated"] == true,
+          "plan view: invalidated per-device projections fall back to estimated shares");
+
     check(v["summary"]["lanes"][1]["on"] == json::array({"CPU", "CUDA0"}), "plan view: layers put the card on tokens");
     // A prompt's wide matmuls go to the card that holds layers, the host's weights copied over for the
     // pass: the prompt lane says so, as the session loads (offloads_wide_matmuls).
