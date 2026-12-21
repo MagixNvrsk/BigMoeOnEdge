@@ -27,6 +27,7 @@ class PlanDeviceStateTest {
         assertEquals("plan.device.why.resultsMismatch", planDeviceWhyKey("device_results_mismatch"))
         assertEquals("plan.device.why.resultsUnverified", planDeviceWhyKey("device_results_unverified"))
         assertEquals("plan.device.why.probeFailed", planDeviceWhyKey("device_probe_failed"))
+        assertEquals("plan.device.why.operatorSetting", planDeviceWhyKey("device_operator_setting"))
     }
 
     @Test
