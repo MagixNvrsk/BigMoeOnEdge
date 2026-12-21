@@ -180,6 +180,9 @@ export interface PlanDevice {
   cpu: boolean;
   own_memory: boolean;
   memory_total: number;
+  /** Exact layer count assigned by the fitter; false when the split is unknown or not applied. */
+  layer_count?: number;
+  layer_count_known?: boolean;
   /** Rate against the host at prompt width, 0 when unmeasured. */
   prompt_ratio: number;
   token_ratio: number;
