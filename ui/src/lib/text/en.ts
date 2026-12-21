@@ -1507,7 +1507,7 @@ export const en = {
   'plan.device.badge.refused': 'Wrong results',
   'plan.device.badge.unusable': 'Unusable',
   'plan.device.badge.unused': 'Not used',
-  'plan.device.state.cpuSelected': 'CPU selected for token generation',
+  'plan.device.state.cpuSelected': 'CPU participates in token generation',
   'plan.device.state.cpuReference': 'CPU is the reference device',
   'plan.device.state.selected': 'Accelerator selected by the planner',
   'plan.device.state.detected': 'Detected, not selected',
