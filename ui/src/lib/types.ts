@@ -159,7 +159,7 @@ export interface PlanMemoryRow {
 export interface PlanMemoryPool {
   name: string;
   label?: string;
-  /** The figures are an even share of a sum the placement reports over several devices. */
+  /** The figures are estimated rather than the fitter's final per-device allocation. */
   estimated?: boolean;
   cap_bytes: number;
   lockable_cap_bytes: number;
