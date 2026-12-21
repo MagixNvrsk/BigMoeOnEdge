@@ -76,6 +76,7 @@ import io.bigmoeonedge.app.engine.planModelName
 import io.bigmoeonedge.app.engine.planDeviceWhyKey
 import io.bigmoeonedge.app.engine.planDeviceUseHintKeys
 import io.bigmoeonedge.app.engine.planMemoryPoolHintKey
+import io.bigmoeonedge.app.engine.planDeviceKindKey
 import java.util.Locale
 
 /**
@@ -453,6 +454,10 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                     out = if (i < used.lastIndex) Role.MEMORY else Role.COMPUTE,
                 ) {
                     if (d.badge.isNotEmpty()) JobBadge(d.badge)
+                    MatText(Words.t(planDeviceKindKey(d.kind)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                    if (d.backend.isNotBlank()) {
+                        MatText(Words.t("plan.device.backend", "backend" to d.backend), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                    }
                     if (d.uses.isNotEmpty()) {
                         planDeviceUseHintKeys(d.uses).forEach { key ->
                             MatText(Words.t(key), MaterialTheme.colorScheme.onSurfaceVariant)
