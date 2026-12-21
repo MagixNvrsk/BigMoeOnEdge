@@ -2818,6 +2818,15 @@ static void plan_view_tests() {
     check((*device_named(plan_view(hw, device_cache_plan("GPU1 cannot hold a cache beside the rest of the model")), "GPU0"))["why_code"] !=
               "device_cache_memory_limited",
           "plan view: a device-cache reason is not attributed to a different device");
+    Plan cache_rearmed = device_cache_plan("GPU0 cannot hold a cache beside the rest of the model");
+    Decision cache_arm;
+    cache_arm.knob = "device-cache-mb";
+    cache_arm.value = "1024";
+    cache_arm.source = Source::Measured;
+    cache_arm.reason = "GPU0 device cache was selected";
+    cache_rearmed.decisions.push_back(cache_arm);
+    check((*device_named(plan_view(hw, cache_rearmed), "GPU0"))["why_code"] != "device_cache_memory_limited",
+          "plan view: a newer device-cache selection supersedes an older refusal");
     check(v["devices_none"] == "" && v["devices_none_text"] == "", "plan view: devices, so no none line");
     const json & pools = v["memory"]["pools"];
     check(pools.size() == 1 && pools[0]["label"] == "This process" && pools[0]["rows"].size() == 3 &&
