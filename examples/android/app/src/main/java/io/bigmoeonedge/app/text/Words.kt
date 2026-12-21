@@ -2212,7 +2212,7 @@ object Words {
         "plan.device.badge.refused" to "Результаты не совпали",
         "plan.device.badge.unusable" to "Недоступно",
         "plan.device.badge.unused" to "Не используется",
-        "plan.device.state.cpuSelected" to "Для генерации выбран CPU",
+        "plan.device.state.cpuSelected" to "CPU участвует в генерации токенов",
         "plan.device.state.cpuReference" to "CPU служит точкой отсчёта",
         "plan.device.state.selected" to "Ускоритель выбран планировщиком",
         "plan.device.state.detected" to "Обнаружен, но не выбран",
