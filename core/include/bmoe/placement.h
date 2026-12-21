@@ -174,6 +174,9 @@ struct Placement {
     // projector's: what a plan leaves free on a device the fitter's projection does not place for,
     // the same way. Zero where the fitter did not run.
     uint64_t device_margin_bytes = 0;
+
+    // Actual model blocks the fitter leaves on the host (not the output/head slots).
+    uint32_t host_layer_count = 0;
 };
 
 } // namespace bmoe
