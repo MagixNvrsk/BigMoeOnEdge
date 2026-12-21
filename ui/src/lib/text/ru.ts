@@ -1314,6 +1314,7 @@ export const ru = {
   'plan.device.rate.reference': 'Основной процессор — точка отсчёта',
   'plan.device.rate.unmeasured': 'Не измерено при обработке запроса',
   'plan.device.use.layers': 'Слои модели',
+  'machine.device.layers': 'Назначено слоёв: {count}',
   'plan.device.use.prompt': 'Обработка запроса',
   'plan.device.use.tokens': 'Генерация токенов',
   'plan.device.why.armedForPrompt': 'Для обработки запроса выбран ускоритель {device}.',
