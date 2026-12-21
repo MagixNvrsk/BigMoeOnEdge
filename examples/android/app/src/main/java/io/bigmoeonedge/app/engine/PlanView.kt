@@ -119,6 +119,7 @@ fun planDeviceWhyKey(whyCode: String): String = when (whyCode) {
     "device_speed_unmeasured" -> "plan.device.why.speedUnmeasured"
     "device_memory_limited" -> "plan.device.why.memoryLimited"
     "device_model_load_failed" -> "plan.device.why.modelLoadFailed"
+    "device_operator_setting" -> "plan.device.why.operatorSetting"
     else -> "plan.device.why.unknown"
 }
 
