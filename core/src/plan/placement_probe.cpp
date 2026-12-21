@@ -327,6 +327,7 @@ Placement probe_placement(const char * model_path,
     // Anything else went to a device and is not the streamer's to serve.
     const uint32_t n_layer = model.n_layer;
     const LayerSlots slots = layer_slots(pl.n_gpu_layers, model);
+    pl.host_layer_count = slots.host_blocks();
 
     std::vector<bool> host(n_layer, false);
     for (uint32_t il = 0; il < slots.host_blocks(); ++il)
