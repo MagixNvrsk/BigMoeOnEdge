@@ -407,6 +407,8 @@ data class PlanResult(
                     name = it.optString("name"),
                     description = it.optString("description"),
                     cpu = it.optBoolean("cpu"),
+                    layerCount = it.optInt("layer_count", 0),
+                    layerCountKnown = it.optBoolean("layer_count_known", false),
                     promptRatio = promptRatio,
                     rateText = when {
                         it.optBoolean("cpu") -> Words.t("plan.device.rate.reference")
@@ -522,6 +524,8 @@ data class PlanDevice(
     val name: String,
     val description: String,
     val cpu: Boolean,
+    val layerCount: Int = 0,
+    val layerCountKnown: Boolean = false,
     val promptRatio: Double,
     val rateText: String,
     val status: String,
