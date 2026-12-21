@@ -379,14 +379,21 @@ json memory_json(const HardwareProfile & hw, const Plan & plan) {
     for (const ComputeDevice & d : hw.devices)
         if (has_layers(plan, d)) placed.push_back(&d);
     for (const ComputeDevice * d : placed) {
-        // The placement reports one device's compute buffers by name and its weights and context
-        // only summed over the devices it placed on. With one device that sum is that device's;
-        // with several it is shared out evenly, and the pool says so.
+        // Use the fitter's per-device allocations only while they still describe the final
+        // placement. A device-tier rule can move expert weights back to the host, invalidating
+        // those raw projections; then retain the aggregate fallback and label it estimated.
         const uint64_t n = placed.size();
-        const uint64_t compute = pl.device_compute_of(d->name);
+        const auto at = std::find(pl.projected_devices.begin(), pl.projected_devices.end(), d->name);
+        const size_t ix = at == pl.projected_devices.end() ? pl.projected_devices.size()
+                                                           : (size_t) std::distance(pl.projected_devices.begin(), at);
+        const bool exact = pl.device_memory_breakdown_exact && ix < pl.projected_model_bytes.size() &&
+                           ix < pl.projected_context_bytes.size() && ix < pl.projected_compute_bytes.size();
+        const uint64_t compute = exact ? pl.projected_compute_bytes[ix] : pl.device_compute_of(d->name);
         const uint64_t fixed = pl.device_compute_bytes + pl.device_context_bytes;
-        const uint64_t weights = (pl.device_bytes > fixed ? pl.device_bytes - fixed : 0) / n;
-        const uint64_t context = pl.device_context_bytes / n;
+        const uint64_t weights = exact ? pl.projected_model_bytes[ix] +
+                                             (d == placed.front() ? pl.device_beside_bytes : 0)
+                                       : (pl.device_bytes > fixed ? pl.device_bytes - fixed : 0) / n;
+        const uint64_t context = exact ? pl.projected_context_bytes[ix] : pl.device_context_bytes / n;
         json drows = json::array();
         if (weights) drows.push_back(row_json("layers", weights, false, false, true));
         if (compute + context) drows.push_back(row_json("context and compute", compute + context, false, false));
@@ -396,7 +403,7 @@ json memory_json(const HardwareProfile & hw, const Plan & plan) {
                          {"lockable_cap_bytes", 0},
                          {"held_bytes", weights + compute + context},
                          {"locked_bytes", 0},
-                         {"estimated", n > 1},
+                         {"estimated", !exact},
                          {"rows", drows}});
     }
     return json{{"pools", pools}};
