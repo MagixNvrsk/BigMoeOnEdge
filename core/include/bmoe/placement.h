@@ -129,7 +129,14 @@ struct Placement {
     // they were projected at. A device the fitter did not project for (one it never places layers
     // on) has no part: the sum above describes other devices' graphs, not its own.
     std::vector<std::string> projected_devices;
+    // Per-device fitter projections, aligned with projected_devices. These are raw allocations,
+    // not even shares of the aggregate totals.
+    std::vector<uint64_t> projected_model_bytes;
+    std::vector<uint64_t> projected_context_bytes;
     std::vector<uint64_t> projected_compute_bytes;
+    // True only while these projections still describe the final placement. Rules that move
+    // layers or expert weights must clear it rather than presenting stale per-device figures.
+    bool device_memory_breakdown_exact = false;
     // The part of `device_compute_bytes` that is the named device's, at this placement's width.
     uint64_t device_compute_of(const std::string & device) const;
 
