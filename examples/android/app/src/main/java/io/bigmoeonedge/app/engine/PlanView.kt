@@ -112,3 +112,14 @@ fun planDeviceWhyKey(whyCode: String): String = when (whyCode) {
     "armed_for_prompt" -> "plan.device.why.armedForPrompt"
     else -> "plan.device.why.unknown"
 }
+
+
+/** Localized explanatory keys for the planner's actual work phases. Unknown codes are omitted. */
+fun planDeviceUseHintKeys(uses: List<String>): List<String> = uses.distinct().mapNotNull { use ->
+    when (use) {
+        "layers" -> "plan.device.use.detail.layers"
+        "prompt" -> "plan.device.use.detail.prompt"
+        "tokens" -> "plan.device.use.detail.tokens"
+        else -> null
+    }
+}
