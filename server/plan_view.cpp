@@ -202,6 +202,14 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             }
         }
         if (!uses.empty()) status = "used";
+        // Stable client state derived only from planner facts. "detected" means registered
+        // but not selected; it does not imply every model-specific check passed.
+        const char * state_code =
+            d.is_cpu ? (std::find(uses.begin(), uses.end(), "tokens") != uses.end() ? "cpu_selected" : "cpu_reference")
+            : status == "unusable" ? "probe_failed"
+            : status == "refused" ? "results_mismatch"
+            : status == "used" ? "selected"
+            : "detected";
         out.push_back({{"name", d.name},
                        {"description", d.description},
                        {"backend", d.backend},
@@ -214,6 +222,7 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
                        {"rate_text", rate_text(d, prompt_ratio)},
                        {"uses", uses},
                        {"status", status},
+                       {"state_code", state_code},
                        {"badge", device_badge(uses, status)},
                        {"why", why},
                        {"why_code", why_code},
