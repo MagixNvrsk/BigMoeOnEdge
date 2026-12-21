@@ -1652,6 +1652,7 @@ unusable instead of ending the server; `--no-isolated-probes` runs them in-proce
                        "rows": [{"name": "dense", "label": "Dense", "bytes": 1932735283,
                                  "locked": false, "in_turn": false}]}]},
  "devices": [{"name": "CPU", "description": "...", "cpu": true, "own_memory": false, "memory_total": 0,
+              "layer_count": 0, "layer_count_known": true,
               "prompt_ratio": 1.0, "token_ratio": 1.0, "rate_text": "The reference",
               "uses": ["prompt", "tokens"], "status": "used", "badge": "Prompt and tokens",
               "why": "The host: every rate is measured against it.", "why_code": "host", "why_device": ""}],
@@ -1718,7 +1719,10 @@ A stage or role the server adds can therefore reach every UI without changing th
   devices; with one device its figures are that device's own.
 - `devices` is every device the plan saw, the host included: its rate against the host on a
   prompt-wide matmul (`prompt_ratio`, in words `rate_text`) and on one token (`token_ratio`), 0
-  when unmeasured; `uses`, which of `prompt`, `tokens`, `layers` it does in this run; `status`,
+  when unmeasured; `layer_count` and `layer_count_known`, the exact number of layers assigned to this device
+  by the resolved split (including 0 for a device left out) and whether that count is known. The count is
+  unknown when the fitter did not run, its shared-memory placement was not applied, or the all-layers
+  sentinel did not provide a per-device count; `uses`, which of `prompt`, `tokens`, `layers` it does in this run; `status`,
   `used`, `unused`, `refused` (its results did not match the host's) or `unusable` (its probe did
   not come back); `badge`, the role in words; `why`, the English fallback sentence. `why_code` is one
   of `host`, `whole_model`, `unusable_probe`, `unusable_reason`, `prompt_same_results`,
