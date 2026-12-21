@@ -2721,6 +2721,12 @@ static void plan_view_tests() {
     pinned.kept_by_setting = "gpu-layers";
     check((*device_named(plan_view(hw, pinned), "GPU0"))["why_code"] == "device_operator_setting",
           "plan view: an operator-pinned setting is distinguished from automatic rejection");
+    HardwareProfile pinned_discrete_hw = hw;
+    for (ComputeDevice & d : pinned_discrete_hw.devices)
+        if (d.name == "GPU0") d.shares_host_memory = Tri::No;
+    const json pinned_discrete_view = plan_view(pinned_discrete_hw, pinned);
+    check((*device_named(pinned_discrete_view, "GPU0"))["why_code"] != "device_operator_setting",
+          "plan view: a shared-memory rule does not misattribute a discrete device exclusion");
     Plan unarmed = plan;
     unarmed.config.prefill.device.clear();
     const json unarmed_view = plan_view(hw, unarmed);
