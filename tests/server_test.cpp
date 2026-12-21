@@ -2815,6 +2815,9 @@ static void plan_view_tests() {
     check((*device_named(plan_view(hw, device_cache_plan("GPU0 was not past the 10% margin")), "GPU0"))["why_code"] ==
               "device_cache_not_faster",
           "plan view: a device cache that misses the planner's performance margin is explained");
+    check((*device_named(plan_view(hw, device_cache_plan("GPU0 computes this model's experts at 100 GiB/s; the fitter's placement wins past the 10% margin")), "GPU0"))["why_code"] ==
+              "device_cache_existing_plan_preferred",
+          "plan view: a faster existing multi-device placement is not mislabeled as CPU preference");
     check((*device_named(plan_view(hw, device_cache_plan("GPU1 cannot hold a cache beside the rest of the model")), "GPU0"))["why_code"] !=
               "device_cache_memory_limited",
           "plan view: a device-cache reason is not attributed to a different device");
