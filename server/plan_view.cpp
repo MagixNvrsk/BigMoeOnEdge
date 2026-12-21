@@ -303,7 +303,7 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             : "detected";
         const auto layer_split = std::find_if(plan.config.device_split.begin(), plan.config.device_split.end(),
                                                [&](const auto & entry) { return entry.first == d.name; });
-        const bool layer_count_known = plan.placement.fitted && !plan.placement.shared_memory_placement &&
+        const bool layer_count_known = !d.is_cpu && plan.placement.fitted && !plan.placement.shared_memory_placement &&
                                        plan.config.n_gpu_layers >= 0 &&
                                        (plan.config.n_gpu_layers == 0 || !plan.config.device_split.empty());
         const uint32_t layer_count = layer_split == plan.config.device_split.end() ? 0 : layer_split->second;
