@@ -431,6 +431,7 @@ data class PlanResult(
                     picture = PlanPicture.of(it.optJSONObject("picture")),
                     uses = uses,
                     whyCode = it.optString("why_code"),
+                    stateCode = it.optString("state_code"),
                 )
             },
             devicesNoneText = when (o.optString("devices_none")) {
@@ -534,6 +535,8 @@ data class PlanDevice(
     val uses: List<String> = emptyList(),
     /** Stable planner reason code; free-form explanation stays out of diagnostic logs. */
     val whyCode: String = "",
+    /** Evidence-based planner state: selected, detected, probe_failed, results_mismatch, cpu_selected, cpu_reference. */
+    val stateCode: String = "",
 )
 
 /**
