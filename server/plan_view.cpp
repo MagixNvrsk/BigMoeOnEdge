@@ -403,7 +403,7 @@ json memory_json(const HardwareProfile & hw, const Plan & plan) {
                          {"lockable_cap_bytes", 0},
                          {"held_bytes", weights + compute + context},
                          {"locked_bytes", 0},
-                         {"estimated", !exact},
+                         {"estimated", !exact && n > 1},
                          {"rows", drows}});
     }
     return json{{"pools", pools}};
