@@ -1293,7 +1293,7 @@ export const ru = {
   'plan.device.badge.refused': 'Результаты не совпали',
   'plan.device.badge.unusable': 'Недоступно',
   'plan.device.badge.unused': 'Не используется',
-  'plan.device.state.cpuSelected': 'Для генерации выбран CPU',
+  'plan.device.state.cpuSelected': 'CPU участвует в генерации токенов',
   'plan.device.state.cpuReference': 'CPU служит точкой отсчёта',
   'plan.device.state.selected': 'Ускоритель выбран планировщиком',
   'plan.device.state.detected': 'Обнаружен, но не выбран',
