@@ -158,7 +158,10 @@ std::string excluded_device_why_code(const Plan & plan, const ComputeDevice & de
 // that decision names this device, while global operator/cache choices remain global.
 std::string prefill_device_why_code(const Plan & plan, const ComputeDevice & device) {
     for (auto it = plan.decisions.rbegin(); it != plan.decisions.rend(); ++it) {
-        if (it->knob != "prefill-device" || it->value != "off") continue;
+        if (it->knob != "prefill-device") continue;
+        // The newest prefill decision wins. Do not resurrect an older refusal if a later
+        // decision armed a device.
+        if (it->value != "off") return "";
         const std::string & reason = it->reason;
         if (it->source == Source::Operator && reason.find("set by the caller; the planner leaves it alone") != std::string::npos)
             return "prefill_disabled_by_setting";
