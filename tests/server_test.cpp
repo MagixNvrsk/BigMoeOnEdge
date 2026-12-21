@@ -2786,6 +2786,38 @@ static void plan_view_tests() {
     prefill_pinned_off.decisions.push_back(pinned_off_decision);
     check((*device_named(plan_view(hw, prefill_pinned_off), "GPU0"))["why_code"] == "prefill_disabled_by_setting",
           "plan view: a caller-disabled prefill has a distinct reason");
+
+    const auto device_cache_plan = [&](const std::string & reason) {
+        Plan p = unarmed;
+        Decision decision;
+        decision.knob = "device-cache-mb";
+        decision.value = "0";
+        decision.source = Source::Derived;
+        decision.reason = reason;
+        p.decisions.push_back(decision);
+        return p;
+    };
+    check((*device_named(plan_view(hw, device_cache_plan("GPU0 cannot hold a cache beside the rest of the model.")), "GPU0"))["why_code"] ==
+              "device_cache_memory_limited",
+          "plan view: a device cache that cannot fit beside model allocations has a specific reason");
+    check((*device_named(plan_view(hw, device_cache_plan("a cache of experts on GPU0 could hold 1 GiB, under this model's token cycle of 2 GiB")), "GPU0"))["why_code"] ==
+              "device_cache_too_small",
+          "plan view: a cache below one token cycle is distinguished");
+    check((*device_named(plan_view(hw, device_cache_plan("GPU0 cannot compute the experts from a cache in its memory")), "GPU0"))["why_code"] ==
+              "device_cache_unsupported",
+          "plan view: a backend that cannot compute from its cache is distinguished");
+    check((*device_named(plan_view(hw, device_cache_plan("GPU0 cache loads with the device cache failed on this machine")), "GPU0"))["why_code"] ==
+              "device_cache_load_failed",
+          "plan view: a failed device-cache load is distinguished");
+    check((*device_named(plan_view(hw, device_cache_plan("GPU0 serves a request at least as fast as the device cache")), "GPU0"))["why_code"] ==
+              "device_cache_host_preferred",
+          "plan view: the host winning the device-cache comparison is explained");
+    check((*device_named(plan_view(hw, device_cache_plan("GPU0 was not past the 10% margin")), "GPU0"))["why_code"] ==
+              "device_cache_not_faster",
+          "plan view: a device cache that misses the planner's performance margin is explained");
+    check((*device_named(plan_view(hw, device_cache_plan("GPU1 cannot hold a cache beside the rest of the model")), "GPU0"))["why_code"] !=
+              "device_cache_memory_limited",
+          "plan view: a device-cache reason is not attributed to a different device");
     check(v["devices_none"] == "" && v["devices_none_text"] == "", "plan view: devices, so no none line");
     const json & pools = v["memory"]["pools"];
     check(pools.size() == 1 && pools[0]["label"] == "This process" && pools[0]["rows"].size() == 3 &&
