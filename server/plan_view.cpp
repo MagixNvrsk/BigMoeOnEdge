@@ -153,6 +153,30 @@ std::string excluded_device_why_code(const Plan & plan, const ComputeDevice & de
     return "";
 }
 
+// Explain why an otherwise eligible device did not receive the prompt pass. The
+// planner's prefill decision is authoritative; device-specific reasons are shown only when
+// that decision names this device, while global operator/cache choices remain global.
+std::string prefill_device_why_code(const Plan & plan, const ComputeDevice & device) {
+    for (auto it = plan.decisions.rbegin(); it != plan.decisions.rend(); ++it) {
+        if (it->knob != "prefill-device" || it->value != "off") continue;
+        const std::string & reason = it->reason;
+        if (it->source == Source::Operator && reason.find("set by the caller; the planner leaves it alone") != std::string::npos)
+            return "prefill_disabled_by_setting";
+        if (reason.find("a device expert cache is set") != std::string::npos)
+            return "prefill_cache_conflict";
+        if (reason.find(device.name) == std::string::npos) return "";
+        if (reason.find("even one layer of this model takes there: refused on memory") != std::string::npos)
+            return "prefill_memory_limited";
+        if (reason.find("expert cache is worth more than") != std::string::npos)
+            return "prefill_cache_priority";
+        if (reason.find("would still hold") != std::string::npos ||
+            reason.find("does not fit what the process may hold") != std::string::npos)
+            return "prefill_memory_tradeoff";
+        return "";
+    }
+    return "";
+}
+
 json devices_json(const HardwareProfile & hw, const Plan & plan) {
     const std::string & armed = plan.config.prefill.device;
     const std::vector<std::string> prompt = prompt_devices(hw, plan);
@@ -211,7 +235,7 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             } else if (const std::string excluded = excluded_device_why_code(plan, d); !excluded.empty()) {
                 why_code = excluded;
                 why = "The planner excluded this device for the current model.";
-            } else if (!own_memory(d) && !plan.kept_by_setting.empty()) {
+            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {\n                why_code = prefill_reason;\n                why = "The planner kept prompt processing on the CPU for this reason.";\n            } else if (!own_memory(d) && !plan.kept_by_setting.empty()) {
                 // kept_by_setting is set by the shared-memory whole-model rule. It does not explain
                 // why a discrete-memory device was left unused by the placement fitter.
                 why_code = "device_operator_setting";
