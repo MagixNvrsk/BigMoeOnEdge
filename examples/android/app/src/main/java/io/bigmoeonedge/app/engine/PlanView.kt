@@ -131,6 +131,18 @@ fun planMemoryPoolHintKey(poolName: String): String =
     else "plan.android.memoryHint.device"
 
 
+/** Explicit device state supplied by the native planner; unknown codes remain unknown. */
+fun planDeviceStateKey(stateCode: String): String = when (stateCode) {
+    "cpu_selected" -> "plan.device.state.cpuSelected"
+    "cpu_reference" -> "plan.device.state.cpuReference"
+    "selected" -> "plan.device.state.selected"
+    "detected" -> "plan.device.state.detected"
+    "probe_failed" -> "plan.device.state.probeFailed"
+    "results_mismatch" -> "plan.device.state.resultsMismatch"
+    else -> "plan.device.state.unknown"
+}
+
+
 /** The planner's device kind is a closed protocol field; unknown values stay explicitly unknown. */
 fun planDeviceKindKey(kind: String): String = when (kind) {
     "cpu" -> "plan.device.kind.cpu"
