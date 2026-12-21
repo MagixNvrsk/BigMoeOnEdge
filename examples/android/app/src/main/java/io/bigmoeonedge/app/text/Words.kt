@@ -750,7 +750,7 @@ object Words {
         "plan.device.badge.refused" to "Wrong results",
         "plan.device.badge.unusable" to "Unusable",
         "plan.device.badge.unused" to "Not used",
-        "plan.device.state.cpuSelected" to "CPU selected for token generation",
+        "plan.device.state.cpuSelected" to "CPU participates in token generation",
         "plan.device.state.cpuReference" to "CPU is the reference device",
         "plan.device.state.selected" to "Accelerator selected by the planner",
         "plan.device.state.detected" to "Detected, not selected",
