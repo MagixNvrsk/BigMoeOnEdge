@@ -44,6 +44,15 @@ command-line flag or an internal field: the engine writes `{key}` placeholders f
 table and the server renders them once, where the message leaves it (`bmoe-cli` renders the same
 placeholders as flags).
 
+### Per-device memory breakdown
+
+Each device memory pool may include `estimated: true`. In that case, its rows are a fallback
+share of aggregate placement totals and must not be read as a measured allocation for that
+individual device. When `estimated` is false, the model, context and compute rows come from
+the capacity fitter's per-device projection for the final placement. A rule that moves expert
+weights between devices and the host invalidates that projection, so the server falls back to
+estimated figures. These are planner projections, not live physical-memory readings.
+
 ## Security model
 
 The server is a local program for one person, and it is protected as one. What it defends against
