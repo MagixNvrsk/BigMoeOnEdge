@@ -2709,6 +2709,8 @@ static void plan_view_tests() {
               (*device_named(split_view, "GPU1"))["layer_count"] == 5 &&
               (*device_named(split_view, "GPU2"))["layer_count"] == 0,
           "plan view: each accelerator reports its exact fitted layer count, including an unused device");
+    check((*device_named(split_view, "CPU"))["layer_count_known"] == false,
+          "plan view: host layers are not mislabeled as accelerator-assigned layers");
     Plan no_split = plan;
     no_split.placement.fitted = false;
     check((*device_named(plan_view(hw, no_split), "GPU0"))["layer_count_known"] == false,
