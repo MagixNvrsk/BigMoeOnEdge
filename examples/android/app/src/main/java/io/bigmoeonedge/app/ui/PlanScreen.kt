@@ -406,6 +406,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
         )
         val host = p.pools.firstOrNull { it.name == "host" } ?: p.pools.firstOrNull()
         val used = p.devices.filter { it.status == "used" }
+        if (p.devicesNoneText.isNotEmpty()) MatText(p.devicesNoneText, modifier = Modifier.padding(top = 8.dp))
         var memoryOpen by remember { mutableStateOf(false) }
         val held = f.heldBytes?.let { formatBytes(it) }
         MatPart(
@@ -471,7 +472,6 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
             }
             MatConnector(Role.COMPUTE, "")
         } else {
-            if (p.devicesNoneText.isNotEmpty()) MatText(p.devicesNoneText, modifier = Modifier.padding(top = 8.dp))
             MatConnector(Role.MEMORY, "")
         }
         MatSpeed(f, p.fromLastLoad)
