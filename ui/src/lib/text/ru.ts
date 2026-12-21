@@ -1457,6 +1457,8 @@ export const ru = {
   'plan.android.memoryHeld': '{unit} занято',
   'plan.android.memoryEvenShare': 'Равная доля общей памяти устройств',
   'plan.android.memoryEvenShareSuffix': ' (равная доля общей памяти устройств)',
+  'plan.android.memoryHint.host': 'Это бюджет оперативной памяти для планировщика, а не текущее количество свободной RAM телефона.',
+  'plan.android.memoryHint.device': 'Это бюджет памяти в планировщике, а не показание физически свободной видеопамяти GPU.',
   'plan.android.close': 'Закрыть',
   'plan.android.open': 'Открыть',
   'plan.android.laneOn': '{label}: {devices}',
