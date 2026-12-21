@@ -264,7 +264,10 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             } else if (const std::string excluded = excluded_device_why_code(plan, d); !excluded.empty()) {
                 why_code = excluded;
                 why = "The planner excluded this device for the current model.";
-            } else if (const std::string cache_reason = device_cache_why_code(plan, d); !cache_reason.empty()) {\n                why_code = cache_reason;\n                why = "The planner kept the existing expert placement instead of using a device cache.";\n            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {
+            } else if (const std::string cache_reason = device_cache_why_code(plan, d); !cache_reason.empty()) {
+                why_code = cache_reason;
+                why = "The planner kept the existing expert placement instead of using a device cache.";
+            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {
                 why_code = prefill_reason;
                 why = "The planner kept prompt processing on the CPU for this reason.";
             } else if (!own_memory(d) && !plan.kept_by_setting.empty()) {
