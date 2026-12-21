@@ -2701,6 +2701,7 @@ static void plan_view_tests() {
           "plan view: wrong results refuse");
     Plan split_plan = plan;
     split_plan.placement.fitted = true;
+    split_plan.placement.host_layer_count = 3;
     split_plan.config.n_gpu_layers = 12;
     split_plan.config.device_split = {{"GPU0", 7}, {"GPU1", 5}};
     const json split_view = plan_view(hw, split_plan);
@@ -2709,8 +2710,9 @@ static void plan_view_tests() {
               (*device_named(split_view, "GPU1"))["layer_count"] == 5 &&
               (*device_named(split_view, "GPU2"))["layer_count"] == 0,
           "plan view: each accelerator reports its exact fitted layer count, including an unused device");
-    check((*device_named(split_view, "CPU"))["layer_count_known"] == false,
-          "plan view: host layers are not mislabeled as accelerator-assigned layers");
+    check((*device_named(split_view, "CPU"))["layer_count_known"] == true &&
+              (*device_named(split_view, "CPU"))["layer_count"] == 3,
+          "plan view: host-resident layer count is reported separately from accelerator splits");
     Plan no_split = plan;
     no_split.placement.fitted = false;
     check((*device_named(plan_view(hw, no_split), "GPU0"))["layer_count_known"] == false,
@@ -2719,6 +2721,10 @@ static void plan_view_tests() {
     all_layers.config.n_gpu_layers = -1;
     check((*device_named(plan_view(hw, all_layers), "GPU0"))["layer_count_known"] == false,
           "plan view: an all-layers sentinel is not misreported as an exact per-device count");
+    Plan shared_placement = split_plan;
+    shared_placement.placement.shared_memory_placement = true;
+    check((*device_named(plan_view(hw, shared_placement), "CPU"))["layer_count_known"] == false,
+          "plan view: an unapplied shared-memory projection is not reported as a real layer split");
     const json * d = device_named(v, "GPU2");
     check(d && (*d)["status"] == "unusable" && (*d)["why"] == "the probe ended without an answer" &&
               (*d)["why_code"] == "unusable_reason",
