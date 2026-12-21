@@ -1541,6 +1541,11 @@ export const en = {
   'plan.device.why.memoryLimited': "There is not enough device memory for this model's layers.",
   'plan.device.why.modelLoadFailed': 'Loading this model on the device failed previously.',
   'plan.device.why.operatorSetting': 'A setting you configured keeps this model off the device.',
+  'plan.device.why.prefillMemoryLimited': 'The device does not have enough free memory for even one prompt-processing layer.',
+  'plan.device.why.prefillCachePriority': 'The planner keeps the expert cache because it benefits token generation more than device-based prompt processing.',
+  'plan.device.why.prefillMemoryTradeoff': 'Prompt processing on this device would consume memory reserved for the model or expert cache.',
+  'plan.device.why.prefillCacheConflict': 'A device expert cache is active; the planner does not combine it with a separate prompt device.',
+  'plan.device.why.prefillDisabledBySetting': 'Prompt acceleration is disabled by a setting you chose.',
 
   'plan.device.why.host': 'The host CPU is the reference for every measured rate.',
   'plan.device.why.layers': 'Stores model layers in its own memory and computes them for every token.',
