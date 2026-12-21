@@ -238,7 +238,10 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             } else if (const std::string excluded = excluded_device_why_code(plan, d); !excluded.empty()) {
                 why_code = excluded;
                 why = "The planner excluded this device for the current model.";
-            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {\n                why_code = prefill_reason;\n                why = "The planner kept prompt processing on the CPU for this reason.";\n            } else if (!own_memory(d) && !plan.kept_by_setting.empty()) {
+            } else if (const std::string prefill_reason = prefill_device_why_code(plan, d); !prefill_reason.empty()) {
+                why_code = prefill_reason;
+                why = "The planner kept prompt processing on the CPU for this reason.";
+            } else if (!own_memory(d) && !plan.kept_by_setting.empty()) {
                 // kept_by_setting is set by the shared-memory whole-model rule. It does not explain
                 // why a discrete-memory device was left unused by the placement fitter.
                 why_code = "device_operator_setting";
