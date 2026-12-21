@@ -1050,7 +1050,7 @@ export const en = {
   'machine.memory.name': 'Memory: {size}',
   'machine.memory.free': '{size} free for a model now',
   'machine.device.own': '{size} of its own',
-  'machine.device.layers': '{count} layers assigned',
+  'machine.device.layers': '{count} model layers',
   'machine.photo': 'Photo',
   'machine.path': 'The parts of this machine, one step each',
   'machine.step.of': 'Step {n} of {total}',
