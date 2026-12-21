@@ -110,6 +110,15 @@ fun planDeviceWhyKey(whyCode: String): String = when (whyCode) {
     "not_measured" -> "plan.device.why.notMeasured"
     "prompt_follows_layers" -> "plan.device.why.promptFollowsLayers"
     "armed_for_prompt" -> "plan.device.why.armedForPrompt"
+    "device_probe_failed" -> "plan.device.why.probeFailed"
+    "device_results_mismatch" -> "plan.device.why.resultsMismatch"
+    "device_results_unverified" -> "plan.device.why.resultsUnverified"
+    "device_format_unsupported" -> "plan.device.why.formatUnsupported"
+    "device_cache_unsupported" -> "plan.device.why.cacheUnsupported"
+    "device_layout_incompatible" -> "plan.device.why.layoutIncompatible"
+    "device_speed_unmeasured" -> "plan.device.why.speedUnmeasured"
+    "device_memory_limited" -> "plan.device.why.memoryLimited"
+    "device_model_load_failed" -> "plan.device.why.modelLoadFailed"
     else -> "plan.device.why.unknown"
 }
 
