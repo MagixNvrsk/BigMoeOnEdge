@@ -380,6 +380,7 @@ Placement probe_placement(const char * model_path,
         const HostDense dense = host_dense_of(model, slots);
         pl.host_resident_bytes = dense.bytes + (uint64_t) cpu.context + (uint64_t) cpu.compute;
         pl.host_table_bytes = dense.tables;
+        pl.device_memory_breakdown_exact = true;
         for (size_t i = 0; i + 1 < dm.size(); ++i) {
             const uint64_t used = (uint64_t) dm[i].model + (uint64_t) dm[i].context + (uint64_t) dm[i].compute;
             pl.device_bytes += used;
@@ -397,8 +398,10 @@ Placement probe_placement(const char * model_path,
             }
             pl.device_compute_bytes += (uint64_t) dm[i].compute;
             pl.device_context_bytes += (uint64_t) dm[i].context;
-            if (dm[i].compute && i < devs.size() && ggml_backend_dev_name(devs[i])) {
+            if (used && i < devs.size() && ggml_backend_dev_name(devs[i])) {
                 pl.projected_devices.push_back(ggml_backend_dev_name(devs[i]));
+                pl.projected_model_bytes.push_back((uint64_t) dm[i].model);
+                pl.projected_context_bytes.push_back((uint64_t) dm[i].context);
                 pl.projected_compute_bytes.push_back((uint64_t) dm[i].compute);
             }
         }
