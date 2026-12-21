@@ -301,6 +301,12 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             : status == "refused" ? "results_mismatch"
             : status == "used" ? "selected"
             : "detected";
+        const auto layer_split = std::find_if(plan.config.device_split.begin(), plan.config.device_split.end(),
+                                               [&](const auto & entry) { return entry.first == d.name; });
+        const bool layer_count_known = plan.placement.fitted && !plan.placement.shared_memory_placement &&
+                                       plan.config.n_gpu_layers >= 0 &&
+                                       (plan.config.n_gpu_layers == 0 || !plan.config.device_split.empty());
+        const uint32_t layer_count = layer_split == plan.config.device_split.end() ? 0 : layer_split->second;
         out.push_back({{"name", d.name},
                        {"description", d.description},
                        {"backend", d.backend},
@@ -308,6 +314,8 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
                        {"cpu", d.is_cpu},
                        {"own_memory", own_memory(d)},
                        {"memory_total", d.memory_total},
+                       {"layer_count", layer_count},
+                       {"layer_count_known", layer_count_known},
                        {"prompt_ratio", prompt_ratio},
                        {"token_ratio", token_ratio},
                        {"rate_text", rate_text(d, prompt_ratio)},
