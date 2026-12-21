@@ -129,3 +129,12 @@ fun planDeviceUseHintKeys(uses: List<String>): List<String> = uses.distinct().ma
 fun planMemoryPoolHintKey(poolName: String): String =
     if (poolName == "host") "plan.android.memoryHint.host"
     else "plan.android.memoryHint.device"
+
+
+/** The planner's device kind is a closed protocol field; unknown values stay explicitly unknown. */
+fun planDeviceKindKey(kind: String): String = when (kind) {
+    "cpu" -> "plan.device.kind.cpu"
+    "card" -> "plan.device.kind.card"
+    "shared" -> "plan.device.kind.shared"
+    else -> "plan.device.kind.unknown"
+}
