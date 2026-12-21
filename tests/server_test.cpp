@@ -2732,6 +2732,51 @@ static void plan_view_tests() {
     const json unarmed_view = plan_view(hw, unarmed);
     check((*device_named(unarmed_view, "GPU0"))["why_code"] == "prompt_follows_layers",
           "plan view: an unarmed device explains that the prompt follows layer placement");
+    Plan prefill_memory = unarmed;
+    Decision memory_decision;
+    memory_decision.knob = "prefill-device";
+    memory_decision.value = "off";
+    memory_decision.source = Source::Measured;
+    memory_decision.reason = "GPU0 computes a wide prefill and has too little free memory: even one layer of this model takes there: refused on memory";
+    prefill_memory.decisions.push_back(memory_decision);
+    check((*device_named(plan_view(hw, prefill_memory), "GPU0"))["why_code"] == "prefill_memory_limited",
+          "plan view: prefill memory refusal is attributed to the named device");
+    Plan prefill_cache = unarmed;
+    Decision cache_decision;
+    cache_decision.knob = "prefill-device";
+    cache_decision.value = "off";
+    cache_decision.source = Source::Measured;
+    cache_decision.reason = "GPU0 computes a wide prefill, but the expert cache is worth more than GPU0";
+    prefill_cache.decisions.push_back(cache_decision);
+    check((*device_named(plan_view(hw, prefill_cache), "GPU0"))["why_code"] == "prefill_cache_priority",
+          "plan view: keeping the expert cache has a distinct prefill reason");
+    Plan prefill_tradeoff = unarmed;
+    Decision tradeoff_decision;
+    tradeoff_decision.knob = "prefill-device";
+    tradeoff_decision.value = "off";
+    tradeoff_decision.source = Source::Derived;
+    tradeoff_decision.reason = "GPU0 would still hold more memory than this process may hold";
+    prefill_tradeoff.decisions.push_back(tradeoff_decision);
+    check((*device_named(plan_view(hw, prefill_tradeoff), "GPU0"))["why_code"] == "prefill_memory_tradeoff",
+          "plan view: prefill memory tradeoff has its own reason");
+    Plan prefill_conflict = unarmed;
+    Decision conflict_decision;
+    conflict_decision.knob = "prefill-device";
+    conflict_decision.value = "off";
+    conflict_decision.source = Source::Derived;
+    conflict_decision.reason = "a device expert cache is set, which keeps the layers on their device";
+    prefill_conflict.decisions.push_back(conflict_decision);
+    check((*device_named(plan_view(hw, prefill_conflict), "GPU0"))["why_code"] == "prefill_cache_conflict",
+          "plan view: an expert cache conflict is distinguished");
+    Plan prefill_pinned_off = unarmed;
+    Decision pinned_off_decision;
+    pinned_off_decision.knob = "prefill-device";
+    pinned_off_decision.value = "off";
+    pinned_off_decision.source = Source::Operator;
+    pinned_off_decision.reason = "set by the caller; the planner leaves it alone";
+    prefill_pinned_off.decisions.push_back(pinned_off_decision);
+    check((*device_named(plan_view(hw, prefill_pinned_off), "GPU0"))["why_code"] == "prefill_disabled_by_setting",
+          "plan view: a caller-disabled prefill has a distinct reason");
     check(v["devices_none"] == "" && v["devices_none_text"] == "", "plan view: devices, so no none line");
     const json & pools = v["memory"]["pools"];
     check(pools.size() == 1 && pools[0]["label"] == "This process" && pools[0]["rows"].size() == 3 &&
