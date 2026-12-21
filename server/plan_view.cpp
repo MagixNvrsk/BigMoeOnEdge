@@ -211,6 +211,9 @@ json devices_json(const HardwareProfile & hw, const Plan & plan) {
             } else if (const std::string excluded = excluded_device_why_code(plan, d); !excluded.empty()) {
                 why_code = excluded;
                 why = "The planner excluded this device for the current model.";
+            } else if (!plan.kept_by_setting.empty()) {
+                why_code = "device_operator_setting";
+                why = "A setting supplied by the caller keeps the model off this device.";
             } else if (prompt_ratio == 0) {
                 why_code = "not_measured";
                 why = "Not measured at prompt width, so the plan does not arm it.";
