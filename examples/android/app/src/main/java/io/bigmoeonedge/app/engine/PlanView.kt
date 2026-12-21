@@ -120,6 +120,11 @@ fun planDeviceWhyKey(whyCode: String): String = when (whyCode) {
     "device_memory_limited" -> "plan.device.why.memoryLimited"
     "device_model_load_failed" -> "plan.device.why.modelLoadFailed"
     "device_operator_setting" -> "plan.device.why.operatorSetting"
+    "prefill_memory_limited" -> "plan.device.why.prefillMemoryLimited"
+    "prefill_cache_priority" -> "plan.device.why.prefillCachePriority"
+    "prefill_memory_tradeoff" -> "plan.device.why.prefillMemoryTradeoff"
+    "prefill_cache_conflict" -> "plan.device.why.prefillCacheConflict"
+    "prefill_disabled_by_setting" -> "plan.device.why.prefillDisabledBySetting"
     else -> "plan.device.why.unknown"
 }
 
