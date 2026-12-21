@@ -457,7 +457,7 @@ private fun MachineMat(p: PlanResult, f: PlanFigures) {
                 ) {
                     if (d.badge.isNotEmpty()) JobBadge(d.badge)
                     MatText(Words.t(planDeviceStateKey(d.stateCode)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
-                    if (d.layerCountKnown && !d.cpu) MatText(Words.t("plan.device.layersAssigned", "count" to d.layerCount), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
+                    if (d.layerCountKnown) MatText(Words.t("plan.device.layersAssigned", "count" to d.layerCount), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     MatText(Words.t(planDeviceKindKey(d.kind)), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
                     if (d.backend.isNotBlank()) {
                         MatText(Words.t("plan.device.backend", "backend" to d.backend), MaterialTheme.colorScheme.onSurfaceVariant, size = 11)
