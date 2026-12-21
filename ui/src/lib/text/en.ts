@@ -1540,6 +1540,7 @@ export const en = {
   'plan.device.why.speedUnmeasured': 'Its speed for this model has not been measured.',
   'plan.device.why.memoryLimited': "There is not enough device memory for this model's layers.",
   'plan.device.why.modelLoadFailed': 'Loading this model on the device failed previously.',
+  'plan.device.why.operatorSetting': 'A setting you configured keeps this model off the device.',
 
   'plan.device.why.host': 'The host CPU is the reference for every measured rate.',
   'plan.device.why.layers': 'Stores model layers in its own memory and computes them for every token.',
