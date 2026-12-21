@@ -201,7 +201,7 @@
         role="compute"
         picture={d.picture}
         name={d.description || d.name}
-        sub={[d.backend && d.backend !== d.description ? d.backend : '', d.own_memory && d.memory_total > 0 ? t('machine.device.own', { size: formatBytes(d.memory_total) }) : ''].filter(Boolean).join(', ')}
+        sub={[d.backend && d.backend !== d.description ? d.backend : '', d.own_memory && d.memory_total > 0 ? t('machine.device.own', { size: formatBytes(d.memory_total) }) : '', d.layer_count_known ? t('machine.device.layers', { count: d.layer_count ?? 0 }) : ''].filter(Boolean).join(', ')}
         roles={d.badge ? [{ text: d.badge, tone: deviceTone(d) }] : []}
         why={[d.rate_text, d.why].filter(Boolean).join('. ')}
         dim={d.status !== 'used'}
