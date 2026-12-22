@@ -17,12 +17,12 @@ using detail::DraftMemoryTelemetry;
 // Read allocations from the context that actually runs the draft. Keep its sequence/KV memory
 // separate from the optional expert cache: llama_context::memory_breakdown() merges both into
 // parts.context, so using that aggregate would mislabel cache banks as KV/state.
-void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry & telemetry) {
+void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry & telemetry,
+                                   detail::DraftBufferSizes & scheduler_compute_capacity) {
     if (!draft) return;
     detail::DraftBufferSizes sequence_memory;
     if (draft->memory) sequence_memory = draft->memory->memory_breakdown();
 
-    detail::DraftBufferSizes scheduler_compute_capacity;
     // The scheduler's compute bucket is the current reserved graph-workspace capacity, not
     // per-run allocation traffic or persistent model state. Scheduler reuse keeps these buffers;
     // a later reservation may resize them. The snapshot is aggregated by buffer type.
@@ -70,10 +70,14 @@ void add_draft_input_allocations(llama_context * target, bool mtp_head,
                   DraftMemoryInputKind::HostRows);
 }
 
-DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
+DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head,
+                                                           detail::DraftSchedulerCapacityTracker & tracker) {
     if (!draft) return {};
     DraftMemoryTelemetry telemetry;
-    add_draft_context_allocations(draft, telemetry);
+    detail::DraftBufferSizes scheduler_compute_capacity;
+    add_draft_context_allocations(draft, telemetry, scheduler_compute_capacity);
+    detail::add_draft_context_memory({}, scheduler_compute_capacity, telemetry);
+    telemetry.add_scheduler_history(tracker.observe(scheduler_compute_capacity));
     add_draft_input_allocations(target, mtp_head, telemetry);
     return telemetry.finish();
 }
@@ -87,13 +91,23 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
         const std::string kv_state = bytes.kv_state_available ? std::to_string(bytes.kv_state_bytes) : "unavailable";
         const std::string compute = bytes.compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
         const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
+        const std::string scheduler_peak = bytes.compute_available
+                                               ? std::to_string(bytes.scheduler_compute_peak_bytes) : "unavailable";
+        const std::string capacity_changes = std::to_string(bytes.scheduler_capacity_changes);
         log_printf(LogLevel::Info,
-                   "draft memory (backend buffer accounting): device=%s KV/state=%s scheduler_compute=%s input=%s input_kind=%s bytes",
-                   bytes.device.c_str(), kv_state.c_str(), compute.c_str(), input.c_str(), bytes.input_kind.c_str());
+                   "draft memory (backend buffer accounting): device=%s KV/state=%s scheduler_compute_current=%s scheduler_compute_peak=%s scheduler_capacity_changes=%s input=%s input_kind=%s bytes",
+                   bytes.device.c_str(), kv_state.c_str(), compute.c_str(), scheduler_peak.c_str(),
+                   capacity_changes.c_str(), input.c_str(), bytes.input_kind.c_str());
     }
 }
 
 } // namespace
+
+void Session::Impl::refresh_draft_memory() {
+    draft_memory = measure_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head(),
+                                                    draft_scheduler_capacity);
+    log_draft_buffer_allocations(draft_memory);
+}
 
 // The target context, and the MTP draft context beside it when speculation drafts from the head.
 // create_contexts' asks of llama.cpp: the target, and the draft beside it, with every fallback the
@@ -496,8 +510,7 @@ bool Session::Impl::init_draft_driver(Opening & o) {
     if (!draft_driver) return o.fail("failed to initialise speculative decoding (" + draft_kind.name() + ")");
     // The speculative driver may allocate the shared input tensors while it wires the two contexts,
     // so measure only after it has been created, not immediately after the Draft context opens.
-    draft_memory = measure_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head());
-    log_draft_buffer_allocations(draft_memory);
+    refresh_draft_memory();
     return true;
 }
 
