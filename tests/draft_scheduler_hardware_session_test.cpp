@@ -161,7 +161,7 @@ int main(int argc, char ** argv) {
                                          static_cast<double>(selected_gpu_model_bytes);
                 std::printf("GRAPH: width=%zu device=%s model_weights=%llu model_share_all=%.2f%% "
                             "model_share_selected_gpus=%.2f%% KV=%llu scheduler_current=%llu "
-                            "scheduler_peak=%llu capacity_changes=%llu\\n",
+                            "scheduler_peak=%llu capacity_changes=%llu\n",
                             graph_widths[step], row.device.c_str(),
                             static_cast<unsigned long long>(row.model_bytes), share_all, share_gpu,
                             static_cast<unsigned long long>(row.kv_state_bytes),
@@ -174,7 +174,7 @@ int main(int argc, char ** argv) {
                 return fail(std::string("no Draft-context telemetry row for GPU ") +
                             (device_index == 0 ? name0 : name1) + " (" + ids[device_index] + ")");
         }
-        std::printf("MODEL_PLACEMENT: total=%llu selected_gpu_local=%llu host_cpu_or_pinned=%llu other=%llu bytes\\n",
+        std::printf("MODEL_PLACEMENT: total=%llu selected_gpu_local=%llu host_cpu_or_pinned=%llu other=%llu bytes\n",
                     static_cast<unsigned long long>(model_total_bytes),
                     static_cast<unsigned long long>(selected_gpu_model_bytes),
                     static_cast<unsigned long long>(host_model_bytes),
