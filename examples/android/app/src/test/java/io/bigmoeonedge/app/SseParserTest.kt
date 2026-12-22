@@ -87,12 +87,12 @@ class SseParserTest {
     fun replacementLifecycleEventsDeliverIndependentSnapshotsIncludingErrorRecovery() {
         val parser = SseParser()
         val events = parser.push(
-            "event: state\\ndata: " + """{"version":"new","state":"ready","draft_memory":{"available":true,"devices":[{"device":"GPU0","model_bytes":2048,"model_available":true}]}}""" + "\\n\\n" +
-            "event: state\\ndata: " + """{"version":"new","state":"loading","model":null}""" + "\\n\\n" +
-            "event: state\\ndata: " + """{"version":"new","state":"error","model":null,"error":"open failed"}""" + "\\n\\n" +
-            "event: state\\ndata: " + """{"version":"new","state":"loading","model":null,"draft_memory":null}""" + "\\n\\n" +
-            "event: state\\ndata: " + """{"version":"new","state":"ready","model":{"name":"model-b.gguf"},"draft_memory":{"available":true,"devices":[{"device":"GPU1","model_bytes":4096,"model_available":true}]}}""" + "\\n\\n" +
-            "event: state\\ndata: " + """{"version":"new","state":"empty","model":null}""" + "\\n\\n"
+            "event: state\ndata: " + """{"version":"new","state":"ready","draft_memory":{"available":true,"devices":[{"device":"GPU0","model_bytes":2048,"model_available":true}]}}""" + "\n\n" +
+            "event: state\ndata: " + """{"version":"new","state":"loading","model":null}""" + "\n\n" +
+            "event: state\ndata: " + """{"version":"new","state":"error","model":null,"error":"open failed"}""" + "\n\n" +
+            "event: state\ndata: " + """{"version":"new","state":"loading","model":null,"draft_memory":null}""" + "\n\n" +
+            "event: state\ndata: " + """{"version":"new","state":"ready","model":{"name":"model-b.gguf"},"draft_memory":{"available":true,"devices":[{"device":"GPU1","model_bytes":4096,"model_available":true}]}}""" + "\n\n" +
+            "event: state\ndata: " + """{"version":"new","state":"empty","model":null}""" + "\n\n"
         )
 
         assertEquals(listOf("ready", "loading", "error", "loading", "ready", "empty"), events.map {
