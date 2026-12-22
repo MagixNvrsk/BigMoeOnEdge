@@ -14,7 +14,6 @@ struct DraftBufferBytes {
     uint64_t kv_state = 0;
     uint64_t compute = 0;
     uint64_t input = 0;
-    uint64_t output = 0;
 };
 
 using DraftBuffersByDevice = std::map<std::string, DraftBufferBytes>;
@@ -35,53 +34,40 @@ void add_draft_buffer(DraftBuffersByDevice & by_device, ggml_backend_buffer_type
 // value is inferred from free-VRAM deltas or model dimensions.
 void add_draft_context_allocations(llama_context * draft, DraftBuffersByDevice & by_device) {
     if (!draft) return;
-    if (draft->memory) {
-        for (const auto & [buft, bytes] : draft->memory->memory_breakdown())
-            add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::kv_state);
-    }
-    if (draft->sched) {
-        for (ggml_backend_t backend : draft->backend_ptrs) {
-            const ggml_backend_buffer_type_t buft = ggml_backend_sched_get_buffer_type(draft->sched.get(), backend);
-            const size_t bytes = ggml_backend_sched_get_buffer_size(draft->sched.get(), backend);
-            add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::compute);
-        }
-    }
-    if (draft->buf_output) {
-        ggml_backend_buffer_t buffer = draft->buf_output.get();
-        add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
-                         &DraftBufferBytes::output);
+    // memory_breakdown() reports the actual context and scheduler allocations per backend
+    // buffer type. The model column is deliberately ignored: these are Draft runtime buffers.
+    for (const auto & [buft, parts] : draft->memory_breakdown()) {
+        add_draft_buffer(by_device, buft, parts.context, &DraftBufferBytes::kv_state);
+        add_draft_buffer(by_device, buft, parts.compute, &DraftBufferBytes::compute);
     }
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
 // keep either buffer on a device or fall back to host memory. Inspect both contexts because the
-// library owns which side allocates the shared rows.
+// library owns which side allocates the shared rows. The tensor's backing buffer is the measurement.
 void add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
                                  DraftBuffersByDevice & by_device) {
     std::set<ggml_backend_buffer_t> seen;
     const auto add = [&](llama_context * context) {
         if (!context) return;
-        ggml_backend_buffer_t buffer = nullptr;
-        if (mtp_head && context->buf_h_nextn_dev) buffer = context->buf_h_nextn_dev.get();
-        if (!mtp_head && context->buf_layer_inp_dev) buffer = context->buf_layer_inp_dev.get();
-        if (!buffer || !seen.insert(buffer).second) return;
+        ggml_tensor * tensor = mtp_head ? context->get_h_nextn_dev() : context->get_layer_inp_dev();
+        if (!tensor || !tensor->buffer || !seen.insert(tensor->buffer).second) return;
+        ggml_backend_buffer_t buffer = tensor->buffer;
         add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
                          &DraftBufferBytes::input);
     };
     add(target);
     add(draft);
 }
-
 void log_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
     DraftBuffersByDevice by_device;
     add_draft_context_allocations(draft, by_device);
     add_draft_input_allocations(target, draft, mtp_head, by_device);
     for (const auto & [device, bytes] : by_device) {
         log_printf(LogLevel::Info,
-                   "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu "
-                   "output=%llu bytes",
+                   "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu bytes",
                    device.c_str(), (unsigned long long) bytes.kv_state, (unsigned long long) bytes.compute,
-                   (unsigned long long) bytes.input, (unsigned long long) bytes.output);
+                   (unsigned long long) bytes.input);
     }
 }
 
