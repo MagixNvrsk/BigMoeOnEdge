@@ -61,14 +61,19 @@ PlanOutcome App::measure_plan(const EngineHost::LoadJob & job) {
 }
 
 std::string App::load_current() {
+    const uint64_t epoch = load_epoch.load();
     std::lock_guard<std::mutex> load(load_m);
+    // A cancel/unload invalidates requests that were already waiting for this transaction lock.
+    if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
     return load_current_locked();
 }
 
 std::string App::load_model(const json & model) {
     // Selecting the model is part of the load, not a settings write that can race a load already
     // holding load_m. Manual plan apply and config edits use the same lock order.
+    const uint64_t epoch = load_epoch.load();
     std::lock_guard<std::mutex> load(load_m);
+    if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
     store.apply(json{{param_key::model, model}}, {});
     publish_config();
     return load_current_locked();
