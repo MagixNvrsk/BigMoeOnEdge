@@ -19,6 +19,7 @@ export const ru = {
 
   'draft.memory.title': 'Память спекулятивного декодирования',
   'draft.memory.actual': 'Учёт памяти во время работы отдельно для каждого устройства. Источник данных о scheduler capacity указан отдельно; это не оценки планировщика размещения.',
+  'draft.memory.modelUnclassified.warning': 'Нераспределённые выделения памяти модели (требуют проверки): {size}',
   'draft.memory.source': 'Источник scheduler capacity: {source}',
   'draft.memory.source.allocated_buffers': 'буферы, выделенные аллокатором',
   'draft.memory.source.expected_no_alloc': 'ожидаемый размер графа (no_alloc; память не выделена)',
