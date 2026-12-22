@@ -1077,7 +1077,10 @@ object Engine {
                 // usual). A measurement this app asked for settles when its answer comes (measurePlan).
                 if (loadingNow && !loadingBefore) _state.update { it.copy(stopped = "", starts = it.starts + 1) }
                 else if (!loadingNow && !_state.value.measuring) settleStop(info.state == "empty")
-                _state.update { it.withServerInfoSnapshot(info, System.currentTimeMillis()) }
+                _state.update {
+                    val snapshot = it.withServerInfoSnapshot(info, System.currentTimeMillis())
+                    if (sessionChanged) snapshot.copy(measuring = false, planProgress = null) else snapshot
+                }
                 if (info.ready && (before?.model?.path != info.model?.path || before?.model?.loadS != info.model?.loadS)) {
                     // A new session: the models list may have changed.
                     scope.launch { refreshModels() }
