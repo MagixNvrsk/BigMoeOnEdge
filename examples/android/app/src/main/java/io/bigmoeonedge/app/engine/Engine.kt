@@ -1273,21 +1273,23 @@ object Engine {
      * A load the person stopped is no failure (the status line says so): the plan was applied, and
      * the configuration is read again to show it.
      */
-    suspend fun applyPlan(load: Boolean = false): Result<ConfigState> = withContext(Dispatchers.IO) {
-        catching {
-            if (load) {
-                cancelIdleUnload()
-                _state.update { it.copy(crashNote = null) }
-            }
-            val raw = try {
-                api.applyPlan(load)
-            } catch (e: ApiException) {
-                if (!load || e.code != ApiException.CODE_STOPPED) throw e
-                api.config()
-            }
-            ConfigState.of(raw).also { c ->
-                configGeneration.incrementAndGet()
-                _state.update { it.copy(config = c) }
+    suspend fun applyPlan(load: Boolean = false): Result<ConfigState> {
+        val request = configGeneration.incrementAndGet()
+        return withContext(Dispatchers.IO) {
+            catching {
+                if (load) {
+                    cancelIdleUnload()
+                    _state.update { it.copy(crashNote = null) }
+                }
+                val raw = try {
+                    api.applyPlan(load)
+                } catch (e: ApiException) {
+                    if (!load || e.code != ApiException.CODE_STOPPED) throw e
+                    api.config()
+                }
+                ConfigState.of(raw).also { c ->
+                    if (request == configGeneration.get()) _state.update { it.copy(config = c) }
+                }
             }
         }
     }
