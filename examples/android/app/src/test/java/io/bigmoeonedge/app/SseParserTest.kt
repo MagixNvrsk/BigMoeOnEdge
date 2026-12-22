@@ -10,6 +10,7 @@ import io.bigmoeonedge.app.engine.EngineUi
 import io.bigmoeonedge.app.engine.statusKind
 import io.bigmoeonedge.app.engine.EngineStatusKind
 import io.bigmoeonedge.app.engine.isCurrentEngineRequest
+import io.bigmoeonedge.app.engine.isCurrentParamsRequest
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -176,6 +177,26 @@ class SseParserTest {
             requestGeneration = 9L,
             currentGeneration = 9L,
         ))
+    }
+
+    @Test
+    fun parameterRefreshRequiresCurrentSessionRequestAndConfig() {
+        // A config SSE or mutation supersedes parameters fetched from the prior config.
+        assertTrue(!isCurrentParamsRequest(
+            requestSession = 5L,
+            currentSession = 5L,
+            requestGeneration = 9L,
+            currentGeneration = 9L,
+            requestConfigGeneration = 12L,
+            currentConfigGeneration = 13L,
+        ))
+
+        // Session changes and newer parameter refreshes still invalidate the result.
+        assertTrue(!isCurrentParamsRequest(5L, 6L, 9L, 9L, 13L, 13L))
+        assertTrue(!isCurrentParamsRequest(5L, 5L, 9L, 10L, 13L, 13L))
+
+        // Only a response matching all three generations may be published.
+        assertTrue(isCurrentParamsRequest(5L, 5L, 10L, 10L, 13L, 13L))
     }
 
     @Test
