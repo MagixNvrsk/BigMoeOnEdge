@@ -748,6 +748,14 @@ internal fun isCurrentEngineRequest(
     currentGeneration: Long,
 ): Boolean = requestSession == currentSession && requestGeneration == currentGeneration
 
+/** A config snapshot may continue only while its session and request generation remain current. */
+internal fun isCurrentConfigRequest(
+    requestSession: Long,
+    currentSession: Long,
+    requestGeneration: Long,
+    currentGeneration: Long,
+): Boolean = requestSession == currentSession && requestGeneration == currentGeneration
+
 /** A newer model-list request must not erase an earlier request to refresh parameters. */
 internal fun shouldRefreshParamsAfterModelsRefresh(
     paramsAvailable: Boolean,
@@ -1056,8 +1064,16 @@ object Engine {
                 configApplied = true
             }
         }
+        // A newer reconnect, config event or model-session transition owns the refresh now.
+        // Do not let this stale continuation supersede its model-list request generation.
+        if (!isCurrentConfigRequest(
+            configSession, sessionGeneration.get(), configRequest, configGeneration.get(),
+        )) {
+            refreshPlan()
+            return
+        }
         // Parameters depend on the config snapshot; do not fetch against an old one after a
-        // failed or superseded config request. A current config event owns the next refresh.
+        // failed current config request. A current config event owns the next parameter refresh.
         refreshModels(refreshParamsAfter = configApplied, allowParamsRefresh = configApplied)
         refreshPlan()
     }
