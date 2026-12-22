@@ -38,6 +38,7 @@ public:
     virtual RoutingTrace routing_record() const { return {}; }
     // As Session::measured_knobs: the knob trial's verdicts so far. Between turns.
     virtual MeasuredKnobs measured_knobs() const { return {}; }
+    virtual DraftMemoryMeasurement draft_memory() const { return {}; }
     // As Session::tokenize, token_piece, detokenize and render_chat: the model's tokenizer and
     // template, outside a turn and safe beside one. A scripted session has neither.
     virtual std::vector<int32_t> tokenize(const std::string &, bool, bool) const { return {}; }
