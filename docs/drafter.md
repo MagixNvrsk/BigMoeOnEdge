@@ -181,9 +181,10 @@ the human-readable device name. This matters because ggml's device properties de
 label and explicitly allow `device_id` to be NULL; neither field is a guaranteed process-wide key.
 The telemetry therefore keeps distinct registered device handles separate even when their names
 match. Display labels include the backend registry name and the process-wide ggml device index (and
-`device_id` when present), while host buffer types without an owning device use `CPU`. Unknown
-non-host buffer types remain in an `unknown` bucket. These labels are diagnostic identities for the
-current process, not persistent hardware IDs.
+`device_id` when present). Every buffer type for which `ggml_backend_buft_is_host()` is true is
+reported under `CPU`, including pinned/host buffer types associated with a device handle; those
+bytes are host memory, not device VRAM. Unknown non-host buffer types remain in an `unknown`
+bucket. These labels are diagnostic identities for the current process, not persistent hardware IDs.
 
 The current end-to-end fixture is explicitly CPU-only, so it checks host attribution and
 component/availability invariants, not separation across multiple accelerators. The handle-based
