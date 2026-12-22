@@ -93,37 +93,67 @@ std::string App::load_current_locked() {
         planning.job = host.begin_planning();
         // dt:srv.load.plan-admitted
         if (!planning.job) return "a model is already loading or being measured";
-        PlanOutcome p = measure_plan(planning.job);
-        // dt:srv.load.plan-stopped
-        if (planning.job->load()) return k_load_stopped;
-        // Rule evaluation can re-fit a placement: do it outside the acceptance lock, so a
-        // cancel does not wait for that work. Only its result is committed under the lock.
-        // dt:srv.load.other-side
-        if (p.ok && p.names_side()) {
-            other = plan_other_side(p);
-            if (other.ok) named = p;
-        }
-        const bool accepted = host.accept_plan(planning.job, [&] {
-            // The plan layer and the plan that made it change in one step, so a load never reads
-            // one without the other (carry_plan_lists).
-            std::lock_guard<std::mutex> lk(plan_m);
-            // dt:srv.load.plan-ok
-            if (p.ok) {
-                store.apply_plan(p.values, p.decisions, p.body.value("model", ""));
-                load_plan = p;
-                applied_plan = p;
-                last_plan = std::move(p);
-            } else {
-                // No plan for this load: an earlier one, possibly another model's, must not
-                // open under its name (#718).
-                store.clear_plan();
-                load_plan = PlanOutcome{};
-                applied_plan = PlanOutcome{};
+        bool committed = false;
+        for (int attempt = 0; attempt < 3 && !committed; ++attempt) {
+            // The plan's input is a snapshot of operator settings. A concurrent edit invalidates
+            // the result; retry against the newer snapshot rather than mixing old decisions with
+            // new values when the load is assembled below.
+            const uint64_t revision = store.revision();
+            PlanOutcome p = measure_plan(planning.job);
+            // dt:srv.load.plan-stopped
+            if (planning.job->load()) return k_load_stopped;
+            named = PlanOutcome{};
+            other = PlanOutcome{};
+            if (p.ok && p.names_side()) {
+                other = plan_other_side(p);
+                if (other.ok) named = p;
             }
-        });
-        // dt:srv.load.plan-current
-        if (!accepted) return k_load_stopped;
-        publish_config();
+            bool plan_committed = false;
+            const bool accepted = host.accept_plan(planning.job, [&] {
+                // The revision check and plan-layer replacement are one SettingsStore transaction.
+                // plan_m keeps the stored outcome and its layer in step for readers.
+                std::lock_guard<std::mutex> lk(plan_m);
+                const std::map<std::string, std::string> values = p.ok
+                    ? p.values : std::map<std::string, std::string>{};
+                const json decisions = p.ok ? p.decisions : json(nullptr);
+                const std::string model = p.ok ? p.body.value("model", "") : "";
+                if (!store.apply_plan_if_revision(revision, values, decisions, model)) return;
+                if (p.ok) {
+                    load_plan = p;
+                    applied_plan = p;
+                    last_plan = std::move(p);
+                } else {
+                    // No plan for this load: an earlier one, possibly another model's, must not
+                    // open under its name (#718).
+                    load_plan = PlanOutcome{};
+                    applied_plan = PlanOutcome{};
+                }
+                plan_committed = true;
+            });
+            // dt:srv.load.plan-current
+            if (!accepted) return k_load_stopped;
+            if (plan_committed) {
+                committed = true;
+                publish_config();
+                break;
+            }
+            // Auto was switched off while measuring: accept an empty plan layer against the
+            // current revision and continue with the operator's settings, without another probe.
+            if (!auto_plan()) {
+                const uint64_t current = store.revision();
+                const bool cleared = host.accept_plan(planning.job, [&] {
+                    std::lock_guard<std::mutex> lk(plan_m);
+                    if (!store.apply_plan_if_revision(current, {}, json(nullptr), "")) return;
+                    load_plan = PlanOutcome{};
+                    applied_plan = PlanOutcome{};
+                    committed = true;
+                });
+                if (!cleared) return k_load_stopped;
+                if (committed) publish_config();
+            }
+        }
+        if (!committed)
+            return "settings changed repeatedly while the automatic plan was being measured; retry the load";
     } else {
         // A load on the settings as they are runs no plan: an earlier auto load's must not be
         // answered as the one this session runs with. A plan layer the person applied stays
