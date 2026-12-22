@@ -288,10 +288,11 @@ int main() {
                 unclassified_result.model_total_bytes == 125 &&
                 unclassified_result.model_unclassified_bytes == 25 &&
                 unclassified_result.model_bytes_consistent &&
+                unclassified_result.available && !unclassified_result.input_available &&
                 std::find_if(unclassified_result.devices.begin(), unclassified_result.devices.end(),
                     [](const auto & row) { return row.device == "unknown" && row.model_bytes == 25; }) !=
                     unclassified_result.devices.end(),
-                "ownerless non-host model buffers remain visible and are explicitly counted as unclassified");
+                "model-only telemetry remains available without implying input availability, and ownerless non-host buffers stay explicitly unclassified");
     ok &= check(context_result.devices.size() == 2,
                 "context memory components retain separate backend device handles");
     for (const auto & row : context_result.devices) {
