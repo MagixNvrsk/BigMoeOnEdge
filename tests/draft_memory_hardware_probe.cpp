@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -16,9 +17,8 @@ struct DeviceProbe {
     std::string name;
 };
 
-bool fail(const std::string & message) {
+void fail(const std::string & message) {
     std::fprintf(stderr, "FAIL: %s\n", message.c_str());
-    return false;
 }
 
 void release(std::vector<DeviceProbe> & probes) {
@@ -67,21 +67,24 @@ int main() {
         probe.backend = ggml_backend_dev_init(probe.device, nullptr);
         if (!probe.backend) {
             release(probes);
-            return fail("could not initialize physical backend device: " + probe.name) ? 0 : 1;
+            fail("could not initialize physical backend device: " + probe.name);
+            return 1;
         }
 
         ggml_backend_buffer_type_t buft = ggml_backend_dev_buffer_type(probe.device);
         if (!buft) {
             probes.push_back(std::move(probe));
             release(probes);
-            return fail("physical backend exposes no default buffer type: " + probes.back().name) ? 0 : 1;
+            fail("physical backend exposes no default buffer type: " + probes.back().name);
+            return 1;
         }
         probe.buffer = ggml_backend_buft_alloc_buffer(buft, kProbeBytes);
         if (!probe.buffer) {
             probes.push_back(std::move(probe));
             const std::string failed_name = probes.back().name;
             release(probes);
-            return fail("could not allocate a real backend buffer on: " + failed_name) ? 0 : 1;
+            fail("could not allocate a real backend buffer on: " + failed_name);
+            return 1;
         }
 
         const size_t actual_bytes = ggml_backend_buffer_get_size(probe.buffer);
@@ -89,7 +92,8 @@ int main() {
             probes.push_back(std::move(probe));
             const std::string failed_name = probes.back().name;
             release(probes);
-            return fail("backend returned a smaller-than-requested allocation on: " + failed_name) ? 0 : 1;
+            fail("backend returned a smaller-than-requested allocation on: " + failed_name);
+            return 1;
         }
         telemetry.add(ggml_backend_buffer_get_type(probe.buffer), actual_bytes,
                       bmoe::detail::DraftMemoryComponent::Compute);
@@ -101,17 +105,20 @@ int main() {
     bool ok = measurement.devices.size() == 2;
     if (!ok) std::fprintf(stderr, "FAIL: expected two distinct telemetry device rows, got %zu\n",
                           measurement.devices.size());
+    std::vector<bool> matched(measurement.devices.size(), false);
     for (const auto & probe : probes) {
         bool found = false;
-        for (const auto & row : measurement.devices) {
-            if (row.device.find(probe.name) != std::string::npos &&
+        for (size_t i = 0; i < measurement.devices.size(); ++i) {
+            const auto & row = measurement.devices[i];
+            if (!matched[i] && row.device.find(probe.name) != std::string::npos &&
                 row.compute_bytes >= kProbeBytes && row.compute_available) {
+                matched[i] = true;
                 found = true;
                 break;
             }
         }
         if (!found) {
-            std::fprintf(stderr, "FAIL: telemetry did not attribute a real buffer to %s\n",
+            std::fprintf(stderr, "FAIL: telemetry did not attribute a distinct real buffer row to %s\n",
                          probe.name.c_str());
             ok = false;
         }
