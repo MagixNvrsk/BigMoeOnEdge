@@ -1,0 +1,113 @@
+package io.bigmoeonedge.app
+
+import io.bigmoeonedge.app.engine.DraftMemoryInfo
+import io.bigmoeonedge.app.engine.ServerInfo
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DraftMemoryInfoTest {
+    @Test
+    fun parsesExpectedNoAllocCapacityAndPerDeviceSchedulerTelemetry() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "input_available": true,
+              "scheduler_compute_source": "expected_no_alloc",
+              "scheduler_reallocations_same_size": 3,
+              "scheduler_reallocations_changed_size": 2,
+              "devices": [{
+                "device": "GPU0",
+                "kv_state_bytes": 1024,
+                "compute_bytes": 2048,
+                "input_bytes": 512,
+                "kv_state_available": true,
+                "compute_available": true,
+                "input_available": true,
+                "input_kind": "dedicated_buffer",
+                "scheduler_compute_peak_bytes": 4096,
+                "scheduler_capacity_changes": 2,
+                "scheduler_compute_available": true,
+                "scheduler_capacity_changed": true
+              }]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals("expected_no_alloc", info!!.schedulerComputeSource)
+        assertEquals(3L, info.schedulerReallocationsSameSize)
+        assertEquals(2L, info.schedulerReallocationsChangedSize)
+        assertEquals(1, info.devices.size)
+        val device = info.devices.single()
+        assertEquals("GPU0", device.device)
+        assertEquals(4096L, device.schedulerComputePeakBytes)
+        assertEquals(2L, device.schedulerCapacityChanges)
+        assertTrue(device.schedulerComputeAvailable)
+        assertTrue(device.schedulerCapacityChanged)
+    }
+
+    @Test
+    fun parsesAllocatorBackedCapacitySource() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "input_available": false,
+              "scheduler_compute_source": "allocated_buffers",
+              "devices": []
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals("allocated_buffers", info!!.schedulerComputeSource)
+        assertTrue(info.available)
+        assertFalse(info.inputAvailable)
+        assertTrue(info.devices.isEmpty())
+    }
+
+    @Test
+    fun oldServerPayloadDefaultsNewTelemetryWithoutLosingExistingFields() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "input_available": true,
+              "devices": [{
+                "device": "CPU",
+                "kv_state_bytes": 100,
+                "compute_bytes": 200,
+                "input_bytes": 300,
+                "kv_state_available": true,
+                "compute_available": true,
+                "input_available": true,
+                "input_kind": "host_rows"
+              }]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertTrue(info!!.available)
+        assertTrue(info.inputAvailable)
+        assertEquals("unavailable", info.schedulerComputeSource)
+        assertEquals(0L, info.schedulerReallocationsSameSize)
+        assertEquals(0L, info.schedulerReallocationsChangedSize)
+        val device = info.devices.single()
+        assertEquals(100L, device.kvStateBytes)
+        assertEquals(200L, device.computeBytes)
+        assertEquals(300L, device.inputBytes)
+        assertEquals("host_rows", device.inputKind)
+        assertEquals(0L, device.schedulerComputePeakBytes)
+        assertEquals(0L, device.schedulerCapacityChanges)
+        assertFalse(device.schedulerComputeAvailable)
+        assertFalse(device.schedulerCapacityChanged)
+    }
+
+    @Test
+    fun serverInfoAcceptsOlderResponsesWithoutDraftMemoryObject() {
+        val info = ServerInfo.of(JSONObject("""{"version":"old","state":"empty"}"""))
+        assertEquals("old", info.version)
+        assertNull(info.draftMemory)
+    }
+}
