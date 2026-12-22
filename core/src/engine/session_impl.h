@@ -35,6 +35,7 @@
 #include "context_checkpoints.h"
 #include "context_fallback.h"
 #include "draft_driver.h"
+#include "draft_memory_telemetry.h"
 #include "opening_stop.h"
 #include "kv_cache_type.h"
 #include "lora_adapter.h"
