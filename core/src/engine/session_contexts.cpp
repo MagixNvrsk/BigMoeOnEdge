@@ -119,11 +119,12 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
                    "draft input buffer size not exposed as a dedicated backend allocation "
                    "(llama.cpp may be using host input rows inside its shared output buffer)");
     for (const auto & bytes : measurement.devices) {
+        const std::string kv_state = bytes.kv_state_available ? std::to_string(bytes.kv_state_bytes) : "unavailable";
+        const std::string compute = bytes.compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
+        const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
         log_printf(LogLevel::Info,
-                   "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu input_kind=%s bytes",
-                   bytes.device.c_str(), (unsigned long long) bytes.kv_state_bytes,
-                   (unsigned long long) bytes.compute_bytes, (unsigned long long) bytes.input_bytes,
-                   bytes.input_kind.c_str());
+                   "draft memory (actual backend allocations): device=%s KV/state=%s compute=%s input=%s input_kind=%s bytes",
+                   bytes.device.c_str(), kv_state.c_str(), compute.c_str(), input.c_str(), bytes.input_kind.c_str());
     }
 }
 
