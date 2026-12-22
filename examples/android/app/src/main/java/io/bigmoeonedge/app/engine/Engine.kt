@@ -818,6 +818,8 @@ object Engine {
     private val paramsGeneration = AtomicLong(0)
     private val modelsGeneration = AtomicLong(0)
     private val planGeneration = AtomicLong(0)
+    // Config SSE snapshots and mutation responses share one ordering guard.
+    private val configGeneration = AtomicLong(0)
     @Volatile private var currentLaunch = 0L
     // The key the current launch's server was started with, for the client made once it listens.
     @Volatile private var launchKey = ""
@@ -1009,7 +1011,10 @@ object Engine {
     /** What does not travel on the stream: the parameter table, the config and the models. */
     private suspend fun refreshStatic() {
         refreshParams()
-        catching { ConfigState.of(api.config()) }.onSuccess { c -> _state.update { it.copy(config = c) } }
+        val configRequest = configGeneration.incrementAndGet()
+        catching { ConfigState.of(api.config()) }.onSuccess { c ->
+            if (configRequest == configGeneration.get()) _state.update { it.copy(config = c) }
+        }
         refreshModels()
         refreshPlan()
     }
@@ -1099,6 +1104,7 @@ object Engine {
             "config" -> {
                 val before = _state.value
                 val c = ConfigState.of(o)
+                configGeneration.incrementAndGet()
                 _state.update { it.copy(config = c) }
                 if (before.params != null && loadTarget(before.params, c) != loadTarget(before.params, before.config)) scope.launch { refreshParams() }
             }
@@ -1187,17 +1193,28 @@ object Engine {
     suspend fun unload(): Result<Unit> = call { api.unload() }
     suspend fun cancel(): Result<Unit> = call { api.cancel() }
 
-    suspend fun setConfig(values: Map<String, Any?>, reset: List<String> = emptyList()): Result<ConfigState> =
-        withContext(Dispatchers.IO) {
+    suspend fun setConfig(values: Map<String, Any?>, reset: List<String> = emptyList()): Result<ConfigState> {
+        val request = configGeneration.incrementAndGet()
+        return withContext(Dispatchers.IO) {
             catching {
                 val v = JSONObject()
                 for ((k, x) in values) v.put(k, x)
-                ConfigState.of(api.updateConfig(v, reset)).also { c -> _state.update { it.copy(config = c) } }
+                ConfigState.of(api.updateConfig(v, reset)).also { c ->
+                    if (request == configGeneration.get()) _state.update { it.copy(config = c) }
+                }
             }
         }
+    }
 
-    suspend fun setAutoPlan(on: Boolean): Result<ConfigState> = withContext(Dispatchers.IO) {
-        catching { ConfigState.of(api.updateConfig(JSONObject(), emptyList(), on)).also { c -> _state.update { it.copy(config = c) } } }
+    suspend fun setAutoPlan(on: Boolean): Result<ConfigState> {
+        val request = configGeneration.incrementAndGet()
+        return withContext(Dispatchers.IO) {
+            catching {
+                ConfigState.of(api.updateConfig(JSONObject(), emptyList(), on)).also { c ->
+                    if (request == configGeneration.get()) _state.update { it.copy(config = c) }
+                }
+            }
+        }
     }
 
     /** The plan in force or the last one held (never a measurement), or a new measurement. */
@@ -1268,7 +1285,10 @@ object Engine {
                 if (!load || e.code != ApiException.CODE_STOPPED) throw e
                 api.config()
             }
-            ConfigState.of(raw).also { c -> _state.update { it.copy(config = c) } }
+            ConfigState.of(raw).also { c ->
+                configGeneration.incrementAndGet()
+                _state.update { it.copy(config = c) }
+            }
         }
     }
 
