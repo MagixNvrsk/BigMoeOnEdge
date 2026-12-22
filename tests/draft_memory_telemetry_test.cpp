@@ -207,8 +207,6 @@ int main() {
     const auto history_device0 = std::find_if(history_result.devices.begin(), history_result.devices.end(),
         [](const auto & row) { return row.device.rfind("TEST-ACCEL [telemetry-fixture #", 0) == 0 &&
                                      row.scheduler_compute_peak_bytes == 96; });
-    const auto history_cpu = std::find_if(history_result.devices.begin(), history_result.devices.end(),
-        [](const auto & row) { return row.device == "CPU"; });
     ok &= check(history_device0 != history_result.devices.end() &&
                 history_device0->compute_bytes == 16 &&
                 history_device0->scheduler_capacity_changes == 4 &&
