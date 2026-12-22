@@ -88,6 +88,10 @@ std::string App::load_model(const json & model) {
     {
         std::lock_guard<std::mutex> gate(load_gate_m);
         if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
+        // Do not publish a new selection for a request the engine cannot admit while another
+        // session is already opening. The load transaction lock orders competing requests, but
+        // the admitted opener outlives that transaction.
+        if (host.loading()) return "a model is already loading";
         store.apply(json{{param_key::model, model}}, {});
     }
     publish_config();
