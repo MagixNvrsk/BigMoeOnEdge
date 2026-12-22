@@ -56,6 +56,12 @@ struct DraftMemoryMeasurement {
     std::string scheduler_compute_source = "unavailable";
     uint64_t scheduler_reallocations_same_size = 0;
     uint64_t scheduler_reallocations_changed_size = 0;
+    // Model source total is the sum of llama_model::memory_breakdown(); total is the
+    // corresponding sum after device aggregation. Unknown bytes have no classifiable owner.
+    uint64_t model_source_bytes = 0;
+    uint64_t model_total_bytes = 0;
+    uint64_t model_unclassified_bytes = 0;
+    bool model_bytes_consistent = false;
     bool available = false;
     bool input_available = false;
     std::vector<DraftMemoryDevice> devices;
