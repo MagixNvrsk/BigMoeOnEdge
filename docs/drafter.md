@@ -177,9 +177,10 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
   owning device. **Peak** is the maximum *sum across that device's buffer types in one observed
   snapshot* since the Draft context was created; it is not the sum of each type's independent peak,
   which could combine sizes that never coexisted. **Capacity changes** counts transitions in the
-  reported size of each backend buffer type (growth, shrink and disappearance). Repeated graphs
-  that reuse the same capacity do not increment this counter. The initial context snapshot establishes
-  the baseline and is not counted as a resize.
+  reported size of each backend buffer type (growth, shrink, disappearance, and a buffer type first
+  appearing after the baseline, treated as a transition from zero). Repeated graphs that reuse the
+  same capacity do not increment this counter. The initial context snapshot establishes the baseline
+  and is not counted as a resize.
 
   Separately, the diagnostic reads llama.cpp's lifetime graph-reallocation counters from
   `llama_perf_context()`: graph reallocations with **unchanged** or **changed scheduler graph-size
