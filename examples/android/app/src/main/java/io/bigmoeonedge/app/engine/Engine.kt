@@ -1052,19 +1052,22 @@ object Engine {
 
     /** The parameter table. Its rows that name a file list the ones found for the model in use, so it is
      *  read again when the model or the files on the phone change. */
-    private suspend fun refreshParams() {
+    private suspend fun refreshParams(): Boolean {
         val session = sessionGeneration.get()
         val request = paramsGeneration.incrementAndGet()
         val configRequest = configGeneration.get()
-        withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
+            var applied = false
             catching { ParamSpec.parse(api.params()) }.onSuccess { p ->
                 if (isCurrentParamsRequest(
                     session, sessionGeneration.get(), request, paramsGeneration.get(),
                     configRequest, configGeneration.get(),
                 )) {
                     _state.update { it.copy(params = p) }
+                    applied = true
                 }
             }
+            applied
         }
     }
 
@@ -1083,8 +1086,10 @@ object Engine {
         val refreshRequested = refreshIntent > modelsParamsRefreshHandled.get()
         if (shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
-            refreshParams()
-            modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
+            // A failed or superseded fetch does not consume the pending refresh intent.
+            if (refreshParams()) {
+                modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
+            }
         }
     }
 
