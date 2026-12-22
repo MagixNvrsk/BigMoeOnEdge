@@ -10,6 +10,7 @@ import io.bigmoeonedge.app.engine.EngineUi
 import io.bigmoeonedge.app.engine.statusKind
 import io.bigmoeonedge.app.engine.EngineStatusKind
 import io.bigmoeonedge.app.engine.isCurrentEngineRequest
+import io.bigmoeonedge.app.engine.isCurrentConfigRequest
 import io.bigmoeonedge.app.engine.isCurrentParamsRequest
 import io.bigmoeonedge.app.engine.isCurrentParamsRefreshContext
 import io.bigmoeonedge.app.engine.shouldRefreshParamsAfterConfigChange
@@ -180,6 +181,18 @@ class SseParserTest {
             requestGeneration = 9L,
             currentGeneration = 9L,
         ))
+    }
+
+    @Test
+    fun supersededStaticRefreshCannotContinueIntoModelListRefresh() {
+        // A reconnect starts a newer config read in the same server session.
+        assertTrue(!isCurrentConfigRequest(7L, 7L, 20L, 21L))
+
+        // A model-session transition also invalidates the earlier static snapshot.
+        assertTrue(!isCurrentConfigRequest(7L, 8L, 21L, 21L))
+
+        // The newest config snapshot may continue to refresh models.
+        assertTrue(isCurrentConfigRequest(8L, 8L, 21L, 21L))
     }
 
     @Test
