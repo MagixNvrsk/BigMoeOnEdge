@@ -92,8 +92,8 @@ class DraftMemoryInfoTest {
         assertTrue(info!!.available)
         assertTrue(info.inputAvailable)
         assertEquals("unavailable", info.schedulerComputeSource)
-        assertEquals(0L, info.schedulerReallocationsSameSize)
-        assertEquals(0L, info.schedulerReallocationsChangedSize)
+        assertNull(info.schedulerReallocationsSameSize)
+        assertNull(info.schedulerReallocationsChangedSize)
         val device = info.devices.single()
         assertEquals(100L, device.kvStateBytes)
         assertEquals(200L, device.computeBytes)
@@ -255,4 +255,135 @@ class DraftMemoryInfoTest {
         assertEquals("old", info.version)
         assertNull(info.draftMemory)
     }
+    @Test
+    fun invalidPerDeviceMeasurementsAndAvailabilityFlagsRemainUnavailable() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "input_available": "true",
+              "scheduler_compute_source": 7,
+              "scheduler_reallocations_same_size": "4",
+              "scheduler_reallocations_changed_size": -1,
+              "devices": [{
+                "device": "GPU0",
+                "kv_state_bytes": "1024",
+                "compute_bytes": 12.5,
+                "input_bytes": -3,
+                "kv_state_available": true,
+                "compute_available": true,
+                "input_available": true,
+                "input_kind": 42,
+                "scheduler_compute_peak_bytes": "4096",
+                "scheduler_capacity_changes": 2,
+                "scheduler_compute_available": true,
+                "scheduler_capacity_changed": "true"
+              }]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertTrue(info!!.available)
+        assertFalse(info.inputAvailable)
+        assertEquals("unavailable", info.schedulerComputeSource)
+        assertNull(info.schedulerReallocationsSameSize)
+        assertNull(info.schedulerReallocationsChangedSize)
+        val device = info.devices.single()
+        assertEquals("GPU0", device.device)
+        assertEquals(0L, device.kvStateBytes)
+        assertFalse(device.kvStateAvailable)
+        assertEquals(0L, device.computeBytes)
+        assertFalse(device.computeAvailable)
+        assertEquals(0L, device.inputBytes)
+        assertFalse(device.inputAvailable)
+        assertEquals("unavailable", device.inputKind)
+        assertEquals(0L, device.schedulerComputePeakBytes)
+        assertFalse(device.schedulerComputeAvailable)
+        assertFalse(device.schedulerCapacityChanged)
+    }
+
+    @Test
+    fun availableFlagsDoNotValidateMissingOrNullByteMeasurements() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "devices": [{
+                "device": "GPU0",
+                "kv_state_bytes": null,
+                "compute_bytes": 0,
+                "input_bytes": 0,
+                "kv_state_available": true,
+                "compute_available": true,
+                "input_available": true,
+                "scheduler_compute_peak_bytes": 0,
+                "scheduler_capacity_changes": null,
+                "scheduler_compute_available": true
+              }]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        val device = info!!.devices.single()
+        assertFalse(device.kvStateAvailable)
+        assertTrue(device.computeAvailable)
+        assertEquals(0L, device.computeBytes)
+        assertTrue(device.inputAvailable)
+        assertEquals(0L, device.inputBytes)
+        assertFalse(device.schedulerComputeAvailable)
+    }
+
+    @Test
+    fun validExplicitZeroMeasurementsRemainAvailable() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "input_available": true,
+              "scheduler_reallocations_same_size": 0,
+              "scheduler_reallocations_changed_size": 0,
+              "devices": [{
+                "device": "GPU0",
+                "kv_state_bytes": 0,
+                "compute_bytes": 0,
+                "input_bytes": 0,
+                "kv_state_available": true,
+                "compute_available": true,
+                "input_available": true,
+                "input_kind": "dedicated_buffer",
+                "scheduler_compute_peak_bytes": 0,
+                "scheduler_capacity_changes": 0,
+                "scheduler_compute_available": true
+              }]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals(0L, info!!.schedulerReallocationsSameSize)
+        assertEquals(0L, info.schedulerReallocationsChangedSize)
+        val device = info.devices.single()
+        assertTrue(device.kvStateAvailable)
+        assertTrue(device.computeAvailable)
+        assertTrue(device.inputAvailable)
+        assertTrue(device.schedulerComputeAvailable)
+        assertEquals(0L, device.kvStateBytes)
+        assertEquals(0L, device.computeBytes)
+        assertEquals(0L, device.inputBytes)
+        assertEquals(0L, device.schedulerComputePeakBytes)
+        assertEquals(0L, device.schedulerCapacityChanges)
+    }
+
+    @Test
+    fun schedulerCountersRemainUnavailableWhenMissingOrNull() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "scheduler_reallocations_same_size": null,
+              "scheduler_reallocations_changed_size": 2.5,
+              "devices": []
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertNull(info!!.schedulerReallocationsSameSize)
+        assertNull(info.schedulerReallocationsChangedSize)
+    }
+
 }
