@@ -63,10 +63,13 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
             // target and Draft contexts refer to the same shared tensor/buffer.
             ggml_backend_buffer_t buffer = tensor->buffer;
             if (seen.insert(buffer).second) {
-                add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
-                                 &DraftBufferBytes::input);
-                by_device[draft_buffer_device(ggml_backend_buffer_get_type(buffer))].dedicated_input = true;
-                measured = true;
+                const size_t bytes = ggml_backend_buffer_get_size(buffer);
+                if (bytes > 0) {
+                    const ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(buffer);
+                    add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::input);
+                    by_device[draft_buffer_device(buft)].dedicated_input = true;
+                    measured = true;
+                }
             }
             return;
         }
