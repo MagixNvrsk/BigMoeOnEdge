@@ -1,16 +1,13 @@
 # BigMoeOnEdge — top-level build.
 #
-# The engine (`bmoe_core`) depends only on its own public headers under include/bmoe
-# and on llama.cpp's PUBLIC C API (llama.h / ggml.h). The serial streaming path never
-# touches llama.cpp internals: MoE expert streaming is driven entirely through the public
-# eval-callback and public gguf accessors, so it tracks upstream with nothing more than a
-# submodule pointer bump — no in-tree patch. The one exception is the optional `--overlap`
-# feature, which needs a per-expert wait point the public API does not expose: the submodule
-# pins a fork branch on Helldez/llama.cpp, one commit on upstream, that adds one readiness hook
-# to the CPU backend and lists its setter in that backend's `get_proc_address` table. The engine
-# resolves it there at run time, so nothing here links against the fork: a build on stock
-# upstream starts and refuses `--overlap` with the reason, and the hook sunsets the moment
-# upstream ships an equivalent callback. See docs/seam.md § 3.
+# The engine (`bmoe_core`) uses llama.cpp's PUBLIC C API for model/session work. The serial
+# streaming path does not patch llama.cpp: MoE expert streaming is driven through the public
+# eval-callback and gguf accessors. Two deliberately version-coupled seams read pinned internals:
+# the optional `--overlap` readiness hook (the submodule pins Helldez/llama.cpp, one commit on
+# upstream; see docs/seam.md § 3), and Draft memory accounting (the pinned `llama-context.h`
+# exposes actual per-backend KV/state, scheduler compute, and input-buffer allocations). Review
+# both seams whenever the llama.cpp submodule pointer changes; neither is a promise of upstream
+# ABI stability. Draft accounting reads the internal context only and does not patch the submodule.
 #
 # llama.cpp is an optional dependency at configure time: when the submodule is absent
 # only the pure-policy code (config validation) compiles, so the scaffold and a subset
