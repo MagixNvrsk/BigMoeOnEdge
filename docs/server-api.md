@@ -73,8 +73,15 @@ unavailable rather than summing a partial row as complete. `input_kind` distingu
 `dedicated_buffer` (the full dedicated tensor backing allocation), `host_rows` (only exact input-row
 slices in the shared output buffer), `mixed`, and `unavailable`. Top-level `input_available` is a
 compatibility summary meaning at least one input allocation/slice was exposed. Missing measurements
-are never filled from planner estimates. This
-runtime telemetry is not folded into the plan memory ledger or target projection.
+are never filled from planner estimates. The model-weight accounting fields are also reported at the
+ top level of `draft_memory`: `model_source_bytes` is the sum from the model memory breakdown before
+grouping by device, `model_total_bytes` is the grouped sum, `model_unclassified_bytes` counts non-host
+allocations without a backend device owner, and `model_bytes_consistent` reports whether the source and
+grouped totals match. These fields are independent of the device rows' KV, compute, and input
+measurements. Clients must treat an absent, null, or invalid field as unavailable; a missing field from
+an older server is not a measured zero or a false consistency result. A reported zero is meaningful only
+when the field itself is present and valid. This runtime telemetry is not folded into the plan memory
+ledger or target projection.
 
 ## Security model
 
