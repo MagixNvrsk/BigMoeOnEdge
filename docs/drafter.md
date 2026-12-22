@@ -161,15 +161,17 @@ loader reads the pinned llama.cpp context interface and logs the actual backing-
 - **Compute** is the scheduler's reserved compute-buffer size for each backend of the Draft context.
 - **Input** is the actual target layer-input buffer for DFlash/DSpark, or the hidden-state buffer for
   an MTP head. A dedicated backend tensor contributes its full backing allocation and device. When
-  llama.cpp falls back to host rows inside its shared output arena, the probe sums only the
-  corresponding `embd_layer_inp` or `embd_nextn` view sizes and attributes those exact slices to
-  the output buffer's owning backend device. If a host buffer type has no owning device in ggml's
-registry, it is attributed to `CPU`, not to an accelerator or an ambiguous `unknown` bucket;
-logits, ordinary embeddings, and sampler scratch are excluded.
+  llama.cpp falls back to host rows, the probe sums only the corresponding `embd_layer_inp` or
+  `embd_nextn` view sizes from each context's own `buf_output` arena and attributes those exact
+  slices to that arena's owning backend device. The target and Draft contexts own separate output
+  buffers, so their host-row slices are both counted; matching buffer types do not make the
+  allocations shared. If a host buffer type has no owning device in ggml's registry, it is attributed
+  to `CPU`, not to an accelerator or an ambiguous `unknown` bucket; logits, ordinary embeddings,
+  and sampler scratch are excluded.
 
 These are actual backend allocation sizes for dedicated buffers and exact reserved input-slice sizes
-for host-backed rows, not a before/after free-VRAM estimate. The shared output arena is never charged
-in full to input. The existing
+for host-backed rows, not a before/after free-VRAM estimate. Neither output arena is charged in full
+to input. The existing
 `head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
 planner's historical allowance and is not used to derive the component rows.
 
