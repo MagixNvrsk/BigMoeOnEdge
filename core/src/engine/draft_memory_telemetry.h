@@ -96,6 +96,7 @@ private:
         uint64_t compute = 0;
         uint64_t scheduler_peak = 0;
         uint64_t scheduler_capacity_changes = 0;
+        bool scheduler_compute_observed = false;
         uint64_t input = 0;
         bool dedicated_input = false;
         bool host_rows_input = false;
