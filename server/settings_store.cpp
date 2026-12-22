@@ -67,6 +67,7 @@ std::vector<std::string> SettingsStore::load() {
 void SettingsStore::set_launch_values(std::map<std::string, std::string> values) {
     std::lock_guard<std::mutex> lk(m_);
     launch_ = std::move(values);
+    ++revision_;
 }
 
 json SettingsStore::apply(const json & values, const std::vector<std::string> & reset) {
@@ -106,6 +107,7 @@ json SettingsStore::apply_config(const json & values, const std::vector<std::str
         launch_.erase(it.key());
     }
     save_locked();
+    ++revision_;
     return rejected;
 }
 
@@ -125,6 +127,21 @@ void SettingsStore::apply_plan(std::map<std::string, std::string> values, json d
     plan_ = std::move(values);
     decisions_ = std::move(decisions);
     plan_model_ = std::move(model);
+}
+
+uint64_t SettingsStore::revision() const {
+    std::lock_guard<std::mutex> lk(m_);
+    return revision_;
+}
+
+bool SettingsStore::apply_plan_if_revision(uint64_t expected, std::map<std::string, std::string> values,
+                                           json decisions, std::string model) {
+    std::lock_guard<std::mutex> lk(m_);
+    if (revision_ != expected) return false;
+    plan_ = std::move(values);
+    decisions_ = std::move(decisions);
+    plan_model_ = std::move(model);
+    return true;
 }
 
 void SettingsStore::clear_plan() {
