@@ -17,7 +17,7 @@ using detail::DraftMemoryTelemetry;
 // Read allocations from the context that actually runs the draft. Keep its sequence/KV memory
 // separate from the optional expert cache: llama_context::memory_breakdown() merges both into
 // parts.context, so using that aggregate would mislabel cache banks as KV/state.
-void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry & telemetry,
+void add_draft_context_allocations(llama_context * draft,
                                    detail::DraftBufferSizes & scheduler_compute_capacity) {
     if (!draft) return;
     detail::DraftBufferSizes sequence_memory;
@@ -30,7 +30,7 @@ void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry &
     for (const auto & [buft, parts] : draft->memory_breakdown()) {
         scheduler_compute_capacity[buft] += parts.compute;
     }
-    detail::add_draft_context_memory(sequence_memory, scheduler_compute_capacity, telemetry);
+    // Sequence and scheduler sources are mapped together by the caller after this snapshot.
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
@@ -75,7 +75,7 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
     if (!draft) return {};
     DraftMemoryTelemetry telemetry;
     detail::DraftBufferSizes scheduler_compute_capacity;
-    add_draft_context_allocations(draft, telemetry, scheduler_compute_capacity);
+    add_draft_context_allocations(draft, scheduler_compute_capacity);
     detail::add_draft_context_memory({}, scheduler_compute_capacity, telemetry);
     telemetry.add_scheduler_history(tracker.observe(scheduler_compute_capacity));
     add_draft_input_allocations(target, mtp_head, telemetry);
@@ -91,7 +91,7 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
         const std::string kv_state = bytes.kv_state_available ? std::to_string(bytes.kv_state_bytes) : "unavailable";
         const std::string compute = bytes.compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
         const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
-        const std::string scheduler_peak = bytes.compute_available
+        const std::string scheduler_peak = bytes.scheduler_compute_peak_bytes > 0
                                                ? std::to_string(bytes.scheduler_compute_peak_bytes) : "unavailable";
         const std::string capacity_changes = std::to_string(bytes.scheduler_capacity_changes);
         log_printf(LogLevel::Info,
