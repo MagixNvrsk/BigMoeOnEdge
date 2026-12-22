@@ -34,7 +34,15 @@ const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 export function isInfo(v: unknown): v is Info {
   if (!isObject(v) || !isStr(v.version) || !isStr(v.state) || !isBool(v.generating)) return false;
   const m = v.model;
-  return m === null || (isObject(m) && isStr(m.path) && isStr(m.name) && isBool(m.streaming));
+  const draft = v.draft_memory;
+  const draftOk = draft === undefined || (
+    isObject(draft) && isBool(draft.available) && isBool(draft.input_available) &&
+    Array.isArray(draft.devices) && draft.devices.every((d) =>
+      isObject(d) && isStr(d.device) && isNum(d.kv_state_bytes) && isNum(d.compute_bytes) &&
+      isNum(d.input_bytes) && isStr(d.input_kind),
+    )
+  );
+  return draftOk && (m === null || (isObject(m) && isStr(m.path) && isStr(m.name) && isBool(m.streaming)));
 }
 
 export function isConfig(v: unknown): v is Config {
