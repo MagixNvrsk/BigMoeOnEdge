@@ -109,7 +109,15 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
                             Text(Words.t("draft.memory.modelTotal", "size" to formatBytes(bytes)), style = MaterialTheme.typography.bodySmall)
                         }
                         draftMemory.modelUnclassifiedBytes?.let { bytes ->
-                            Text(Words.t("draft.memory.modelUnclassified", "size" to formatBytes(bytes)), style = MaterialTheme.typography.bodySmall)
+                            val needsReview = bytes > 0L
+                            Text(
+                                Words.t(
+                                    if (needsReview) "draft.memory.modelUnclassified.warning" else "draft.memory.modelUnclassified",
+                                    "size" to formatBytes(bytes),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (needsReview) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         draftMemory.modelBytesConsistent?.let { consistent ->
                             Text(Words.t("draft.memory.modelConsistent.$consistent"), style = MaterialTheme.typography.bodySmall,
