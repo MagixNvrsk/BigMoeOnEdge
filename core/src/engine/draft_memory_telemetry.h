@@ -46,8 +46,8 @@ class DraftMemoryTelemetry;
 
 // Keep the source-to-component mapping in one testable place. Both maps are one current snapshot
 // already aggregated by buffer type: sequence memory comes from llama_memory_i::memory_breakdown(),
-// while scheduler compute contains only llama_context::memory_breakdown().compute. Never add
-// successive snapshots together: the scheduler reuses and may resize its reserved buffers.
+// while scheduler compute contains only llama_context::memory_breakdown().compute. The capacity
+// tracker separately observes successive snapshots; only its peak/change metadata is cumulative.
 void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
                               const DraftBufferSizes & scheduler_compute_capacity,
                               DraftMemoryTelemetry & telemetry);
