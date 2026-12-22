@@ -65,6 +65,15 @@ std::string App::load_current() {
     return load_current_locked();
 }
 
+std::string App::load_model(const json & model) {
+    // Selecting the model is part of the load, not a settings write that can race a load already
+    // holding load_m. Manual plan apply and config edits use the same lock order.
+    std::lock_guard<std::mutex> load(load_m);
+    store.apply(json{{param_key::model, model}}, {});
+    publish_config();
+    return load_current_locked();
+}
+
 std::string App::model_for_request() {
     // dt:srv.request.model
     if (host.model_coming()) return "";
