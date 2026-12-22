@@ -295,7 +295,13 @@ Placement probe_placement(const char * model_path,
     // no layer placed the session opens without devices and the library loads it on the host.
     // -1 is llama.cpp's "every layer", which the fitter leaves where the whole model fits: a layer is
     // on a device for any count but zero, so the projector's room is that device's either way.
-    if (pl.n_gpu_layers != 0) pl.device_beside_bytes = beside_reserved;
+    if (pl.n_gpu_layers != 0) {
+        pl.device_beside_bytes = beside_reserved;
+        if (n_dev_local) {
+            pl.device_projector_bytes = model.projector_bytes;
+            pl.device_adapter_bytes = model.adapter_bytes;
+        }
+    }
     // The fitter writes one layer count per device into tensor_split only when there are several;
     // with one, every placed layer is that device's. A split is a count of layers, which "every layer"
     // is not: where the fitter left -1 there is none, and the session loads every layer on the devices
