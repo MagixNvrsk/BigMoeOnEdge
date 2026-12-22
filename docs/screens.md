@@ -58,8 +58,10 @@ the desktop it is the engine card at the foot of the sidebar (Moe in the engine'
 model's name, a running download; ready, "private, on this computer"; no figure), with a banner over the screen for what asks for attention: an unreachable server,
 a load under way (with its seconds, the only place a load is announced) or failed, the context
 warning below. On a phone app it is one line over the screen only while there is something to
-know or act on (the rows below); a model ready shows nothing there, and no line at the top of a
-conversation says what the engine does. An answer being written that the screen shows has its Stop
+know or act on (the rows below); a model ready shows nothing there, except that a session with
+measured speculative-decoding buffers offers a collapsed, per-device memory detail card. That card
+labels actual KV/state, compute and input allocations and does not substitute planner estimates.
+No line at the top of a conversation says what the engine does. An answer being written that the screen shows has its Stop
 in the composer and nothing over the screen; one the screen does not show (a network client's, or
 the open conversation's while another screen is up) is said, with Stop, on every UI: the banner on
 the desktop, the line on a phone.
