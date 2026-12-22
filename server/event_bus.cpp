@@ -13,6 +13,19 @@ std::shared_ptr<EventBus::Queue> EventBus::subscribe(bool local) {
     return q;
 }
 
+std::shared_ptr<EventBus::Queue> EventBus::subscribe_with_initial(
+    bool local, const std::function<std::vector<std::pair<std::string, json>>()>& initial) {
+    std::lock_guard<std::mutex> publication(publish_m_);
+    auto q = subscribe(local);
+    if (!q) return nullptr;
+    const auto events = initial();
+    {
+        std::lock_guard<std::mutex> lk(q->m);
+        for (const auto& item : events) q->frames.push_back(frame(item.first, item.second));
+    }
+    return q;
+}
+
 void EventBus::unsubscribe(const std::shared_ptr<Queue> & q) {
     std::lock_guard<std::mutex> lk(m_);
     subs_.erase(std::remove(subs_.begin(), subs_.end(), q), subs_.end());
@@ -28,6 +41,16 @@ void EventBus::set_listener(Listener l) {
 }
 
 void EventBus::publish(const std::string & event, const json & data, Audience audience) {
+    std::lock_guard<std::mutex> publication(publish_m_);
+    publish_locked(event, data, audience);
+}
+
+void EventBus::publish_lazy(const std::string & event, const std::function<json()>& data, Audience audience) {
+    std::lock_guard<std::mutex> publication(publish_m_);
+    publish_locked(event, data(), audience);
+}
+
+void EventBus::publish_locked(const std::string & event, const json & data, Audience audience) {
     {
         std::lock_guard<std::mutex> lk(listener_m_);
         if (listener_) listener_(event, data);
