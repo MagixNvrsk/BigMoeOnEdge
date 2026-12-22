@@ -678,6 +678,21 @@ int main() {
         });
         check(unloading.wait_for(100ms) == std::future_status::timeout,
               "unload waits for the already admitted opener instead of returning early");
+        const fs::path competing = dir / "models" / "competing-during-unload.gguf";
+        {
+            std::ofstream f(competing, std::ios::binary);
+            f << "a competing model request after unload has started";
+        }
+        const HttpReply competing_load =
+            request(port, "POST", "/api/session/load", {{"model", competing.u8string()}});
+        int attempts_during_unload;
+        {
+            std::lock_guard<std::mutex> lk(sc.m);
+            attempts_during_unload = sc.open_attempts;
+        }
+        check(competing_load.status == 400 && config_value(cli, "model") == model_s &&
+                  attempts_during_unload == held,
+              "a model request during unload is stopped without changing selection or opening another session");
         sc.release_open(held);
         const HttpReply replacement = finish(loading, "the replacement load request");
         const HttpReply unloaded = finish(unloading, "unload during the replacement open");
