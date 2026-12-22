@@ -82,6 +82,9 @@ struct Placement {
     // the layer count already accounts for it. Counted in `device_bytes` and taken off that device's `device_spare`.
     // Zero with nothing beside it, or where no device has memory of its own.
     uint64_t device_beside_bytes = 0;
+    // Whole companion files loaded beside the model on the first placed device.
+    uint64_t device_projector_bytes = 0;
+    uint64_t device_adapter_bytes = 0;
 
     // Whether the fitter was given the run's draft (its file and context, engine/draft_driver.h) and
     // placed the target around it: the draft's context is then in the figures above, and only what a
