@@ -87,9 +87,9 @@
       {#each draftMemory.devices as device (device.device)}
         <section class="device">
           <strong>{device.device}</strong>
-          <span>{t('draft.memory.kv', { size: formatBytes(device.kv_state_bytes) })}</span>
-          <span>{t('draft.memory.compute', { size: formatBytes(device.compute_bytes) })}</span>
-          {#if draftMemory.input_available && device.input_kind !== 'unavailable'}
+          <span>{t(device.kv_state_available ? 'draft.memory.kv' : 'draft.memory.kvUnavailable', { size: formatBytes(device.kv_state_bytes) })}</span>
+          <span>{t(device.compute_available ? 'draft.memory.compute' : 'draft.memory.computeUnavailable', { size: formatBytes(device.compute_bytes) })}</span>
+          {#if device.input_available && device.input_kind !== 'unavailable'}
             {@const kind = ['dedicated_buffer', 'host_rows', 'mixed'].includes(device.input_kind) ? device.input_kind : 'unavailable'}
             <span>{t('draft.memory.input', { size: formatBytes(device.input_bytes), kind: t('draft.memory.inputKind.' + kind) })}</span>
           {:else}
