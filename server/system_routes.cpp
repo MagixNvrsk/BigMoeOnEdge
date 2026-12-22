@@ -13,6 +13,7 @@
 #include "bmoe/probe.h"
 
 #include <chrono>
+#include <optional>
 
 namespace bmoe::server {
 
@@ -90,9 +91,10 @@ void register_system_routes(httplib::Server & svr, App & app) {
         const json reset = body.value("reset", json::array());
         if (!values.is_object() || !reset.is_array())
             return send_error(res, 400, "values must be an object and reset an array");
+        std::optional<bool> auto_plan;
         if (body.contains("auto_plan")) {
             if (!body["auto_plan"].is_boolean()) return send_error(res, 400, "auto_plan must be a boolean");
-            app.store.set_auto_plan(body["auto_plan"].get<bool>());
+            auto_plan = body["auto_plan"].get<bool>();
         }
         std::vector<std::string> reset_keys;
         for (const json & k : reset)
@@ -116,7 +118,7 @@ void register_system_routes(httplib::Server & svr, App & app) {
             else
                 accepted[it.key()] = reads ? read : it.value();
         }
-        json rejected = app.store.apply(accepted, reset_keys);
+        json rejected = app.store.apply_config(accepted, reset_keys, auto_plan);
         rejected.update(refused);
         send_json(res, app.config_object(&rejected));
         app.publish_config();

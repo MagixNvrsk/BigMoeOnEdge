@@ -20,6 +20,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,9 @@ public:
     // Set `values` in the user layer and remove `reset` from every operator layer. Returns
     // {key: reason} for values that did not parse; those are left out. Persists.
     json apply(const json & values, const std::vector<std::string> & reset);
+    // Apply one API edit as a single transaction: values, resets and Auto plan share one lock and save.
+    json apply_config(const json & values, const std::vector<std::string> & reset,
+                      std::optional<bool> auto_plan = std::nullopt);
 
     // Replace the plan layer and remember the decisions behind it. `model` is the file the plan was
     // made for: its values (layer counts, tensor overrides, a device split, a cache budget) are

@@ -70,8 +70,18 @@ void SettingsStore::set_launch_values(std::map<std::string, std::string> values)
 }
 
 json SettingsStore::apply(const json & values, const std::vector<std::string> & reset) {
+    return apply_config(values, reset);
+}
+
+json SettingsStore::apply_config(const json & values, const std::vector<std::string> & reset,
+                                 std::optional<bool> auto_plan) {
     json rejected = json::object();
     std::lock_guard<std::mutex> lk(m_);
+    if (auto_plan) {
+        auto_plan_set_ = true;
+        auto_plan_ = *auto_plan;
+        launch_auto_plan_set_ = false;
+    }
     for (const std::string & k : reset) {
         user_.erase(k);
         launch_.erase(k);
@@ -202,11 +212,7 @@ bool SettingsStore::auto_plan(bool fallback) const {
 }
 
 void SettingsStore::set_auto_plan(bool on) {
-    std::lock_guard<std::mutex> lk(m_);
-    auto_plan_set_ = true;
-    auto_plan_ = on;
-    launch_auto_plan_set_ = false;
-    save_locked();
+    apply_config(json::object(), {}, on);
 }
 
 void SettingsStore::set_launch_auto_plan(bool on) {

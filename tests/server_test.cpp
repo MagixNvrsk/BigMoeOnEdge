@@ -1152,8 +1152,13 @@ static void settings_tests() {
     SettingsStore fresh(defaults, path.u8string());
     fresh.load();
     check(!fresh.auto_plan(true), "and is never saved");
-    third.set_auto_plan(false);
-    check(!third.auto_plan(true), "a person's choice replaces what the server was launched with");
+    third.apply_config(json{{"threads", 7}}, {"threads"}, false);
+    check(third.config().n_threads == 7 && !third.auto_plan(true),
+          "one config transaction applies values, resets and auto_plan together");
+    SettingsStore atomic_reload(defaults, path.u8string());
+    check(atomic_reload.load().empty() && atomic_reload.config().n_threads == 7 &&
+              !atomic_reload.auto_plan(true),
+          "the combined config transaction persists all parts in one saved state");
 
     // A value saved by an earlier run is under the flags of this one: -m / -c at start win.
     third.set_launch_values({{"temp", "0.2"}});
