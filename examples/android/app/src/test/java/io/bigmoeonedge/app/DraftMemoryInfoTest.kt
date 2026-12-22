@@ -105,6 +105,58 @@ class DraftMemoryInfoTest {
     }
 
     @Test
+    fun parsesModelWeightAccountingAndUnknownAllocations() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "model_source_bytes": 3072,
+              "model_total_bytes": 3072,
+              "model_unclassified_bytes": 25,
+              "model_bytes_consistent": true,
+              "devices": []
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals(3072L, info!!.modelSourceBytes)
+        assertEquals(3072L, info.modelTotalBytes)
+        assertEquals(25L, info.modelUnclassifiedBytes)
+        assertEquals(true, info.modelBytesConsistent)
+    }
+
+    @Test
+    fun preservesAnExplicitInconsistentAccountingResult() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "model_source_bytes": 4096,
+              "model_total_bytes": 3072,
+              "model_unclassified_bytes": 0,
+              "model_bytes_consistent": false
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals(4096L, info!!.modelSourceBytes)
+        assertEquals(3072L, info.modelTotalBytes)
+        assertEquals(0L, info.modelUnclassifiedBytes)
+        assertEquals(false, info.modelBytesConsistent)
+    }
+
+    @Test
+    fun olderServerKeepsModelWeightAccountingUnavailableRatherThanZero() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            { "available": true, "devices": [] }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertNull(info!!.modelSourceBytes)
+        assertNull(info.modelTotalBytes)
+        assertNull(info.modelUnclassifiedBytes)
+        assertNull(info.modelBytesConsistent)
+    }
+
+    @Test
     fun serverInfoAcceptsOlderResponsesWithoutDraftMemoryObject() {
         val info = ServerInfo.of(JSONObject("""{"version":"old","state":"empty"}"""))
         assertEquals("old", info.version)
