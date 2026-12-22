@@ -19,17 +19,17 @@ using detail::DraftMemoryTelemetry;
 // parts.context, so using that aggregate would mislabel cache banks as KV/state.
 void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry & telemetry) {
     if (!draft) return;
-    if (draft->memory) {
-        for (const auto & [buft, bytes] : draft->memory->memory_breakdown()) {
-            telemetry.add(buft, bytes, DraftMemoryComponent::KvState);
-        }
-    }
+    detail::DraftBufferSizes sequence_memory;
+    if (draft->memory) sequence_memory = draft->memory->memory_breakdown();
+
+    detail::DraftBufferSizes scheduler_compute;
     // The scheduler's compute bucket is a reserved graph workspace, not persistent model state.
     // It can include transient graph intermediates and backend scratch allocations.
     // The model column is deliberately ignored: only Draft runtime buffers are reported.
     for (const auto & [buft, parts] : draft->memory_breakdown()) {
-        telemetry.add(buft, parts.compute, DraftMemoryComponent::Compute);
+        scheduler_compute[buft] += parts.compute;
     }
+    detail::add_draft_context_memory(sequence_memory, scheduler_compute, telemetry);
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
