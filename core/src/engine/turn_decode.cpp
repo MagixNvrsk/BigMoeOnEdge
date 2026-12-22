@@ -232,6 +232,7 @@ bool Session::Impl::Turn::draft(Step & s) {
         dp.prompt = &mtp_ctx;
         dp.result = &im.draft_buf;
         common_speculative_draft(im.draft_driver.get());
+        im.refresh_draft_memory(); // Observe scheduler capacity after this graph, outside its timed work.
         if ((int) im.draft_buf.size() > room) im.draft_buf.resize((size_t) room);
         s.n_draft = (int) im.draft_buf.size();
 
@@ -375,6 +376,7 @@ bool Session::Impl::Turn::accept(Step & s) {
         batch_fill(im.mtp_batch, verify_toks.data(), 1 + s.n_acc, n_past, /*all_logits*/ false);
         if (!common_speculative_process(im.draft_driver.get(), to_common_batch(im.mtp_batch)))
             return fail(RunError::Failed, "the draft context failed to process the verify batch");
+        im.refresh_draft_memory(); // Catch-up may reserve a different graph workspace too.
         s.draft_s += clock::seconds_since(p0);
         if (moe.enabled) im.mtp_draft_read_bytes += im.source.stats().read_bytes - pb0;
     }
