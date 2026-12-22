@@ -1037,6 +1037,44 @@ int main() {
               "the queued model is the final selected and loaded model");
     }
 
+    // Cancel and unload invalidate requests that were already queued behind the active transaction:
+    // they must not turn into an unexpected second load after the held planner returns.
+    for (const char * stop : {"/api/cancel", "/api/session/unload"}) {
+        const fs::path selected = dir / "models" / (std::string(stop) == "/api/cancel" ? "cancelled.gguf" : "unloaded.gguf");
+        {
+            std::ofstream f(selected, std::ios::binary);
+            f << "not a real model selected for a stopped transaction";
+        }
+        const int before_plans = plans(), before_opens = open_attempts();
+        const int held_plan = sc.hold_next_plan();
+        auto first = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/session/load", {{"model", selected.u8string()}});
+        });
+        check(sc.wait([&] { return sc.plans == held_plan; }) &&
+                  config_value(cli, "model") == selected.u8string(),
+              std::string(stop) + ": the first load is held in planning after selecting its model");
+        std::promise<void> queued_started;
+        auto queued_started_future = queued_started.get_future();
+        auto queued = std::async(std::launch::async, [&] {
+            queued_started.set_value();
+            return request(port, "POST", "/api/session/load", {{"model", model_s}});
+        });
+        check(queued_started_future.wait_for(k_ceiling) == std::future_status::ready &&
+                  queued.wait_for(100ms) == std::future_status::timeout,
+              std::string(stop) + ": a second load is waiting behind the active transaction");
+        check(request(port, "POST", stop).status == 200,
+              std::string(stop) + ": stop is acknowledged while planning remains held");
+        sc.release_plan(held_plan);
+        const HttpReply first_reply = finish(first, std::string(stop) + ": active load");
+        const HttpReply queued_reply = finish(queued, std::string(stop) + ": queued load");
+        check(first_reply.status == 400 && first_reply.body.value("code", "") == "stopped" &&
+                  queued_reply.status == 400 && queued_reply.body.value("code", "") == "stopped",
+              std::string(stop) + ": both the active and already-queued loads are refused as stopped");
+        check(empty_host(get_json(cli, "/api/info")) && plans() == before_plans + 1 &&
+                  open_attempts() == before_opens && config_value(cli, "model") == selected.u8string(),
+              std::string(stop) + ": no queued model is selected or opened after the stop");
+    }
+
     const bool listening = stop_future.wait_for(k_ceiling) == std::future_status::ready;
     check(listening, "the server is listening");
     if (!listening) {
