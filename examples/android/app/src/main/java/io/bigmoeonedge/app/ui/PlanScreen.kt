@@ -731,7 +731,16 @@ private fun MemoryRows(pool: PlanPool) {
         held.forEachIndexed { i, r ->
             if (i > 0) HorizontalDivider(color = tokens.line)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(r.label, fontSize = 13.sp)
+                Text(
+                    when (r.label.lowercase()) {
+                        "projector" -> Words.t("plan.android.memoryProjector")
+                        "lora adapter" -> Words.t("plan.android.memoryAdapter")
+                        "draft model" -> Words.t("plan.android.memoryDraft")
+                        "other companion files" -> Words.t("plan.android.memoryOtherCompanions")
+                        else -> r.label
+                    },
+                    fontSize = 13.sp,
+                )
                 if (r.locked) StatusBadge(Words.t("plan.android.locked"), MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 Text(formatBytes(r.bytes), fontFamily = MonoFont, fontSize = 13.sp)
