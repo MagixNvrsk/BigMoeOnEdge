@@ -30,53 +30,46 @@ void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry &
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
 // keep either buffer on a device or fall back to host memory. Inspect both contexts: dedicated
 // tensors may be shared, while host-row slices belong to each context's own output arena.
-void add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
+// The speculative driver stores the rows consumed by Draft in the target context:
+// DFlash enables target layer-input extraction there, and MTP enables target h_nextn rows
+// there before setting the Draft context's ctx_state_src to the target. The Draft context's
+// own output rows are not Draft input and must not be charged here.
+void add_draft_input_allocations(llama_context * target, bool mtp_head,
                                   DraftMemoryTelemetry & telemetry) {
-    std::set<ggml_backend_buffer_t> seen;
-    const auto add = [&](llama_context * context) {
-        if (!context) return;
-        ggml_tensor * tensor = mtp_head ? context->get_h_nextn_dev() : context->get_layer_inp_dev();
-        if (tensor && tensor->buffer) {
-            // A dedicated device tensor has its own backing allocation. Count it once even when
-            // target and Draft contexts refer to the same shared tensor/buffer.
-            ggml_backend_buffer_t buffer = tensor->buffer;
-            if (seen.insert(buffer).second) {
-                const size_t bytes = ggml_backend_buffer_get_size(buffer);
-                if (bytes > 0) {
-                    telemetry.add(ggml_backend_buffer_get_type(buffer), bytes, DraftMemoryComponent::Input,
-                                  DraftMemoryInputKind::DedicatedBuffer);
-                }
-            }
-            return;
+    if (!target) return;
+    ggml_tensor * tensor = mtp_head ? target->get_h_nextn_dev() : target->get_layer_inp_dev();
+    if (tensor && tensor->buffer) {
+        ggml_backend_buffer_t buffer = tensor->buffer;
+        const size_t bytes = ggml_backend_buffer_get_size(buffer);
+        if (bytes > 0) {
+            telemetry.add(ggml_backend_buffer_get_type(buffer), bytes, DraftMemoryComponent::Input,
+                          DraftMemoryInputKind::DedicatedBuffer);
         }
+        return;
+    }
 
-        // When llama.cpp cannot allocate the dedicated device tensor, it keeps the corresponding
-        // input rows as slices of this context's buf_output. Count only those slices, not the
-        // whole arena (which also contains logits, embeddings and optional sampler scratch).
-        if (!context->buf_output) return;
-        size_t input_bytes = 0;
-        if (mtp_head) {
-            input_bytes = context->embd_nextn.size * sizeof(float);
-        } else {
-            for (const auto & rows : context->embd_layer_inp)
-                input_bytes += rows.size * sizeof(float);
-        }
-        if (input_bytes == 0) return;
-        ggml_backend_buffer_t buffer = context->buf_output.get();
-        // buf_output is owned by this llama_context. Target and Draft contexts therefore
-        // contribute independent host-row slices, even when their buffer types are the same.
-        telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
-                      DraftMemoryInputKind::HostRows);
-    };
-    add(target);
-    add(draft);
+    // If the dedicated device allocation was refused, llama.cpp keeps the consumed rows as
+    // slices of the target context's output arena. Count those slices, not logits/embeddings
+    // or the full arena.
+    if (!target->buf_output) return;
+    size_t input_bytes = 0;
+    if (mtp_head) {
+        input_bytes = target->embd_nextn.size * sizeof(float);
+    } else {
+        for (const auto & rows : target->embd_layer_inp)
+            input_bytes += rows.size * sizeof(float);
+    }
+    if (input_bytes == 0) return;
+    ggml_backend_buffer_t buffer = target->buf_output.get();
+    telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
+                  DraftMemoryInputKind::HostRows);
 }
 
 DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
     if (!draft) return {};
     DraftMemoryTelemetry telemetry;
     add_draft_context_allocations(draft, telemetry);
-    add_draft_input_allocations(target, draft, mtp_head, telemetry);
+    add_draft_input_allocations(target, mtp_head, telemetry);
     return telemetry.finish();
 }
 
