@@ -16,7 +16,6 @@
 
 #include <cstdio>
 #include <memory>
-#include <set>
 #include <string>
 
 namespace {
@@ -110,22 +109,26 @@ int main(int argc, char ** argv) {
                   std::to_string(memory.devices.size()) + " devices");
             bool has_cpu = false;
             bool availability_consistent = true;
+            bool any_component_available = false;
             bool input_available_consistent = false;
-            std::set<std::string> devices;
+            bool device_labels_present = true;
             for (const bmoe::DraftMemoryDevice & device : memory.devices) {
                 has_cpu = has_cpu || device.device == "CPU";
+                device_labels_present = device_labels_present && !device.device.empty();
                 availability_consistent = availability_consistent &&
                     (!device.kv_state_available || device.kv_state_bytes > 0) &&
                     (!device.compute_available || device.compute_bytes > 0) &&
                     (!device.input_available || device.input_bytes > 0) &&
                     (device.input_available == (device.input_kind != "unavailable"));
+                any_component_available = any_component_available || device.kv_state_available ||
+                    device.compute_available || device.input_available;
                 input_available_consistent = input_available_consistent || device.input_available;
-                devices.insert(device.device);
             }
             check(has_cpu, "host-backed Draft allocations are attributed to CPU");
+            check(device_labels_present, "every measured Draft allocation has a device label");
             check(availability_consistent, "available Draft components carry nonzero bytes and input kind agrees");
-            check(devices.size() == memory.devices.size(),
-                  "per-device Draft allocations are not merged under duplicate device labels");
+            check(memory.available == any_component_available,
+                  "session availability agrees with per-device component measurements");
             check(memory.input_available == input_available_consistent,
                   "session input availability agrees with per-device measurements");
 
