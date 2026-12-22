@@ -68,7 +68,7 @@ int main() {
         devices.push_back(std::move(candidate));
     }
     if (devices.size() < 2) {
-        std::printf("SKIP: found %zu uniquely identified physical GPU/IGPU device(s); two are required\\n",
+        std::printf("SKIP: found %zu uniquely identified physical GPU/IGPU device(s); two are required\n",
                     devices.size());
         return 77;
     }
