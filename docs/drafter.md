@@ -158,8 +158,10 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
 - **KV/state** comes directly from the Draft context's sequence-memory object (memory->memory_breakdown()),
   not the combined llama_context::memory_breakdown().context field. It is a buffer-capacity
   accounting value, not token occupancy; architectures with recurrent state may include that state
-  alongside KV. The optional Draft MoE expert cache is intentionally excluded because llama.cpp
-  merges it into the combined context column and does not expose it separately through that API.
+  alongside KV. Draft contexts currently set `moe_cache_size = 0`, so they do not allocate their own
+  expert cache. The direct sequence-memory accessor also avoids accidentally folding a future cache
+  into KV/state: llama.cpp's combined context column merges such cache bytes without identifying
+  them separately.
 - **Scheduler compute** is the scheduler's reserved graph-workspace size for each backend of the
   Draft context. It is not persistent state or a measure of currently live tensors: it can include
   graph intermediates and backend scratch/workspace reserved for execution. When llama.cpp is built
@@ -264,6 +266,10 @@ The internal implementation header `ggml-backend-impl.h` defines those objects a
 interfaces; `ggml_backend_register()` registers a complete registry and adds its enumerated
 device handles to the process registry. `ggml_backend_buft_get_device()` then returns the exact
 owning handle carried by each buffer type.
+
+The fixture also exercises the production source-to-component adapter: sequence-memory buffer
+sizes are mapped only to KV/state, and scheduler-compute buffer sizes only to compute, with both
+categories preserved independently for each backend buffer type.
 
 The implemented fixture is a small, test-only synthetic backend registry with **two
 separately allocated device objects**. Both return the same display name (`TEST-ACCEL`), while
