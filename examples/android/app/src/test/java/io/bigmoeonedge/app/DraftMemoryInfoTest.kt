@@ -386,4 +386,42 @@ class DraftMemoryInfoTest {
         assertNull(info.schedulerReallocationsChangedSize)
     }
 
+    @Test
+    fun modelOnlyTelemetryRemainsAvailableWithoutInputMeasurements() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "input_available": false,
+              "model_source_bytes": 125,
+              "model_total_bytes": 125,
+              "model_unclassified_bytes": 25,
+              "model_bytes_consistent": true,
+              "devices": [{
+                "device": "unknown",
+                "model_bytes": 25,
+                "model_available": true,
+                "kv_state_bytes": 0,
+                "compute_bytes": 0,
+                "input_bytes": 0,
+                "kv_state_available": false,
+                "compute_available": false,
+                "input_available": false,
+                "input_kind": "unavailable"
+              }]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertTrue(info!!.available)
+        assertFalse(info.inputAvailable)
+        assertEquals(125L, info.modelSourceBytes)
+        assertEquals(125L, info.modelTotalBytes)
+        assertEquals(25L, info.modelUnclassifiedBytes)
+        assertEquals(true, info.modelBytesConsistent)
+        val device = info.devices.single()
+        assertFalse(device.kvStateAvailable)
+        assertFalse(device.computeAvailable)
+        assertFalse(device.inputAvailable)
+    }
+
 }
