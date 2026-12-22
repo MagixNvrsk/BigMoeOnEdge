@@ -153,12 +153,18 @@ The capacity fitter's context and compute rows remain authoritative for allocati
 included in its projection. The planner does not currently receive allocator-level, per-device
 measurements for the draft context, so splitting that allowance into visible KV and compute rows
 would turn proxies into apparently exact figures. After the speculative driver has wired both contexts (and any shared input tensors), the session
-loader reads the pinned llama.cpp context interface and logs the actual backing-buffer sizes per owning backend device:
+loader reads the pinned llama.cpp context interface and reports per-buffer-type sizes attributed to the owning backend device. The categories below deliberately separate persistent sequence state from scheduler workspace and target-owned input:
 
-- **KV/state** comes from the Draft context memory object's buffer breakdown. It is an allocated
-  memory-object size, not token occupancy; architectures with recurrent state may include that state
-  alongside KV.
-- **Compute** is the scheduler's reserved compute-buffer size for each backend of the Draft context.
+- **KV/state** comes directly from the Draft context's sequence-memory object (memory->memory_breakdown()),
+  not the combined llama_context::memory_breakdown().context field. It is a buffer-capacity
+  accounting value, not token occupancy; architectures with recurrent state may include that state
+  alongside KV. The optional Draft MoE expert cache is intentionally excluded because llama.cpp
+  merges it into the combined context column and does not expose it separately through that API.
+- **Scheduler compute** is the scheduler's reserved graph-workspace size for each backend of the
+  Draft context. It is not persistent state or a measure of currently live tensors: it can include
+  graph intermediates and backend scratch/workspace reserved for execution. When llama.cpp is built
+  with model.no_alloc(), its memory breakdown reports simulated/expected sizes for memory buffers
+  and expected compute-buffer sizes rather than backing allocations actually reserved by allocators.
 - **Input** is the target-owned row buffer consumed by Draft: DFlash/DSpark enables target
   layer-input extraction, while an MTP head enables target hidden-state extraction and sets the
   Draft context's state source to the target. A dedicated backend tensor contributes its full
@@ -170,9 +176,11 @@ loader reads the pinned llama.cpp context interface and logs the actual backing-
   an accelerator or an ambiguous `unknown` bucket; logits, ordinary embeddings, and sampler
   scratch are excluded.
 
-These are actual backend allocation sizes for dedicated buffers and exact reserved input-slice sizes
-for host-backed rows, not a before/after free-VRAM estimate. Neither output arena is charged in full
-to input. The existing
+These are backend buffer-accounting sizes for sequence memory and scheduler workspace, plus exact
+reserved input-slice sizes for host-backed rows; they are not before/after free-VRAM estimates.
+For ordinary allocating contexts, the memory and scheduler values reflect their backend buffers.
+With llama.cpp's model.no_alloc() path they are simulated/expected capacities, as noted above.
+Neither output arena is charged in full to input. The existing
 `head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
 planner's historical allowance and is not used to derive the component rows.
 
