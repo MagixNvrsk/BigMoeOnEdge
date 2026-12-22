@@ -712,9 +712,14 @@ int main() {
         }
         const HttpReply competing_load =
             request(port, "POST", "/api/session/load", {{"model", competing.u8string()}});
+        int attempts_while_open;
+        {
+            std::lock_guard<std::mutex> lk(sc.m);
+            attempts_while_open = sc.open_attempts;
+        }
         check(competing_load.status == 400 &&
                   competing_load.body.value("error", "") == "a model is already loading" &&
-                  config_value(cli, "model") == model_s && sc.open_attempts == held,
+                  config_value(cli, "model") == model_s && attempts_while_open == held,
               "a competing load is refused without changing the selected model or starting another opener");
         check(request(port, "POST", "/api/cancel").status == 200,
               "cancel is accepted while the replacement opener is held");
