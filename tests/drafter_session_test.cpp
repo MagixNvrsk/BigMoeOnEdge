@@ -102,6 +102,23 @@ int main(int argc, char ** argv) {
             check(a.n_generated == n_plain && !r1.generated_text.empty(),
                   "every token asked for is generated, whatever was rejected", counts(a));
 
+            // Runtime telemetry is sourced from the opened Draft context, not planner estimates.
+            const bmoe::DraftMemoryMeasurement memory = s->draft_memory();
+            check(memory.available && !memory.devices.empty(),
+                  "the CPU Draft context exposes per-device runtime allocations",
+                  std::to_string(memory.devices.size()) + " devices");
+            bool has_cpu = false;
+            bool availability_consistent = true;
+            for (const bmoe::DraftMemoryDevice & device : memory.devices) {
+                has_cpu = has_cpu || device.device == "CPU";
+                availability_consistent = availability_consistent &&
+                    (!device.kv_state_available || device.kv_state_bytes > 0) &&
+                    (!device.compute_available || device.compute_bytes > 0) &&
+                    (!device.input_available || device.input_bytes > 0);
+            }
+            check(has_cpu, "host-backed Draft allocations are attributed to CPU");
+            check(availability_consistent, "available Draft components always carry nonzero measured bytes");
+
             // The same turn again: the draft context and the target were both rewound at the end of
             // the first, so the second starts from the same state and takes the same steps.
             const bmoe::RunResult r2 = s->generate(request());
