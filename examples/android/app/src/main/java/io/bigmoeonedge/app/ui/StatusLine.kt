@@ -88,23 +88,33 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
     val ctx = contextWarning(info?.model.takeIf { engine.serverUp && info?.ready == true }, engine.params)
     var dismissed by remember { mutableStateOf(AppPrefs.ctxWarningDismissed(context)) }
     val draftMemory = info?.takeIf { it.ready }?.draftMemory?.takeIf { it.available }
+    var showDraftMemory by remember { mutableStateOf(false) }
     if (draftMemory != null) {
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(Words.t("draft.memory.title"), style = MaterialTheme.typography.titleSmall)
-                Text(Words.t("draft.memory.actual"), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                draftMemory.devices.forEach { device ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(device.device, style = MaterialTheme.typography.labelLarge)
-                        Text(Words.t("draft.memory.kv", "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
-                        Text(Words.t("draft.memory.compute", "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
-                        val inputText = if (draftMemory.inputAvailable && device.inputKind != "unavailable") {
-                            // words-family: draft.memory.inputKind.
-                            Words.t("draft.memory.input", "size" to formatBytes(device.inputBytes),
-                                "kind" to Words.t("draft.memory.inputKind.${device.inputKind}"))
-                        } else Words.t("draft.memory.inputUnavailable")
-                        Text(inputText, style = MaterialTheme.typography.bodySmall)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(Words.t("draft.memory.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { showDraftMemory = !showDraftMemory }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Text(Words.t(if (showDraftMemory) "action.hideDetails" else "action.showDetails"))
+                    }
+                }
+                if (showDraftMemory) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(Words.t("draft.memory.actual"), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        draftMemory.devices.forEach { device ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(device.device, style = MaterialTheme.typography.labelLarge)
+                                Text(Words.t("draft.memory.kv", "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
+                                Text(Words.t("draft.memory.compute", "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
+                                val inputText = if (draftMemory.inputAvailable && device.inputKind != "unavailable") {
+                                    // words-family: draft.memory.inputKind.
+                                    Words.t("draft.memory.input", "size" to formatBytes(device.inputBytes),
+                                        "kind" to Words.t("draft.memory.inputKind.${device.inputKind}"))
+                                } else Words.t("draft.memory.inputUnavailable")
+                                Text(inputText, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
             }
