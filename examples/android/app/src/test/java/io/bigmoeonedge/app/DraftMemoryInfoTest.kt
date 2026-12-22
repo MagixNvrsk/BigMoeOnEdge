@@ -144,6 +144,67 @@ class DraftMemoryInfoTest {
     }
 
     @Test
+    fun partialAndNullModelAccountingFieldsRemainIndependentlyUnavailable() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "model_source_bytes": 2048,
+              "model_total_bytes": null,
+              "model_unclassified_bytes": 12
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals(2048L, info!!.modelSourceBytes)
+        assertNull(info.modelTotalBytes)
+        assertEquals(12L, info.modelUnclassifiedBytes)
+        assertNull(info.modelBytesConsistent)
+    }
+
+    @Test
+    fun malformedJsonTypesDoNotBecomeFalseZeroMeasurements() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "model_source_bytes": "2048",
+              "model_total_bytes": -7,
+              "model_unclassified_bytes": 12.5,
+              "model_bytes_consistent": "false"
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertNull(info!!.modelSourceBytes)
+        assertEquals(0L, info.modelTotalBytes)
+        assertNull(info.modelUnclassifiedBytes)
+        assertNull(info.modelBytesConsistent)
+    }
+
+    @Test
+    fun serverInfoParsesModelAccountingThroughTheActualNestedResponse() {
+        val info = ServerInfo.of(JSONObject("""
+            {
+              "version": "new",
+              "state": "ready",
+              "draft_memory": {
+                "available": true,
+                "model_source_bytes": 8192,
+                "model_total_bytes": 8192,
+                "model_unclassified_bytes": 0,
+                "model_bytes_consistent": true,
+                "devices": []
+              }
+            }
+        """.trimIndent()))
+
+        assertNotNull(info.draftMemory)
+        assertEquals(8192L, info.draftMemory!!.modelSourceBytes)
+        assertEquals(8192L, info.draftMemory.modelTotalBytes)
+        assertEquals(0L, info.draftMemory.modelUnclassifiedBytes)
+        assertEquals(true, info.draftMemory.modelBytesConsistent)
+    }
+
+    @Test
     fun olderServerKeepsModelWeightAccountingUnavailableRatherThanZero() {
         val info = DraftMemoryInfo.of(JSONObject("""
             { "available": true, "devices": [] }
