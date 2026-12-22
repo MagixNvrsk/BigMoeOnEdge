@@ -16,12 +16,19 @@
   const frame = $derived(span ? Math.max(1, span.file / span.scale) : 1);
   const pct = (bytes: number, scale: number) => `${(100 * bytes) / scale / frame}%`;
   // What the plan holds is memory's: its rows are steps of the memory colour, the first the strongest.
+  const rowLabel = (label: string) => {
+    const key = label.toLowerCase() === 'projector' ? 'machine.memoryRow.projector'
+      : label.toLowerCase() === 'lora adapter' ? 'machine.memoryRow.adapter'
+      : label.toLowerCase() === 'draft model' ? 'machine.memoryRow.draft'
+      : label.toLowerCase() === 'other companion files' ? 'machine.memoryRow.otherCompanions' : '';
+    return key ? t(key) : label;
+  };
   const shade = (i: number) => `color-mix(in srgb, var(--series-2) ${Math.max(28, 100 - i * 18)}%, var(--surface))`;
 </script>
 
 {#if parts.length}
   {@const total = plan.host?.memory_total ?? 1}
-  <div class="band" role="img" aria-label={parts.map((p) => `${p.label} ${formatBytes(p.bytes)}`).join(', ')}>
+  <div class="band" role="img" aria-label={parts.map((p) => `${rowLabel(p.label)} ${formatBytes(p.bytes)}`).join(', ')}>
     <div class="row">
       <span class="name">{t('machine.band.memory')}</span>
       <div class="track">
@@ -31,7 +38,7 @@
             class="part {p.kind}"
             style:width={pct(p.bytes, total)}
             style:background={p.kind === 'held' ? shade(h) : undefined}
-            title="{p.label}: {formatBytes(p.bytes)}"
+            title="{rowLabel(p.label)}: {formatBytes(p.bytes)}"
           ></span>
         {/each}
       </div>
@@ -49,7 +56,7 @@
     <ul class="legend">
       {#each parts as p, i (p.key)}
         {@const h = p.kind === 'held' ? parts.slice(0, i).filter((x) => x.kind === 'held').length : 0}
-        <li><span class="sw {p.kind}" style:background={p.kind === 'held' ? shade(h) : undefined}></span>{p.label} <span class="figure">{formatBytes(p.bytes)}</span></li>
+        <li><span class="sw {p.kind}" style:background={p.kind === 'held' ? shade(h) : undefined}></span>{rowLabel(p.label)} <span class="figure">{formatBytes(p.bytes)}</span></li>
       {/each}
       {#if span && span.onStorage > 0}
         <li><span class="sw onstorage"></span>{t('machine.band.onStorage')} <span class="figure">{formatBytes(span.onStorage)}</span></li>
