@@ -109,12 +109,20 @@ data class DraftMemoryDeviceInfo(
     val inputAvailable: Boolean,
     /** dedicated_buffer | host_rows | mixed | unavailable */
     val inputKind: String,
+    val schedulerComputePeakBytes: Long = 0L,
+    val schedulerCapacityChanges: Long = 0L,
+    val schedulerComputeAvailable: Boolean = false,
+    val schedulerCapacityChanged: Boolean = false,
 )
 
 data class DraftMemoryInfo(
     val available: Boolean,
     val inputAvailable: Boolean,
     val devices: List<DraftMemoryDeviceInfo>,
+    /** allocated_buffers | expected_no_alloc | unavailable */
+    val schedulerComputeSource: String = "unavailable",
+    val schedulerReallocationsSameSize: Long = 0L,
+    val schedulerReallocationsChangedSize: Long = 0L,
 ) {
     companion object {
         fun of(o: JSONObject?): DraftMemoryInfo? {
@@ -131,9 +139,20 @@ data class DraftMemoryInfo(
                     computeAvailable = d.optBoolean("compute_available", false),
                     inputAvailable = d.optBoolean("input_available", false),
                     inputKind = d.optString("input_kind", "unavailable"),
+                    schedulerComputePeakBytes = d.optLong("scheduler_compute_peak_bytes", 0L).coerceAtLeast(0L),
+                    schedulerCapacityChanges = d.optLong("scheduler_capacity_changes", 0L).coerceAtLeast(0L),
+                    schedulerComputeAvailable = d.optBoolean("scheduler_compute_available", false),
+                    schedulerCapacityChanged = d.optBoolean("scheduler_capacity_changed", false),
                 )
             }
-            return DraftMemoryInfo(o.optBoolean("available", false), o.optBoolean("input_available", false), devices)
+            return DraftMemoryInfo(
+                available = o.optBoolean("available", false),
+                inputAvailable = o.optBoolean("input_available", false),
+                devices = devices,
+                schedulerComputeSource = o.optString("scheduler_compute_source", "unavailable"),
+                schedulerReallocationsSameSize = o.optLong("scheduler_reallocations_same_size", 0L).coerceAtLeast(0L),
+                schedulerReallocationsChangedSize = o.optLong("scheduler_reallocations_changed_size", 0L).coerceAtLeast(0L),
+            )
         }
     }
 }
