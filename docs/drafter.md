@@ -209,8 +209,14 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
 
   The public breakdown does not expose buffer object identity, so capacity observations alone cannot
   prove that a same-size replacement occurred or distinguish allocator reuse from a free-and-reallocate
-  at an unchanged size. When llama.cpp is built with `model.no_alloc()`, capacity values remain
-  simulated/expected sizes rather than backing allocations actually reserved by allocators.
+  at an unchanged size. llama.cpp's `memory_breakdown()` already branches on `model.no_alloc()`:
+  ordinary contexts report `ggml_backend_sched_get_buffer_size()` (allocator-backed capacity), while
+  `no_alloc()` contexts report `backend_buf_exp_size` (expected graph capacity, not a backing
+  allocation). The probe now labels this distinction as `scheduler_compute_source` in the session
+  measurement and `/api/info`/state payload: `allocated_buffers`, `expected_no_alloc`, or
+  `unavailable`. The payload also exposes scheduler peak, capacity-change counts, per-device
+  availability, and both lifetime reallocation counters, so a client need not mistake an expected
+  capacity for measured allocator usage.
 - **Input** is the target-owned row buffer consumed by Draft: DFlash/DSpark enables target
   layer-input extraction, while an MTP head enables target hidden-state extraction and sets the
   Draft context's state source to the target. A dedicated backend tensor contributes its full
