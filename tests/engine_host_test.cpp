@@ -472,6 +472,46 @@ static void load_tests() {
         check(host.info().value("error", "") == "failed to load model: models/fake.gguf",
               "the error is the opener's reason");
     }
+    {
+        auto bus_owner = std::make_unique<EventBus>();
+        EventBus & bus = *bus_owner;
+        auto events = bus.subscribe();
+        Script script;
+        script.draft_memory.model_source_bytes = 2048;
+        script.draft_memory.model_total_bytes = 2048;
+        DraftMemoryDevice device;
+        device.device = "GPU0";
+        device.model_bytes = 2048;
+        device.model_available = true;
+        script.draft_memory.devices.push_back(device);
+        std::atomic<int> attempts{0};
+        SessionOpener open = [&](const SessionConfig &, std::string & error) -> std::unique_ptr<HostedSession> {
+            if (++attempts == 2) { error = "replacement open failed"; return nullptr; }
+            return std::make_unique<FakeSession>(script);
+        };
+        auto host_owner = std::make_unique<EngineHost>(bus, open);
+        EngineHost & host = *host_owner;
+        check(host.load(config(), config()).empty() && wait_state(host, "ready"),
+              "a model with Draft telemetry is ready before a failed replacement");
+        check(host.load(config(), config()).empty() && wait_state(host, "error"),
+              "a failed replacement transitions the previously ready host to error");
+        bool loading_cleared = false;
+        bool error_cleared = false;
+        for (int i = 0; i < 8 && !error_cleared; ++i) {
+            std::string frame;
+            if (!EventBus::next(*events, frame, 1s) || frame.empty() ||
+                frame.rfind("event: state\\ndata: ", 0) != 0) continue;
+            const json snapshot = json::parse(frame.substr(frame.find("data: ") + 6));
+            const std::string phase = snapshot.value("state", "");
+            if (phase == "loading") loading_cleared = !snapshot.contains("draft_memory") && snapshot["model"].is_null();
+            if (phase == "error") error_cleared = !snapshot.contains("draft_memory") && snapshot["model"].is_null() &&
+                                              snapshot.value("error", "").find("replacement open failed") != std::string::npos;
+        }
+        check(loading_cleared && error_cleared,
+              "failed replacement SSE events never retain the previous model or Draft telemetry");
+        bus.unsubscribe(events);
+    }
+
 }
 
 static void loading_tests() {
