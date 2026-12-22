@@ -173,11 +173,20 @@ in full to input. The existing
 `head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
 planner's historical allowance and is not used to derive the component rows.
 
-Device grouping follows ggml's owning-device name for each buffer type; host buffer types
-without an owning device use `CPU`. The current end-to-end fixture is explicitly CPU-only, so it
-checks host attribution and component/availability invariants, not separation across multiple
-accelerators or uniqueness of backend display names. A multi-accelerator claim requires a fixture
-that actually opens Draft buffers on more than one backend; the current test does not make that claim.
+Device grouping uses the owning `ggml_backend_dev_t` handle exposed by each buffer type, not
+the human-readable device name. This matters because ggml's device properties describe `name` as a
+label and explicitly allow `device_id` to be NULL; neither field is a guaranteed process-wide key.
+The telemetry therefore keeps distinct registered device handles separate even when their names
+match. Display labels include the backend registry name and the process-wide ggml device index (and
+`device_id` when present), while host buffer types without an owning device use `CPU`. Unknown
+non-host buffer types remain in an `unknown` bucket. These labels are diagnostic identities for the
+current process, not persistent hardware IDs.
+
+The current end-to-end fixture is explicitly CPU-only, so it checks host attribution and
+component/availability invariants, not separation across multiple accelerators. The handle-based
+key removes name-based coalescing in the implementation, but a multi-accelerator runtime claim still
+requires a fixture that actually opens Draft buffers on more than one backend; the current test does
+not make that claim.
 
 The probe deliberately uses llama.cpp's internal C++ context interface in `llama-context.h`
 (`memory_breakdown()`, input-tensor getters, and host output-buffer views) at the repository's pinned submodule revision;
