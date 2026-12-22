@@ -175,7 +175,11 @@ void register_system_routes(httplib::Server & svr, App & app) {
     // but stops reading is let go by the ping, whose write times out (the server's write timeout)
     // once the socket's buffer is full.
     svr.Get("/api/events", [&](const httplib::Request & req, httplib::Response & res) {
-        std::shared_ptr<EventBus::Queue> q = app.bus.subscribe(is_loopback_peer(req.remote_addr));
+        std::shared_ptr<EventBus::Queue> q = app.bus.subscribe_with_initial(
+            is_loopback_peer(req.remote_addr), [&app] {
+                return std::vector<std::pair<std::string, json>>{
+                    {"state", app.host.info()}, {"config", app.config_object()}};
+            });
         if (!q)
             return send_error(res, 503,
                               "too many event streams are open (" + std::to_string(k_max_event_streams) +
@@ -185,9 +189,7 @@ void register_system_routes(httplib::Server & svr, App & app) {
         res.set_chunked_content_provider(
             "text/event-stream",
             [&app, q](size_t, httplib::DataSink & sink) {
-                std::string f =
-                    EventBus::frame("state", app.host.info()) + EventBus::frame("config", app.config_object());
-                bool ok = sink.write(f.data(), f.size());
+                bool ok = true;
                 auto last_write = std::chrono::steady_clock::now();
                 bool nudge = false; // a burst was written and nothing has followed it yet
                 while (ok) {
