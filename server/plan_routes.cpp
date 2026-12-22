@@ -133,22 +133,36 @@ void register_plan_routes(httplib::Server & svr, App & app) {
     });
 
     svr.Post("/api/plan/apply", [&](const httplib::Request & req, httplib::Response & res) {
-        // `{"load": true}` also opens the model on the plan: the one place that decides whether
-        // applying needs a load, for every UI (the plan's model is not the open one, or a value the
-        // plan set takes effect only at load).
+        // `{"load": true}` also opens the model on the plan: applying and that load are one
+        // transaction, so an unload or a competing load cannot slip between them.
         json body = json::object();
         if (!req.body.empty() && !parse_body(req, res, body)) return;
         const bool load = body.contains("load") && body["load"].is_boolean() && body["load"].get<bool>();
         if (!planner_available())
             return send_error(res, 409, "this build does not include the automatic hardware planner");
+
+        uint64_t epoch = 0;
+        if (load) {
+            std::lock_guard<std::mutex> gate(app.load_gate_m);
+            if (app.unloading.load())
+                return send_error(res, 400, k_load_stopped, error_code::stopped);
+            epoch = app.load_epoch.load();
+        }
+
         PlanOutcome p;
         json cfg;
+        std::string load_error;
         {
-            // Serialize a manual apply with the whole load transaction. Otherwise an apply can
-            // replace the plan layer after an auto load has committed its measured plan but before
-            // that load snapshots the config it is about to open. Taking load_m first matches
-            // load_current's lock order (load_m -> plan_m).
+            // Match load_current's lock order (load_m -> load_gate_m -> plan_m/SettingsStore).
+            // Keep load_m until the optional load has been admitted, rather than releasing it and
+            // reacquiring it through load_current(): that gap let unload finish and a fresh epoch
+            // accidentally turn this old apply request into a new load.
             std::lock_guard<std::mutex> loading(app.load_m);
+            if (load) {
+                std::lock_guard<std::mutex> gate(app.load_gate_m);
+                if (app.unloading.load() || app.load_epoch.load() != epoch)
+                    return send_error(res, 400, k_load_stopped, error_code::stopped);
+            }
             {
                 std::lock_guard<std::mutex> plan(app.plan_m);
                 p = app.last_plan;
@@ -160,13 +174,15 @@ void register_plan_routes(httplib::Server & svr, App & app) {
             // config_object() may itself read plan state; do not call it while holding plan_m.
             cfg = app.config_object();
             app.publish_config();
+            if (load && (app.host.model_path() != app.store.config().model_path ||
+                         cfg.value("reload_required", false))) {
+                load_error = app.load_current_locked(epoch);
+                if (load_error.empty()) cfg = app.config_object();
+            }
         }
-        if (load && (app.host.model_path() != app.store.config().model_path || cfg.value("reload_required", false))) {
-            const std::string err = app.load_current();
-            if (err == k_load_stopped) return send_error(res, 400, err, error_code::stopped);
-            if (!err.empty()) return send_error(res, 400, err);
-            cfg = app.config_object();
-        }
+        if (load_error == k_load_stopped)
+            return send_error(res, 400, load_error, error_code::stopped);
+        if (!load_error.empty()) return send_error(res, 400, load_error);
         send_json(res, cfg);
     });
 }
