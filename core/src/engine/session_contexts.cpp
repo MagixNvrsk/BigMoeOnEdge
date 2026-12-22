@@ -5,7 +5,6 @@
 #include "llama-context.h"
 #include "draft_memory_telemetry.h"
 
-#include <functional>
 #include <set>
 
 namespace bmoe {
