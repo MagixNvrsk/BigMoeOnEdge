@@ -133,7 +133,7 @@ int main() {
 
     telemetry.add(ggml_backend_buffer_get_type(host), ggml_backend_buffer_get_size(host),
                   bmoe::detail::DraftMemoryComponent::KvState);
-    telemetry.add(&g_buffer_types[0], 0, bmoe::detail::DraftMemoryComponent::Compute);
+    telemetry.add(nullptr, 0, bmoe::detail::DraftMemoryComponent::Compute);
 
     const bmoe::DraftMemoryMeasurement result = telemetry.finish();
     ok &= check(ggml_backend_dev_count() >= 2, "both synthetic devices are registered with ggml");
@@ -165,7 +165,8 @@ int main() {
                                            second_row->input_bytes == 16 && second_row->input_kind == "dedicated_buffer";
         const bool other_host_rows_sizes = second_row->kv_state_bytes == 256 && second_row->compute_bytes == 64 &&
                                            second_row->input_bytes == 8 && second_row->input_kind == "host_rows";
-        ok &= check(dedicated_sizes != host_rows_sizes && other_dedicated_sizes != other_host_rows_sizes,
+        ok &= check(dedicated_sizes != host_rows_sizes && other_dedicated_sizes != other_host_rows_sizes &&
+                    ((dedicated_sizes && other_host_rows_sizes) || (host_rows_sizes && other_dedicated_sizes)),
                     "the two handles retain distinct KV, compute, input sizes and input kinds");
     }
     if (host_row != result.devices.end()) {
