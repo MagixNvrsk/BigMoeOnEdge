@@ -61,7 +61,12 @@ PlanOutcome App::measure_plan(const EngineHost::LoadJob & job) {
 }
 
 std::string App::load_current() {
-    const uint64_t epoch = load_epoch.load();
+    uint64_t epoch;
+    {
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load()) return k_load_stopped;
+        epoch = load_epoch.load();
+    }
     std::lock_guard<std::mutex> load(load_m);
     {
         std::lock_guard<std::mutex> gate(load_gate_m);
@@ -73,7 +78,12 @@ std::string App::load_current() {
 std::string App::load_model(const json & model) {
     // Selecting the model is part of the load, not a settings write that can race a load already
     // holding load_m. Manual plan apply and config edits use the same lock order.
-    const uint64_t epoch = load_epoch.load();
+    uint64_t epoch;
+    {
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load()) return k_load_stopped;
+        epoch = load_epoch.load();
+    }
     std::lock_guard<std::mutex> load(load_m);
     {
         std::lock_guard<std::mutex> gate(load_gate_m);
@@ -89,7 +99,12 @@ std::string App::model_for_request() {
     if (host.model_coming()) return "";
     if (!opt.autoload) return "no model is loaded: load one from the Models page";
     if (store.config().model_path.empty()) return "no model is selected: choose one from the Models page";
-    const uint64_t epoch = load_epoch.load();
+    uint64_t epoch;
+    {
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load()) return "no model is loaded: the previous load was stopped";
+        epoch = load_epoch.load();
+    }
     std::lock_guard<std::mutex> load(load_m);
     {
         std::lock_guard<std::mutex> gate(load_gate_m);
