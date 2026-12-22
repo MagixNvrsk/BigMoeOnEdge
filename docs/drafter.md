@@ -129,6 +129,34 @@ different model's drafter.
   (`context_checkpoints`), and when the device expert cache makes the contexts again the driver is
   made again over the new pair.
 
+### Draft memory accounting
+
+The planner's draft allowance is a capacity estimate, not a runtime allocator report. In
+`draft_device_bytes` the known weight bytes are kept distinct from the context allowance:
+
+- **KV** is derived from the target's projected device context divided across its layers and
+  multiplied by the draft's block count (one for an MTP head, the drafter's block count for a
+  separate drafter). This is a proxy, not a measurement of the draft context's actual KV layout.
+- **Compute** is estimated at the draft's narrow ubatch width from the target's per-token compute
+  slope, with a vocabulary-sized output-buffer floor. It is not the backend's observed buffer size.
+- **Target input buffers** are estimated separately in the planner formula: a drafter that reads
+  target layers needs F32 layer-input rows; an MTP head needs F32 hidden-state rows. These are
+  device-side costs even when the draft weights themselves stay on the host.
+- **Measured context allowances** (`head_context_mb` / `drafter_context_mb`) replace the
+  derived KV-plus-compute allowance when applicable; they do not identify the KV and compute
+  portions individually. A front-end's `draft_context_bytes` is an all-in override and likewise
+  does not expose component sizes.
+
+The placement rule uses the combined allowance when deciding whether a device has room, but the
+separately displayed `draft model` ledger row currently represents known draft weights only.
+The capacity fitter's context and compute rows remain authoritative for allocations already
+included in its projection. The planner does not currently receive allocator-level, per-device
+measurements for the draft context, so splitting that allowance into visible KV and compute rows
+would turn proxies into apparently exact figures. A trustworthy component breakdown needs the
+loader/backend to report the actual draft context's KV buffers, compute buffers, and target-input
+buffers by device, with explicit indication of whether each allocation is already included in the
+target's projection.
+
 As with the head, speculation is off for a conversation holding an image: the draft reads tokens,
 and an image's are embeddings.
 
