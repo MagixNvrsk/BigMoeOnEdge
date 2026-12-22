@@ -142,19 +142,22 @@ void register_plan_routes(httplib::Server & svr, App & app) {
         if (!planner_available())
             return send_error(res, 409, "this build does not include the automatic hardware planner");
         PlanOutcome p;
+        json cfg;
         {
-            std::lock_guard<std::mutex> lk(app.plan_m);
+            // Serialize a manual apply with the whole load transaction. Otherwise an apply can
+            // replace the plan layer after an auto load has committed its measured plan but before
+            // that load snapshots the config it is about to open. Taking load_m first matches
+            // load_current's lock order (load_m -> plan_m).
+            std::lock_guard<std::mutex> loading(app.load_m);
+            std::lock_guard<std::mutex> plan(app.plan_m);
             p = app.last_plan;
-        }
-        if (!p.ok || p.body.value("model", "") != app.store.config().model_path)
-            return send_error(res, 409, "compute a plan for the current model first (GET /api/plan)");
-        {
-            std::lock_guard<std::mutex> lk(app.plan_m);
+            if (!p.ok || p.body.value("model", "") != app.store.config().model_path)
+                return send_error(res, 409, "compute a plan for the current model first (GET /api/plan)");
             app.store.apply_plan(p.values, p.decisions, p.body.value("model", ""));
             app.applied_plan = p;
+            cfg = app.config_object();
+            app.publish_config();
         }
-        json cfg = app.config_object();
-        app.publish_config();
         if (load && (app.host.model_path() != app.store.config().model_path || cfg.value("reload_required", false))) {
             const std::string err = app.load_current();
             if (err == k_load_stopped) return send_error(res, 400, err, error_code::stopped);
