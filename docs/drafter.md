@@ -163,7 +163,9 @@ loader reads the pinned llama.cpp context interface and logs the actual backing-
   an MTP head. A dedicated backend tensor contributes its full backing allocation and device. When
   llama.cpp falls back to host rows inside its shared output arena, the probe sums only the
   corresponding `embd_layer_inp` or `embd_nextn` view sizes and attributes those exact slices to
-  the output buffer's host backend; logits, ordinary embeddings, and sampler scratch are excluded.
+  the output buffer's owning backend device. If a host buffer type has no owning device in ggml's
+registry, it is attributed to `CPU`, not to an accelerator or an ambiguous `unknown` bucket;
+logits, ordinary embeddings, and sampler scratch are excluded.
 
 These are actual backend allocation sizes for dedicated buffers and exact reserved input-slice sizes
 for host-backed rows, not a before/after free-VRAM estimate. The shared output arena is never charged
@@ -173,11 +175,12 @@ planner's historical allowance and is not used to derive the component rows.
 
 The probe deliberately uses llama.cpp's internal C++ context interface in `llama-context.h`
 (`memory_breakdown()`, input-tensor getters, and host output-buffer views) at the repository's pinned submodule revision;
-it must be reviewed whenever that gitlink changes. The measurements are
-currently emitted to the engine log. KV/state and compute are measured for every backend buffer
-type; input is measured from its dedicated allocation or the exact host-backed input slices. They are not yet persisted into the server plan response or
-the Android/web memory ledger, and the log does not claim that a Draft allocation is already
-included in the target's projected rows.
+it must be reviewed whenever that gitlink changes. The measurements are exposed in `draft_memory`
+on `GET /api/info` and state events, and shown in the Android and web status cards. Per-device
+availability flags distinguish measured components from unavailable ones; missing measurements
+are never filled from planner estimates. The engine log carries the same availability distinction.
+These runtime measurements are not folded into the planner's target projection or memory ledger,
+and the log does not claim that a Draft allocation is already included in the target's projected rows.
 
 As with the head, speculation is off for a conversation holding an image: the draft reads tokens,
 and an image's are embeddings.
