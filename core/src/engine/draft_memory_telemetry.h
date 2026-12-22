@@ -87,6 +87,7 @@ public:
     void add(ggml_backend_buffer_type_t buft, size_t bytes, DraftMemoryComponent component,
              DraftMemoryInputKind input_kind = DraftMemoryInputKind::None);
     void add_scheduler_history(const DraftSchedulerHistory & history);
+    void set_model_source_bytes(uint64_t bytes) { model_source_bytes_ = bytes; }
     DraftMemoryMeasurement finish() const;
 
 private:
@@ -117,6 +118,7 @@ private:
     std::map<DeviceKey, Bytes, DeviceKeyLess> by_device_;
     uint64_t scheduler_reallocations_same_size_ = 0;
     uint64_t scheduler_reallocations_changed_size_ = 0;
+    uint64_t model_source_bytes_ = 0;
 };
 
 } // namespace bmoe::detail
