@@ -169,6 +169,9 @@ int main() {
     };
     bmoe::detail::add_draft_model_memory(model_memory, context_components);
     bmoe::detail::add_draft_context_memory(sequence_memory, scheduler_compute, context_components);
+    bmoe::detail::DraftMemoryTelemetry unclassified_model;
+    bmoe::detail::add_draft_model_memory(
+        {{&g_buffer_types[0], 100}, {nullptr, 25}}, unclassified_model);
     bmoe::detail::DraftSchedulerCapacityTracker scheduler_tracker;
     bmoe::detail::DraftBufferSizes scheduler_snapshot = scheduler_compute;
     scheduler_snapshot[&g_buffer_types[4]] = 64; // same owning device as buffer type 0
@@ -275,6 +278,20 @@ int main() {
                 "measurement exposes actual same-size and changed-size scheduler reallocations");
 
     const auto context_result = context_components.finish();
+    ok &= check(context_result.model_source_bytes == 3072 &&
+                context_result.model_total_bytes == 3072 &&
+                context_result.model_unclassified_bytes == 0 &&
+                context_result.model_bytes_consistent,
+                "source model bytes reconcile exactly with the two-device aggregation");
+    const auto unclassified_result = unclassified_model.finish();
+    ok &= check(unclassified_result.model_source_bytes == 125 &&
+                unclassified_result.model_total_bytes == 125 &&
+                unclassified_result.model_unclassified_bytes == 25 &&
+                unclassified_result.model_bytes_consistent &&
+                std::find_if(unclassified_result.devices.begin(), unclassified_result.devices.end(),
+                    [](const auto & row) { return row.device == "unknown" && row.model_bytes == 25; }) !=
+                    unclassified_result.devices.end(),
+                "ownerless non-host model buffers remain visible and are explicitly counted as unclassified");
     ok &= check(context_result.devices.size() == 2,
                 "context memory components retain separate backend device handles");
     for (const auto & row : context_result.devices) {
