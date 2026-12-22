@@ -1116,6 +1116,13 @@ object Engine {
         paramsRefreshRetry = scope.launch { refreshParamsWithRetry() }
     }
 
+    /** A new or ended model session must not retain a retry owned by the previous one. */
+    @Synchronized
+    private fun cancelParamsRefreshRetry() {
+        paramsRefreshRetry?.cancel()
+        paramsRefreshRetry = null
+    }
+
     suspend fun refreshModels(
         refreshParamsAfter: Boolean = _state.value.params != null,
         allowParamsRefresh: Boolean = true,
@@ -1174,6 +1181,7 @@ object Engine {
                     before?.ready == true
                 }
                 if (sessionChanged) sessionGeneration.incrementAndGet()
+                if (sessionChanged) cancelParamsRefreshRetry()
 
                 val loadingNow = info.state == "loading" || info.state == "planning"
                 val loadingBefore = before?.state == "loading" || before?.state == "planning"
@@ -1211,7 +1219,7 @@ object Engine {
                     it.copy(config = c, params = if (loadTargetChanged) null else it.params)
                 }
                 if (shouldRefreshParamsAfterConfigChange(before.params != null, loadTargetChanged)) {
-                    scope.launch { refreshParamsWithRetry() }
+                    scheduleParamsRefreshRetry()
                 }
             }
             "token" -> {
