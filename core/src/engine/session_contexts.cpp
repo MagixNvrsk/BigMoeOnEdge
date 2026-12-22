@@ -85,7 +85,11 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
         static_cast<uint64_t>(std::max(0, scheduler_perf.n_reallocs_same)),
         static_cast<uint64_t>(std::max(0, scheduler_perf.n_reallocs_diff))));
     add_draft_input_allocations(target, mtp_head, telemetry);
-    return telemetry.finish();
+    DraftMemoryMeasurement measurement = telemetry.finish();
+    measurement.scheduler_compute_source = draft->get_model().no_alloc()
+                                               ? "expected_no_alloc"
+                                               : "allocated_buffers";
+    return measurement;
 }
 
 void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bool warn_missing_input) {
@@ -93,6 +97,8 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bo
         log_printf(LogLevel::Warn,
                    "draft input buffer size not exposed as a dedicated backend allocation "
                    "(llama.cpp may be using host input rows inside its shared output buffer)");
+    log_printf(LogLevel::Info,
+               "draft scheduler compute source: %s", measurement.scheduler_compute_source.c_str());
     log_printf(LogLevel::Info,
                "draft scheduler reallocations: same_size=%llu changed_size=%llu",
                static_cast<unsigned long long>(measurement.scheduler_reallocations_same_size),
