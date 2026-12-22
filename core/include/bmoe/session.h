@@ -30,6 +30,20 @@
 
 namespace bmoe {
 
+struct DraftMemoryDevice {
+    std::string device;
+    uint64_t kv_state_bytes = 0;
+    uint64_t compute_bytes = 0;
+    uint64_t input_bytes = 0;
+    // dedicated_buffer: full tensor backing allocation; host_rows: exact input slices; mixed: both.
+    std::string input_kind;
+};
+struct DraftMemoryMeasurement {
+    bool available = false;
+    bool input_available = false;
+    std::vector<DraftMemoryDevice> devices;
+};
+
 class IRouteTraceSink;
 class IComputeTraceSink;
 class IIoTraceSink;
@@ -329,6 +343,7 @@ public:
     // Each knob appears once its verdict is in; empty with no trial or before the first verdict.
     // Call it between generations.
     MeasuredKnobs measured_knobs() const;
+    DraftMemoryMeasurement draft_memory() const;
 
     // Which thinking-off mechanism this model supports (probed at open()). Report it to the user
     // rather than leaving a Thinking toggle that silently does nothing. Always Template when chat
