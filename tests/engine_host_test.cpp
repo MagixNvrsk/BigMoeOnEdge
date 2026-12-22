@@ -421,6 +421,13 @@ static void load_tests() {
 
         check(host.load(config(), config()).empty() && wait_state(host, "ready"), "a second load replaces the first");
         check(script.opened == 2 && script.alive == 1, "the replaced session is gone before the new one runs");
+        check(host.info().contains("draft_memory") && host.info()["draft_memory"]["devices"].size() == 2,
+              "the replacement session publishes its own Draft memory snapshot");
+        host.unload();
+        const json unloaded = host.info();
+        check(state(host) == "empty" && !unloaded.contains("draft_memory") && unloaded["model"].is_null() &&
+                  script.alive == 0,
+              "unload removes Draft memory telemetry together with the session and model metadata");
     }
     {
         auto bus_owner = std::make_unique<EventBus>();
