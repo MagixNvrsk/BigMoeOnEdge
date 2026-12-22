@@ -66,7 +66,7 @@ The loaded session exposes a separate `draft_memory` object in `GET /api/info` a
 It is populated from actual Draft context and scheduler buffers after the speculative driver wires
 its input tensors. Each device reports `kv_state_bytes`, `compute_bytes`, and `input_bytes`;
 `input_kind` distinguishes `dedicated_buffer` (the full dedicated tensor backing allocation),
-`host_rows` (only exact input-row slices in the shared output buffer), and `mixed`.
+`host_rows` (only exact input-row slices in the shared output buffer), `mixed`, and `unavailable`.
 `available` says the Draft contexts were measured; `input_available` says at least one input
 allocation/slice was exposed. Missing measurements are never filled from planner estimates. This
 runtime telemetry is not folded into the plan memory ledger or target projection.
