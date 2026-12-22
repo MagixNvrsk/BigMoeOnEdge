@@ -839,6 +839,7 @@ object Engine {
     private val api: Api get() = client ?: throw ConnectException("the engine is not listening yet")
     @Volatile private var connector: Job? = null
     @Volatile private var idleUnload: Job? = null
+    @Volatile private var paramsRefreshRetry: Job? = null
     @Volatile private var appContext: Context? = null
 
     // Each start of the server is a launch with its own number; what a process reports about itself
@@ -1057,7 +1058,7 @@ object Engine {
         }
         // Parameters depend on the config snapshot; do not fetch against an old one after a
         // failed or superseded config request. A current config event owns the next refresh.
-        if (configApplied) refreshParamsWithRetry()
+        if (configApplied) scheduleParamsRefreshRetry()
         refreshModels()
         refreshPlan()
     }
@@ -1094,7 +1095,12 @@ object Engine {
         while (isCurrentParamsRefreshContext(
             session, sessionGeneration.get(), configRequest, configGeneration.get(),
         )) {
-            if (refreshParams()) return true
+            if (refreshParams()) {
+                modelsParamsRefreshHandled.updateAndGet { handled ->
+                    maxOf(handled, modelsParamsRefreshGeneration.get())
+                }
+                return true
+            }
             if (!isCurrentParamsRefreshContext(
                 session, sessionGeneration.get(), configRequest, configGeneration.get(),
             )) return false
@@ -1102,6 +1108,13 @@ object Engine {
             backoffMs = (backoffMs * 2L).coerceAtMost(15_000L)
         }
         return false
+    }
+
+    /** Coalesce retries from config, reconnect and model-list refreshes into one current job. */
+    @Synchronized
+    private fun scheduleParamsRefreshRetry() {
+        paramsRefreshRetry?.cancel()
+        paramsRefreshRetry = scheduleParamsRefreshRetry()
     }
 
     suspend fun refreshModels(refreshParamsAfter: Boolean = _state.value.params != null) {
@@ -1120,8 +1133,10 @@ object Engine {
         if (shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
             // A failed or superseded fetch does not consume the pending refresh intent.
-            if (refreshParamsWithRetry()) {
+            if (refreshParams()) {
                 modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
+            } else {
+                scheduleParamsRefreshRetry()
             }
         }
     }
