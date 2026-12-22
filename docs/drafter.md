@@ -173,19 +173,27 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
   buffers; a graph with a different shape does not by itself mean the buffer grew. A later reserve or
   graph allocation can resize/reallocate a buffer when the existing capacity is insufficient, and
   the next measurement reports the then-current size. The session samples this breakdown after each Draft graph and each target-state catch-up graph,
-  outside the graph's timed work. The diagnostic keeps three distinct values per owning device:
-  **current** is the latest reported scheduler capacity, **peak** is the maximum observed capacity
-  since the Draft context was created, and **capacity changes** counts transitions in the reported
-  size of each backend buffer type (including growth, shrink and disappearance). Repeated graphs
-  that reuse the same capacity do not increment the counter. Buffer types are tracked separately
-  before their current/peak byte totals and change counts are coalesced by owning device. The initial
-  context snapshot establishes the baseline and is not counted as a resize.
-  A capacity transition is evidence that the scheduler's reported reservation changed; the public
-  breakdown does not expose buffer object identity, so it cannot prove that a same-size replacement
-  occurred or distinguish allocator reuse from a free-and-reallocate at an unchanged size. This is
-  deliberately called a capacity change, not a count of physical allocator calls. When llama.cpp
-  is built with `model.no_alloc()`, these values remain simulated/expected capacities rather than
-  backing allocations actually reserved by allocators.
+  outside the graph's timed work. **Current** is the latest reported scheduler capacity for each
+  owning device. **Peak** is the maximum *sum across that device's buffer types in one observed
+  snapshot* since the Draft context was created; it is not the sum of each type's independent peak,
+  which could combine sizes that never coexisted. **Capacity changes** counts transitions in the
+  reported size of each backend buffer type (growth, shrink and disappearance). Repeated graphs
+  that reuse the same capacity do not increment this counter. The initial context snapshot establishes
+  the baseline and is not counted as a resize.
+
+  Separately, the diagnostic reads llama.cpp's lifetime graph-reallocation counters from
+  `llama_perf_context()`: **same-size** and **changed-size** graph reallocations. These counters
+  come from the scheduler's reallocation callback; llama.cpp deliberately excludes reallocations
+  caused only by backend-assignment changes. They are actual scheduler graph-reallocation events,
+  not inferred from capacity deltas. The counters are lifetime totals and are not reset by
+  `llama_perf_context_reset()`. Thus a same-size graph reallocation can be reported even when
+  capacity is unchanged, while a changed capacity without a callback remains visible only as a
+  capacity change.
+
+  The public breakdown does not expose buffer object identity, so capacity observations alone cannot
+  prove that a same-size replacement occurred or distinguish allocator reuse from a free-and-reallocate
+  at an unchanged size. When llama.cpp is built with `model.no_alloc()`, capacity values remain
+  simulated/expected sizes rather than backing allocations actually reserved by allocators.
 - **Input** is the target-owned row buffer consumed by Draft: DFlash/DSpark enables target
   layer-input extraction, while an MTP head enables target hidden-state extraction and sets the
   Draft context's state source to the target. A dedicated backend tensor contributes its full
