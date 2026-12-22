@@ -63,8 +63,12 @@ void add_draft_input_allocations(llama_context * target, llama_context * draft, 
         }
         if (input_bytes == 0) return;
         ggml_backend_buffer_t buffer = context->buf_output.get();
-        telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
-                      DraftMemoryInputKind::HostRows);
+        // The target and Draft contexts can expose the same output arena. Its input slices
+        // are one allocation, so do not charge that backing buffer twice.
+        if (seen.insert(buffer).second) {
+            telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
+                          DraftMemoryInputKind::HostRows);
+        }
     };
     add(target);
     add(draft);
