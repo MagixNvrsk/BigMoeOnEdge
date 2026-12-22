@@ -514,6 +514,10 @@ json EngineHost::info() const {
                              {"scheduler_compute_source", draft.scheduler_compute_source},
                              {"scheduler_reallocations_same_size", draft.scheduler_reallocations_same_size},
                              {"scheduler_reallocations_changed_size", draft.scheduler_reallocations_changed_size},
+                             {"model_source_bytes", draft.model_source_bytes},
+                             {"model_total_bytes", draft.model_total_bytes},
+                             {"model_unclassified_bytes", draft.model_unclassified_bytes},
+                             {"model_bytes_consistent", draft.model_bytes_consistent},
                              {"devices", std::move(devices)}};
     }
     // Seconds since the load under way began, planning included: a UI counts on from the value
