@@ -437,7 +437,7 @@ static void load_tests() {
         for (int i = 0; i < 8 && !ready_replaced; ++i) {
             std::string frame;
             if (!EventBus::next(*replacement_events, frame, 1s) || frame.empty()) continue;
-            if (frame.rfind("event: state\\ndata: ", 0) != 0) continue;
+            if (frame.rfind("event: state\ndata: ", 0) != 0) continue;
             const json snapshot = json::parse(frame.substr(frame.find("data: ") + 6));
             const std::string phase = snapshot.value("state", "");
             if (phase == "loading") loading_cleared = !snapshot.contains("draft_memory") && snapshot["model"].is_null();
