@@ -126,8 +126,8 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
                         Text(Words.t("draft.memory.source", "source" to Words.t("draft.memory.source.${draftMemory.schedulerComputeSource}")),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(Words.t("draft.memory.reallocations",
-                            "same" to draftMemory.schedulerReallocationsSameSize.toString(),
-                            "changed" to draftMemory.schedulerReallocationsChangedSize.toString()),
+                            "same" to (draftMemory.schedulerReallocationsSameSize?.toString() ?: "—"),
+                            "changed" to (draftMemory.schedulerReallocationsChangedSize?.toString() ?: "—")),
                             style = MaterialTheme.typography.bodySmall)
                         draftMemory.devices.forEach { device ->
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
