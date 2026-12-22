@@ -740,6 +740,14 @@ internal enum class EngineStatusKind {
     ERROR, STOPPED_MEASURE, STOPPED_LOAD, NO_MODEL, GENERATING, HIDDEN,
 }
 
+/** A result may update UI only while both its session and its request are still current. */
+internal fun isCurrentEngineRequest(
+    requestSession: Long,
+    currentSession: Long,
+    requestGeneration: Long,
+    currentGeneration: Long,
+): Boolean = requestSession == currentSession && requestGeneration == currentGeneration
+
 /** Keeps status precedence testable without composing UI or invoking any actions. */
 internal fun EngineUi.statusKind(onChat: Boolean, chatHasVisibleWork: Boolean): EngineStatusKind {
     val current = info
@@ -804,6 +812,12 @@ object Engine {
     // (its exit) counts only while it is still the current launch. A stop moves the number on, so
     // the exit of the server it stopped, which arrives seconds later, changes nothing.
     private val launches = AtomicLong(0)
+    // Every ready model session has its own epoch. A transition out of ready, or to another
+    // model/load instance, invalidates work started for the preceding session.
+    private val sessionGeneration = AtomicLong(0)
+    private val paramsGeneration = AtomicLong(0)
+    private val modelsGeneration = AtomicLong(0)
+    private val planGeneration = AtomicLong(0)
     @Volatile private var currentLaunch = 0L
     // The key the current launch's server was started with, for the client made once it listens.
     @Volatile private var launchKey = ""
@@ -1000,16 +1014,31 @@ object Engine {
     /** The parameter table. Its rows that name a file list the ones found for the model in use, so it is
      *  read again when the model or the files on the phone change. */
     private suspend fun refreshParams() {
+        val session = sessionGeneration.get()
+        val request = paramsGeneration.incrementAndGet()
         withContext(Dispatchers.IO) {
-            catching { ParamSpec.parse(api.params()) }.onSuccess { p -> _state.update { it.copy(params = p) } }
+            catching { ParamSpec.parse(api.params()) }.onSuccess { p ->
+                if (isCurrentEngineRequest(session, sessionGeneration.get(), request, paramsGeneration.get())) {
+                    _state.update { it.copy(params = p) }
+                }
+            }
         }
     }
 
     suspend fun refreshModels() {
+        val session = sessionGeneration.get()
+        val request = modelsGeneration.incrementAndGet()
         withContext(Dispatchers.IO) {
-            catching { ModelsList.of(api.models()) }.onSuccess { m -> _state.update { it.copy(models = m) } }
+            catching { ModelsList.of(api.models()) }.onSuccess { m ->
+                if (isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
+                    _state.update { it.copy(models = m) }
+                }
+            }
         }
-        if (_state.value.params != null) refreshParams()
+        if (_state.value.params != null &&
+            isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
+            refreshParams()
+        }
     }
 
     private fun onEvent(ev: SseEvent) {
@@ -1032,6 +1061,15 @@ object Engine {
                         )
                     }
                 }
+                val sessionChanged = if (info.ready) {
+                    before?.let {
+                        !it.ready || it.model?.path != info.model?.path || it.model?.loadS != info.model?.loadS
+                    } ?: true
+                } else {
+                    before?.ready == true
+                }
+                if (sessionChanged) sessionGeneration.incrementAndGet()
+
                 val loadingNow = info.state == "loading" || info.state == "planning"
                 val loadingBefore = before?.state == "loading" || before?.state == "planning"
                 // A load or measurement that begins clears what the last Stop said; one that ends after
@@ -1160,19 +1198,29 @@ object Engine {
     /** The plan held, without measuring; skipped while a measurement runs, which answers instead. */
     fun refreshPlan() {
         if (_state.value.measuring) return
+        val session = sessionGeneration.get()
+        val request = planGeneration.incrementAndGet()
         scope.launch {
             catching { PlanResult.of(api.plan(measure = false)) }
                 .onSuccess { p ->
-                    appContext?.let { EngineLog.recordPlanDiagnostics(it, p) }
-                    _state.update { it.copy(plan = p, planError = "") }
+                    if (isCurrentEngineRequest(session, sessionGeneration.get(), request, planGeneration.get())) {
+                        appContext?.let { EngineLog.recordPlanDiagnostics(it, p) }
+                        _state.update { it.copy(plan = p, planError = "") }
+                    }
                 }
-                .onFailure { e -> _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) } }
+                .onFailure { e ->
+                    if (isCurrentEngineRequest(session, sessionGeneration.get(), request, planGeneration.get())) {
+                        _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) }
+                    }
+                }
         }
     }
 
     /** Measure the phone for the chosen model: the probes run, and the plan shown is the new one. */
     fun measurePlan() {
         if (_state.value.measuring) return
+        val session = sessionGeneration.get()
+        val request = planGeneration.incrementAndGet()
         _state.update { it.copy(measuring = true, planError = "", stopped = "", starts = it.starts + 1) }
         scope.launch {
             var cancelled = false
@@ -1180,14 +1228,20 @@ object Engine {
                 // A stopped measurement kept nothing: the plan shown stays the one held before it.
                 .onSuccess { p ->
                     cancelled = p.available && p.cancelled
-                    if (!cancelled) {
+                    if (!cancelled && isCurrentEngineRequest(session, sessionGeneration.get(), request, planGeneration.get())) {
                         appContext?.let { EngineLog.recordPlanDiagnostics(it, p) }
                         _state.update { it.copy(plan = p, planError = "") }
                     }
                 }
-                .onFailure { e -> _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) } }
-            _state.update { it.copy(measuring = false, planProgress = null) }
-            settleStop(cancelled)
+                .onFailure { e ->
+                    if (isCurrentEngineRequest(session, sessionGeneration.get(), request, planGeneration.get())) {
+                        _state.update { it.copy(planError = e.message?.takeIf(String::isNotBlank) ?: Words.t("plan.error.unavailable")) }
+                    }
+                }
+            if (isCurrentEngineRequest(session, sessionGeneration.get(), request, planGeneration.get())) {
+                _state.update { it.copy(measuring = false, planProgress = null) }
+                settleStop(cancelled)
+            }
         }
     }
 
