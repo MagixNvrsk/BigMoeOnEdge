@@ -748,6 +748,12 @@ internal fun isCurrentEngineRequest(
     currentGeneration: Long,
 ): Boolean = requestSession == currentSession && requestGeneration == currentGeneration
 
+/** A config change must trigger a fetch even before the first parameter snapshot exists. */
+internal fun shouldRefreshParamsAfterConfigChange(
+    paramsAvailable: Boolean,
+    loadTargetChanged: Boolean,
+): Boolean = !paramsAvailable || loadTargetChanged
+
 /** Parameter rows also belong to the configuration from which the server produced them. */
 internal fun isCurrentParamsRequest(
     requestSession: Long,
@@ -1126,7 +1132,10 @@ object Engine {
                 val c = ConfigState.of(o)
                 configGeneration.incrementAndGet()
                 _state.update { it.copy(config = c) }
-                if (before.params == null || loadTarget(before.params, c) != loadTarget(before.params, before.config)) {
+                val loadTargetChanged = before.params?.let {
+                    loadTarget(it, c) != loadTarget(it, before.config)
+                } ?: false
+                if (shouldRefreshParamsAfterConfigChange(before.params != null, loadTargetChanged)) {
                     scope.launch { refreshParams() }
                 }
             }
