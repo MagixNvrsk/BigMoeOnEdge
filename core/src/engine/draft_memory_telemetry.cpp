@@ -76,9 +76,12 @@ DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSi
 }
 
 void add_draft_model_memory(const DraftBufferSizes & model_memory, DraftMemoryTelemetry & telemetry) {
+    uint64_t source_bytes = 0;
     for (const auto & [buft, bytes] : model_memory) {
+        source_bytes += bytes;
         telemetry.add(buft, bytes, DraftMemoryComponent::ModelWeights);
     }
+    telemetry.set_model_source_bytes(source_bytes);
 }
 
 void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
@@ -142,6 +145,12 @@ DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
     result.available = scheduler_reallocations_same_size_ > 0 || scheduler_reallocations_changed_size_ > 0;
     result.scheduler_reallocations_same_size = scheduler_reallocations_same_size_;
     result.scheduler_reallocations_changed_size = scheduler_reallocations_changed_size_;
+    result.model_source_bytes = model_source_bytes_;
+    for (const auto & [key, bytes] : by_device_) {
+        result.model_total_bytes += bytes.model;
+        if (!key.host && !key.device) result.model_unclassified_bytes += bytes.model;
+    }
+    result.model_bytes_consistent = result.model_source_bytes == result.model_total_bytes;
     for (const auto & [key, bytes] : by_device_) {
         DraftMemoryDevice item;
         item.device = device_label(key.device, key.host);
