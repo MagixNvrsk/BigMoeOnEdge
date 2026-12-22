@@ -160,23 +160,22 @@ loader reads the pinned llama.cpp context interface and logs the actual backing-
   alongside KV.
 - **Compute** is the scheduler's reserved compute-buffer size for each backend of the Draft context.
 - **Input** is the actual target layer-input buffer for DFlash/DSpark, or the hidden-state buffer for
-  an MTP head, when llama.cpp exposes it as a dedicated backend tensor. The tensor's backing buffer
-  supplies the device and exact allocated size.
+  an MTP head. A dedicated backend tensor contributes its full backing allocation and device. When
+  llama.cpp falls back to host rows inside its shared output arena, the probe sums only the
+  corresponding `embd_layer_inp` or `embd_nextn` view sizes and attributes those exact slices to
+  the output buffer's host backend; logits, ordinary embeddings, and sampler scratch are excluded.
 
-These are backend allocation sizes, not a before/after free-VRAM estimate. If llama.cpp falls back
-to host input rows stored inside its shared output buffer, that input slice is not separately exposed
-by this context interface: the loader logs it as unavailable rather than inventing a split or
-charging the whole shared output buffer to input. A complete host-fallback breakdown needs an
-upstream allocator accessor for those output-buffer slices. The existing
+These are actual backend allocation sizes for dedicated buffers and exact reserved input-slice sizes
+for host-backed rows, not a before/after free-VRAM estimate. The shared output arena is never charged
+in full to input. The existing
 `head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
 planner's historical allowance and is not used to derive the component rows.
 
 The probe deliberately uses llama.cpp's internal C++ context interface in `llama-context.h`
-(`memory_breakdown()` and the input-tensor getters) at the repository's pinned submodule revision;
+(`memory_breakdown()`, input-tensor getters, and host output-buffer views) at the repository's pinned submodule revision;
 it must be reviewed whenever that gitlink changes. The measurements are
 currently emitted to the engine log. KV/state and compute are measured for every backend buffer
-type; input is exact where a dedicated input tensor buffer exists, and explicitly unavailable for
-the shared host-output fallback. They are not yet persisted into the server plan response or
+type; input is measured from its dedicated allocation or the exact host-backed input slices. They are not yet persisted into the server plan response or
 the Android/web memory ledger, and the log does not claim that a Draft allocation is already
 included in the target's projected rows.
 
