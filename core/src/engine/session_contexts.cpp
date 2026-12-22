@@ -28,8 +28,8 @@ void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry &
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
-// keep either buffer on a device or fall back to host memory. Inspect both contexts because the
-// library owns which side allocates the shared rows. The tensor's backing buffer is the measurement.
+// keep either buffer on a device or fall back to host memory. Inspect both contexts: dedicated
+// tensors may be shared, while host-row slices belong to each context's own output arena.
 void add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
                                   DraftMemoryTelemetry & telemetry) {
     std::set<ggml_backend_buffer_t> seen;
@@ -51,8 +51,8 @@ void add_draft_input_allocations(llama_context * target, llama_context * draft, 
         }
 
         // When llama.cpp cannot allocate the dedicated device tensor, it keeps the corresponding
-        // input rows as slices of buf_output. Count only those slices, not the whole shared arena
-        // (which also contains logits, embeddings and optional sampler scratch).
+        // input rows as slices of this context's buf_output. Count only those slices, not the
+        // whole arena (which also contains logits, embeddings and optional sampler scratch).
         if (!context->buf_output) return;
         size_t input_bytes = 0;
         if (mtp_head) {
@@ -63,12 +63,10 @@ void add_draft_input_allocations(llama_context * target, llama_context * draft, 
         }
         if (input_bytes == 0) return;
         ggml_backend_buffer_t buffer = context->buf_output.get();
-        // The target and Draft contexts can expose the same output arena. Its input slices
-        // are one allocation, so do not charge that backing buffer twice.
-        if (seen.insert(buffer).second) {
-            telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
-                          DraftMemoryInputKind::HostRows);
-        }
+        // buf_output is owned by this llama_context. Target and Draft contexts therefore
+        // contribute independent host-row slices, even when their buffer types are the same.
+        telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
+                      DraftMemoryInputKind::HostRows);
     };
     add(target);
     add(draft);
