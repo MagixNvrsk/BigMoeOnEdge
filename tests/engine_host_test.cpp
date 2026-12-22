@@ -421,6 +421,36 @@ static void load_tests() {
 
         check(host.load(config(), config()).empty() && wait_state(host, "ready"), "a second load replaces the first");
         check(script.opened == 2 && script.alive == 1, "the replaced session is gone before the new one runs");
+        script.draft_memory.devices.clear();
+        DraftMemoryDevice replacement_device;
+        replacement_device.device = "GPU1";
+        replacement_device.model_bytes = 4096;
+        replacement_device.model_available = true;
+        script.draft_memory.model_source_bytes = 4096;
+        script.draft_memory.model_total_bytes = 4096;
+        script.draft_memory.model_unclassified_bytes = 0;
+        script.draft_memory.devices.push_back(replacement_device);
+        auto replacement_events = bus.subscribe();
+        check(host.load(config(), config()).empty() && wait_state(host, "ready"), "a second load replaces the first");
+        bool loading_cleared = false;
+        bool ready_replaced = false;
+        for (int i = 0; i < 8 && !ready_replaced; ++i) {
+            std::string frame;
+            if (!EventBus::next(*replacement_events, frame, 1s) || frame.empty()) continue;
+            if (frame.rfind("event: state\\ndata: ", 0) != 0) continue;
+            const json snapshot = json::parse(frame.substr(frame.find("data: ") + 6));
+            const std::string phase = snapshot.value("state", "");
+            if (phase == "loading") loading_cleared = !snapshot.contains("draft_memory") && snapshot["model"].is_null();
+            if (phase == "ready") {
+                const json devices = snapshot.value("draft_memory", json::object()).value("devices", json::array());
+                ready_replaced = devices.size() == 1 && devices[0].value("device", "") == "GPU1" &&
+                                 devices[0].value("model_bytes", 0) == 4096;
+            }
+        }
+        check(loading_cleared, "replacement SSE loading snapshot clears previous model and Draft telemetry");
+        check(ready_replaced, "replacement SSE ready snapshot contains only the new model device");
+        bus.unsubscribe(replacement_events);
+
         check(host.info().contains("draft_memory") && host.info()["draft_memory"]["devices"].size() == 2,
               "the replacement session publishes its own Draft memory snapshot");
         host.unload();
