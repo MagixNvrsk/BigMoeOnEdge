@@ -49,7 +49,7 @@ public:
     // placement for that file on this machine, so the layer is in force only while the other layers
     // name that same model, and a load of another model, Auto on or off, never opens with them (#718).
     void apply_plan(std::map<std::string, std::string> values, json decisions, std::string model);
-    // Commit a measured plan only if no operator setting changed since its input snapshot.
+    // Commit a measured plan only if no settings or plan layer changed since its input snapshot.
     // The revision check and layer replacement share the settings lock.
     uint64_t revision() const;
     bool apply_plan_if_revision(uint64_t expected, std::map<std::string, std::string> values,
@@ -119,7 +119,7 @@ private:
     void save_locked() const;
 
     mutable std::mutex m_;
-    uint64_t revision_ = 0; // operator settings, not the derived plan layer
+    uint64_t revision_ = 0; // invalidates measurements when any settings/plan layer changes
     const RunConfig defaults_;
     const std::string path_;
     std::map<std::string, std::string> plan_, launch_, user_;
