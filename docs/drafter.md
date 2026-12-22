@@ -242,3 +242,51 @@ device from its expert cache as draft PRs
 
 How to repeat any of these is the [benchmark method](benchmark-method.md): the same model with and
 without the drafter, on the same machine.
+
+### A genuine multi-device test backend
+
+The pinned ggml revision can support a deterministic multi-device telemetry fixture without
+pretending that two CPU labels are two accelerators. Its backend ABI has a registry object
+(`ggml_backend_reg`) that enumerates device objects, and each device owns its own buffer type.
+The internal implementation header `ggml-backend-impl.h` defines those objects and their
+interfaces; `ggml_backend_register()` registers a complete registry and adds its enumerated
+device handles to the process registry. `ggml_backend_buft_get_device()` then returns the exact
+owning handle carried by each buffer type.
+
+The viable test design is a small, test-only synthetic backend registry with **two separately
+allocated device objects**. Both may intentionally return the same display name (for example,
+`TEST-ACCEL`), while their buffer-type objects point to different device handles. The fixture
+can create real ggml backend buffer objects with those buffer types and distinct byte sizes. It
+does not need to execute tensor graphs: this test is about buffer ownership and telemetry
+accounting, not accelerator kernel correctness. Register the two-device registry once in the
+standalone test process; the ggml registry has no public unregister operation for an in-process
+test fixture, so a separate executable gives the fixture a clean registry lifetime.
+
+The production measurement currently keeps its grouping helpers in the anonymous namespace of
+`session_contexts.cpp`. To make this test meaningful rather than a copy of the map algorithm,
+the next implementation step should extract the narrow buffer-observation aggregation and
+device-labeling logic into an internal engine module used by both the runtime probe and the test.
+The test must feed that shared production code actual ggml buffer types from the two registered
+devices, and assert all of the following:
+
+- the two same-named device handles produce two telemetry rows, not one;
+- their backend registry identity and process-local device indices make the labels distinct;
+- KV/state, compute, and input byte counts stay attached to the buffer type's owning device;
+- a host buffer type without an owning device remains in the CPU bucket;
+- zero-sized observations do not create availability claims.
+
+This gives a **real ggml multi-device registration and allocation-ownership test**, but it does
+not claim that a Draft session scheduled graph work across both synthetic devices. A synthetic
+backend with no graph executor cannot establish scheduler placement, kernel execution, or
+multi-accelerator Draft runtime behavior. Keep the existing tiny-model session test as the
+end-to-end CPU path, and add a separate opt-in hardware integration run only when a machine with
+two supported accelerator devices is available. Do not count the synthetic fixture as proof of
+multi-GPU execution.
+
+The relevant pinned interfaces were inspected at llama.cpp gitlink
+`135fff3b15d93a69d8a029bcc22cf2455f58918e`: `ggml_backend_register`,
+`ggml_backend_reg_i::get_device_count/get_device`, `ggml_backend_device_i`,
+`ggml_backend_buffer_type`, `ggml_backend_buffer_init`, and
+`ggml_backend_buft_get_device`. Because the device and registry object layouts live in the
+internal implementation header, the fixture must be reviewed whenever the llama.cpp gitlink
+changes. This is deliberately a test-only backend and must not be linked into production targets.
