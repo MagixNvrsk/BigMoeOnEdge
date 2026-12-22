@@ -58,6 +58,7 @@ public:
 private:
     DraftBufferSizes previous_;
     DraftSchedulerHistory history_;
+    bool has_snapshot_ = false;
     std::map<DraftSchedulerDeviceKey, size_t, DraftSchedulerDeviceKeyLess> device_peak_;
 };
 
