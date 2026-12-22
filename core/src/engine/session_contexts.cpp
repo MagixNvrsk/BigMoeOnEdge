@@ -2,7 +2,90 @@
 // context and the speculative driver, the sampler and the abort callback.
 #include "session_impl.h"
 
+#include "llama-context.h"
+
+#include <map>
+#include <set>
+
 namespace bmoe {
+namespace {
+
+struct DraftBufferBytes {
+    uint64_t kv_state = 0;
+    uint64_t compute = 0;
+    uint64_t input = 0;
+    uint64_t output = 0;
+};
+
+using DraftBuffersByDevice = std::map<std::string, DraftBufferBytes>;
+
+std::string draft_buffer_device(ggml_backend_buffer_type_t buft) {
+    ggml_backend_dev_t dev = buft ? ggml_backend_buft_get_device(buft) : nullptr;
+    return dev ? ggml_backend_dev_name(dev) : "unknown";
+}
+
+void add_draft_buffer(DraftBuffersByDevice & by_device, ggml_backend_buffer_type_t buft, size_t bytes,
+                      uint64_t DraftBufferBytes::*part) {
+    if (bytes == 0) return;
+    by_device[draft_buffer_device(buft)].*part += bytes;
+}
+
+// Read allocations from the context that actually runs the draft. The memory object reports its
+// backing buffers, and the scheduler reports its reserved compute buffers per backend; neither
+// value is inferred from free-VRAM deltas or model dimensions.
+void add_draft_context_allocations(llama_context * draft, DraftBuffersByDevice & by_device) {
+    if (!draft) return;
+    if (draft->memory) {
+        for (const auto & [buft, bytes] : draft->memory->memory_breakdown())
+            add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::kv_state);
+    }
+    if (draft->sched) {
+        for (ggml_backend_t backend : draft->backend_ptrs) {
+            const ggml_backend_buffer_type_t buft = ggml_backend_sched_get_buffer_type(draft->sched.get(), backend);
+            const size_t bytes = ggml_backend_sched_get_buffer_size(draft->sched.get(), backend);
+            add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::compute);
+        }
+    }
+    if (draft->buf_output) {
+        ggml_backend_buffer_t buffer = draft->buf_output.get();
+        add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
+                         &DraftBufferBytes::output);
+    }
+}
+
+// DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
+// keep either buffer on a device or fall back to host memory. Inspect both contexts because the
+// library owns which side allocates the shared rows.
+void add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
+                                 DraftBuffersByDevice & by_device) {
+    std::set<ggml_backend_buffer_t> seen;
+    const auto add = [&](llama_context * context) {
+        if (!context) return;
+        ggml_backend_buffer_t buffer = nullptr;
+        if (mtp_head && context->buf_h_nextn_dev) buffer = context->buf_h_nextn_dev.get();
+        if (!mtp_head && context->buf_layer_inp_dev) buffer = context->buf_layer_inp_dev.get();
+        if (!buffer || !seen.insert(buffer).second) return;
+        add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
+                         &DraftBufferBytes::input);
+    };
+    add(target);
+    add(draft);
+}
+
+void log_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
+    DraftBuffersByDevice by_device;
+    add_draft_context_allocations(draft, by_device);
+    add_draft_input_allocations(target, draft, mtp_head, by_device);
+    for (const auto & [device, bytes] : by_device) {
+        log_printf(LogLevel::Info,
+                   "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu "
+                   "output=%llu bytes",
+                   device.c_str(), (unsigned long long) bytes.kv_state, (unsigned long long) bytes.compute,
+                   (unsigned long long) bytes.input, (unsigned long long) bytes.output);
+    }
+}
+
+} // namespace
 
 // The target context, and the MTP draft context beside it when speculation drafts from the head.
 // create_contexts' asks of llama.cpp: the target, and the draft beside it, with every fallback the
@@ -106,6 +189,9 @@ Session::Impl::AskedContexts Session::Impl::ask_contexts(Opening & o, llama_cont
                 if (rows_dev && blocks_on_device && before_b > free_b)
                     (cfg.spec.is_mtp() ? trials.result.head_context_mb : trials.result.drafter_context_mb) =
                         units::to_mib((double) (before_b - free_b));
+                // Exact buffer sizes, separated by the owning backend device. The free-memory delta
+                // above remains a coarse aggregate and is not used to derive these components.
+                log_draft_buffer_allocations(c, dc, draft_kind.is_head());
                 return true;
             }
             log_printf(LogLevel::Warn, "the %s draft did not fit beside the context%s", draft_kind.name().c_str(),
