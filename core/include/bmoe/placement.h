@@ -85,6 +85,9 @@ struct Placement {
     // Whole companion files loaded beside the model on the first placed device.
     uint64_t device_projector_bytes = 0;
     uint64_t device_adapter_bytes = 0;
+    // Draft-file weights explicitly placed beside the target on a named device.
+    uint64_t device_draft_bytes = 0;
+    std::string device_draft_device;
 
     // Whether the fitter was given the run's draft (its file and context, engine/draft_driver.h) and
     // placed the target around it: the draft's context is then in the figures above, and only what a
