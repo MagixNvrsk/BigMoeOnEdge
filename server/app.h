@@ -59,6 +59,8 @@ struct App {
     // arriving after cancel captures the new epoch and may proceed normally.
     std::atomic<uint64_t> load_epoch{0};
     std::atomic<bool> unloading{false};
+    // Orders cancellation against the exact point a load job is admitted to EngineHost.
+    std::mutex load_gate_m;
     std::mutex unload_m;
     PlanOutcome last_plan;
     // The plan the loaded model runs with, made on a quiet machine by the last auto load. Kept apart
@@ -219,7 +221,7 @@ struct App {
     std::string model_for_request();
 
     // The caller holds load_m.
-    std::string load_current_locked();
+    std::string load_current_locked(uint64_t epoch);
 
     // A load that arms a prefill device says so in the model's record before it opens. The session
     // replaces the word once it has opened (MeasuredKnobs::prefill_verdict), and a load that never
