@@ -98,6 +98,16 @@ add_test(NAME device_answer COMMAND bmoe_device_answer_test)
 add_executable(bmoe_drafter_session_test drafter_session_test.cpp)
 target_link_libraries(bmoe_drafter_session_test PRIVATE bmoe_core)
 
+# Real ggml registry/device/buffer objects with two distinct, deliberately same-named devices.
+# The fixture tests the same production aggregation used by the live Draft probe, not a copied map.
+add_executable(bmoe_draft_memory_telemetry_test draft_memory_telemetry_test.cpp)
+target_link_libraries(bmoe_draft_memory_telemetry_test PRIVATE bmoe_core)
+target_include_directories(bmoe_draft_memory_telemetry_test PRIVATE
+    ${CMAKE_SOURCE_DIR}/core/src/engine
+    ${CMAKE_SOURCE_DIR}/third_party/llama.cpp/ggml/src
+)
+add_test(NAME draft_memory_telemetry COMMAND bmoe_draft_memory_telemetry_test)
+
 add_executable(bmoe_lora_session_test lora_session_test.cpp)
 target_link_libraries(bmoe_lora_session_test PRIVATE bmoe_core)
 
