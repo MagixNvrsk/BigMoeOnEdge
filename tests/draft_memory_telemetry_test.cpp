@@ -214,6 +214,18 @@ int main() {
                 shrunk_history.reallocations_changed_size == 1,
                 "shrink, disappearance and both upstream realloc counters remain distinct");
 
+    scheduler_tracker.reset(); // a new accepted Draft context starts a new counter/capacity epoch
+    bmoe::detail::DraftBufferSizes next_context_snapshot;
+    next_context_snapshot[&g_buffer_types[1]] = 7;
+    const auto next_context_history = scheduler_tracker.observe(next_context_snapshot, 0, 0);
+    ok &= check(next_context_history.buffers.size() == 1 &&
+                next_context_history.buffers.at(&g_buffer_types[1]).current == 7 &&
+                next_context_history.buffers.at(&g_buffer_types[1]).peak == 7 &&
+                next_context_history.buffers.at(&g_buffer_types[1]).capacity_changes == 0 &&
+                next_context_history.reallocations_same_size == 0 &&
+                next_context_history.reallocations_changed_size == 0,
+                "reset isolates a replacement Draft context's baseline, peak and lifetime realloc counters");
+
     bmoe::detail::DraftMemoryTelemetry history_telemetry;
     history_telemetry.add(&g_buffer_types[0], 16, bmoe::detail::DraftMemoryComponent::Compute);
     history_telemetry.add_scheduler_history(shrunk_history);
