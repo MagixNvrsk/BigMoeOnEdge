@@ -39,8 +39,10 @@ export function isInfo(v: unknown): v is Info {
     isObject(draft) && isBool(draft.available) && isBool(draft.input_available) &&
     Array.isArray(draft.devices) && draft.devices.every((d) =>
       isObject(d) && isStr(d.device) && isNum(d.kv_state_bytes) && isNum(d.compute_bytes) &&
-      isNum(d.input_bytes) && isBool(d.kv_state_available) && isBool(d.compute_available) &&
-      isBool(d.input_available) && isStr(d.input_kind),
+      isNum(d.input_bytes) &&
+      (d.kv_state_available === undefined || isBool(d.kv_state_available)) &&
+      (d.compute_available === undefined || isBool(d.compute_available)) &&
+      (d.input_available === undefined || isBool(d.input_available)) && isStr(d.input_kind),
     )
   );
   return draftOk && (m === null || (isObject(m) && isStr(m.path) && isStr(m.name) && isBool(m.streaming)));
