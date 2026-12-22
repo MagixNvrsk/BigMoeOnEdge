@@ -182,6 +182,18 @@ class DraftMemoryInfoTest {
     }
 
     @Test
+    fun oversizedBigIntegerModelAccountingRemainsUnavailable() {
+        val payload = JSONObject()
+            .put("available", true)
+            .put("model_source_bytes", java.math.BigInteger("18446744073709551617"))
+            .put("devices", emptyList<Any>())
+        val info = DraftMemoryInfo.of(payload)
+
+        assertNotNull(info)
+        assertNull(info!!.modelSourceBytes)
+    }
+
+    @Test
     fun serverInfoParsesModelAccountingThroughTheActualNestedResponse() {
         val info = ServerInfo.of(JSONObject("""
             {
