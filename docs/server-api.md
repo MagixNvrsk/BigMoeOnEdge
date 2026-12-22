@@ -68,8 +68,9 @@ its input tensors. Each device reports `kv_state_bytes`, `compute_bytes`, and `i
 together with `kv_state_available`, `compute_available`, and `input_available`. A component's
 availability flag is authoritative: a numeric zero without its flag being true is not a measured
 zero and must not be presented as one. The top-level `available` is true when at least one
-component on at least one device was exposed; clients must show unavailable components as
-unavailable rather than summing a partial row as complete. `input_kind` distinguishes
+model-weight, KV/state, compute, input, or scheduler observation on at least one device was exposed.
+Model-only telemetry therefore remains available even when `input_available` is false; clients
+must show unavailable components as unavailable rather than summing a partial row as complete. `input_kind` distinguishes
 `dedicated_buffer` (the full dedicated tensor backing allocation), `host_rows` (only exact input-row
 slices in the shared output buffer), `mixed`, and `unavailable`. Top-level `input_available` is a
 compatibility summary meaning at least one input allocation/slice was exposed. Missing measurements
