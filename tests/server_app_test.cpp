@@ -657,6 +657,40 @@ int main() {
         set({{"reset", {"devices"}}});
     }
 
+    // Replacing a ready session must make it unavailable before the new opener can finish.
+    // An unload during that held open waits for the loader, then leaves no late session behind.
+    {
+        check(post(cli, "/api/config", {{"values", json::object()}, {"auto_plan", false}}, "PUT") == 200,
+              "auto planning disabled for the old-session replacement case");
+        const int before = open_attempts();
+        const int held = sc.hold_next_open();
+        auto loading = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/session/load");
+        });
+        check(sc.wait([&] { return sc.open_attempts == held; }) &&
+                  wait_info(cli, [](const json & i) { return i.value("state", "") == "loading"; }),
+              "replacement load reaches its held opener after the old session is retired");
+        const HttpReply during_open = ask_chat();
+        check(during_open.status == 503 && during_open.body.value("code", "") == "no_model",
+              "the old ready session cannot serve turns while its replacement is opening");
+        auto unloading = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/session/unload");
+        });
+        check(unloading.wait_for(100ms) == std::future_status::timeout,
+              "unload waits for the already admitted opener instead of returning early");
+        sc.release_open(held);
+        const HttpReply replacement = finish(loading, "the replacement load request");
+        const HttpReply unloaded = finish(unloading, "unload during the replacement open");
+        check(replacement.status == 202 && unloaded.status == 200 && empty_host(get_json(cli, "/api/info")) &&
+                  open_attempts() == before + 1,
+              "the late replacement is discarded and unload leaves the host empty");
+        const HttpReply after_unload = ask_chat();
+        check(after_unload.status == 503 && after_unload.body.value("code", "") == "no_model",
+              "no late completion resurrects a session after unload");
+        check(post(cli, "/api/config", {{"values", json::object()}, {"auto_plan", true}}, "PUT") == 200,
+              "auto planning restored for the following load cases");
+    }
+
     // A load of the model whose first `fail` opens fail.
     const auto load_failing = [&](int fail) {
         std::lock_guard<std::mutex> lk(sc.m);
