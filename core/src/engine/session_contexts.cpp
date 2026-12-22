@@ -75,9 +75,12 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
                                                            detail::DraftSchedulerCapacityTracker & tracker) {
     if (!draft) return {};
     DraftMemoryTelemetry telemetry;
+    detail::DraftBufferSizes model_memory;
     detail::DraftBufferSizes sequence_memory;
     detail::DraftBufferSizes scheduler_compute_capacity;
+    for (const auto & [buft, bytes] : draft->get_model().memory_breakdown()) model_memory[buft] += bytes;
     add_draft_context_allocations(draft, sequence_memory, scheduler_compute_capacity);
+    detail::add_draft_model_memory(model_memory, telemetry);
     detail::add_draft_context_memory(sequence_memory, scheduler_compute_capacity, telemetry);
     const llama_perf_context_data scheduler_perf = llama_perf_context(draft);
     telemetry.add_scheduler_history(tracker.observe(
@@ -104,6 +107,7 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bo
                static_cast<unsigned long long>(measurement.scheduler_reallocations_same_size),
                static_cast<unsigned long long>(measurement.scheduler_reallocations_changed_size));
     for (const auto & bytes : measurement.devices) {
+        const std::string model = bytes.model_available ? std::to_string(bytes.model_bytes) : "unavailable";
         const std::string kv_state = bytes.kv_state_available ? std::to_string(bytes.kv_state_bytes) : "unavailable";
         const std::string compute = bytes.scheduler_compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
         const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
@@ -111,8 +115,8 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bo
                                                ? std::to_string(bytes.scheduler_compute_peak_bytes) : "unavailable";
         const std::string capacity_changes = std::to_string(bytes.scheduler_capacity_changes);
         log_printf(LogLevel::Info,
-                   "draft memory (backend buffer accounting): device=%s KV/state=%s scheduler_compute_current=%s scheduler_compute_peak=%s scheduler_capacity_changes=%s input=%s input_kind=%s bytes",
-                   bytes.device.c_str(), kv_state.c_str(), compute.c_str(), scheduler_peak.c_str(),
+                   "draft memory (backend buffer accounting): device=%s model_weights=%s KV/state=%s scheduler_compute_current=%s scheduler_compute_peak=%s scheduler_capacity_changes=%s input=%s input_kind=%s bytes",
+                   bytes.device.c_str(), model.c_str(), kv_state.c_str(), compute.c_str(), scheduler_peak.c_str(),
                    capacity_changes.c_str(), input.c_str(), bytes.input_kind.c_str());
     }
 }
