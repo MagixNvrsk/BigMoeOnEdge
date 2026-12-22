@@ -1224,6 +1224,19 @@ static void planning_config_tests() {
     check(store.config().moe.cache_mb == 1233 && store.config().moe.force_cache &&
               validate(store.config()).error.find("pathological") == std::string::npos,
           "the second plan applies whole, and the cache rule is satisfied");
+
+    // A measurement is based on one operator-settings snapshot. A write after that snapshot
+    // must prevent the old result from replacing the plan layer.
+    const uint64_t measured_at = store.revision();
+    store.apply(json{{"threads", 9}}, {});
+    check(!store.apply_plan_if_revision(measured_at, {{"cache-mb", "1777"}}, json::array(), ""),
+          "a plan measured before an operator edit is not committed");
+    check(store.config().n_threads == 9 && store.config().moe.cache_mb == 1233,
+          "a stale plan leaves both the new operator value and the previous plan intact");
+    const uint64_t current = store.revision();
+    check(store.apply_plan_if_revision(current, {{"cache-mb", "1777"}}, json::array(), "") &&
+              store.config().n_threads == 9 && store.config().moe.cache_mb == 1777,
+          "a plan measured against the current operator revision is committed atomically");
     std::filesystem::remove(path);
 }
 
