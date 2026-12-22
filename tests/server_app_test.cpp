@@ -999,6 +999,44 @@ int main() {
              "PUT");
     }
 
+    // A second session/load must not publish its model selection while the first load owns
+    // load_m and is still measuring. The queued selection follows the first complete transaction.
+    {
+        const fs::path third = dir / "models" / "third.gguf";
+        {
+            std::ofstream f(third, std::ios::binary);
+            f << "not a real model, a third one";
+        }
+        const int held_plan = sc.hold_next_plan();
+        auto first = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/session/load", {{"model", third.u8string()}});
+        });
+        check(sc.wait([&] { return sc.plans == held_plan; }) &&
+                  config_value(cli, "model") == third.u8string(),
+              "the first model selection is held inside its automatic load");
+        std::promise<void> queued_started;
+        auto queued_started_future = queued_started.get_future();
+        auto second = std::async(std::launch::async, [&] {
+            queued_started.set_value();
+            return request(port, "POST", "/api/session/load", {{"model", model_s}});
+        });
+        check(queued_started_future.wait_for(k_ceiling) == std::future_status::ready,
+              "the competing model-load request is dispatched");
+        const bool stayed_selected = second.wait_for(100ms) == std::future_status::timeout &&
+                                     config_value(cli, "model") == third.u8string();
+        check(stayed_selected,
+              "a queued load cannot replace the selected model before the active load transaction finishes");
+        sc.release_plan(held_plan);
+        const HttpReply first_reply = finish(first, "the first serialized model load");
+        check(first_reply.status == 202, "the first serialized model load is accepted");
+        const HttpReply second_reply = finish(second, "the queued model load");
+        check(second_reply.status == 202, "the queued model load is accepted after the first");
+        check(wait_info(cli, [](const json & i) {
+                  return ready(i) && i.value("model", json::object()).value("name", "") == "fake.gguf";
+              }) && config_value(cli, "model") == model_s,
+              "the queued model is the final selected and loaded model");
+    }
+
     const bool listening = stop_future.wait_for(k_ceiling) == std::future_status::ready;
     check(listening, "the server is listening");
     if (!listening) {
