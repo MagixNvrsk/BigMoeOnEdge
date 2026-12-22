@@ -99,6 +99,39 @@ data class CtxAdvice(
     }
 }
 
+data class DraftMemoryDeviceInfo(
+    val device: String,
+    val kvStateBytes: Long,
+    val computeBytes: Long,
+    val inputBytes: Long,
+    /** dedicated_buffer | host_rows | mixed | unavailable */
+    val inputKind: String,
+)
+
+data class DraftMemoryInfo(
+    val available: Boolean,
+    val inputAvailable: Boolean,
+    val devices: List<DraftMemoryDeviceInfo>,
+) {
+    companion object {
+        fun of(o: JSONObject?): DraftMemoryInfo? {
+            if (o == null) return null
+            val rows = o.optJSONArray("devices")
+            val devices = if (rows == null) emptyList() else (0 until rows.length()).mapNotNull { i ->
+                val d = rows.optJSONObject(i) ?: return@mapNotNull null
+                DraftMemoryDeviceInfo(
+                    device = d.optString("device", "unknown"),
+                    kvStateBytes = d.optLong("kv_state_bytes", 0L).coerceAtLeast(0L),
+                    computeBytes = d.optLong("compute_bytes", 0L).coerceAtLeast(0L),
+                    inputBytes = d.optLong("input_bytes", 0L).coerceAtLeast(0L),
+                    inputKind = d.optString("input_kind", "unavailable"),
+                )
+            }
+            return DraftMemoryInfo(o.optBoolean("available", false), o.optBoolean("input_available", false), devices)
+        }
+    }
+}
+
 /** `GET /api/info`, and every `state` event. */
 data class ServerInfo(
     val version: String,
@@ -113,6 +146,8 @@ data class ServerInfo(
     val loadElapsedS: Double,
     /** The processor threads the server sees; 0 when it does not say. */
     val cpuThreads: Int = 0,
+    /** Actual per-device Draft runtime buffers; null when an older server omits this telemetry. */
+    val draftMemory: DraftMemoryInfo? = null,
 ) {
     val ready get() = state == "ready" && model != null
 
@@ -130,6 +165,7 @@ data class ServerInfo(
                 ramAvailableMib = host?.optLong("ram_available_mib", 0) ?: 0,
                 loadElapsedS = o.optDouble("load_elapsed_s", -1.0),
                 cpuThreads = host?.optInt("cpu_threads", 0) ?: 0,
+                draftMemory = DraftMemoryInfo.of(o.optJSONObject("draft_memory")),
             )
         }
     }
