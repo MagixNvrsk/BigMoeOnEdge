@@ -101,6 +101,8 @@ data class CtxAdvice(
 
 data class DraftMemoryDeviceInfo(
     val device: String,
+    val modelBytes: Long,
+    val modelAvailable: Boolean,
     val kvStateBytes: Long,
     val computeBytes: Long,
     val inputBytes: Long,
@@ -150,6 +152,7 @@ data class DraftMemoryInfo(
             val rows = o.optJSONArray("devices")
             val devices = if (rows == null) emptyList() else (0 until rows.length()).mapNotNull { i ->
                 val d = rows.optJSONObject(i) ?: return@mapNotNull null
+                val modelBytes = d.longIfPresent("model_bytes")
                 val kvBytes = d.longIfPresent("kv_state_bytes")
                 val computeBytes = d.longIfPresent("compute_bytes")
                 val inputBytes = d.longIfPresent("input_bytes")
@@ -157,6 +160,8 @@ data class DraftMemoryInfo(
                 val schedulerChanges = d.longIfPresent("scheduler_capacity_changes")
                 DraftMemoryDeviceInfo(
                     device = d.stringIfPresent("device", "unknown"),
+                    modelBytes = modelBytes ?: 0L,
+                    modelAvailable = d.booleanIfPresent("model_available") == true && modelBytes != null,
                     kvStateBytes = kvBytes ?: 0L,
                     computeBytes = computeBytes ?: 0L,
                     inputBytes = inputBytes ?: 0L,
