@@ -172,10 +172,20 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
   The scheduler is reused when its parameters permit, specifically to avoid reallocating its compute
   buffers; a graph with a different shape does not by itself mean the buffer grew. A later reserve or
   graph allocation can resize/reallocate a buffer when the existing capacity is insufficient, and
-  the next measurement reports the then-current size. Measurements are taken once after the contexts
-  are wired, so they do not record a resize history or peak across later graph shapes. When llama.cpp
-  is built with `model.no_alloc()`, the breakdown reports simulated/expected compute-buffer sizes
-  rather than backing allocations actually reserved by allocators.
+  the next measurement reports the then-current size. The session samples this breakdown after each Draft graph and each target-state catch-up graph,
+  outside the graph's timed work. The diagnostic keeps three distinct values per owning device:
+  **current** is the latest reported scheduler capacity, **peak** is the maximum observed capacity
+  since the Draft context was created, and **capacity changes** counts transitions in the reported
+  size of each backend buffer type (including growth, shrink and disappearance). Repeated graphs
+  that reuse the same capacity do not increment the counter. Buffer types are tracked separately
+  before their current/peak byte totals and change counts are coalesced by owning device. The initial
+  context snapshot establishes the baseline and is not counted as a resize.
+  A capacity transition is evidence that the scheduler's reported reservation changed; the public
+  breakdown does not expose buffer object identity, so it cannot prove that a same-size replacement
+  occurred or distinguish allocator reuse from a free-and-reallocate at an unchanged size. This is
+  deliberately called a capacity change, not a count of physical allocator calls. When llama.cpp
+  is built with `model.no_alloc()`, these values remain simulated/expected capacities rather than
+  backing allocations actually reserved by allocators.
 - **Input** is the target-owned row buffer consumed by Draft: DFlash/DSpark enables target
   layer-input extraction, while an MTP head enables target hidden-state extraction and sets the
   Draft context's state source to the target. A dedicated backend tensor contributes its full
