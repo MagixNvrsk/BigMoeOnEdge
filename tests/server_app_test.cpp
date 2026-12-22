@@ -931,6 +931,35 @@ int main() {
         check(request(port, "GET", "/api/plan?measure=1").status == 200 &&
                   request(port, "POST", "/api/plan/apply").status == 200,
               "a plan measured and applied by hand");
+
+        // Applying with load=true commits the manual plan before starting the optional auto-plan
+        // load. If that load is cancelled while its planner is held, the manual layer and
+        // applied_plan must remain paired, and no engine opener may run.
+        const json manually_applied_values = get_json(cli, "/api/config").value("values", json::object());
+        check(post(cli, "/api/config", {{ "values", json::object() }, { "auto_plan", true }}, "PUT") == 200,
+              "auto planning enabled for the apply-and-load cancellation case");
+        const int before_cancelled_apply_opens = open_attempts();
+        const int held_apply_plan = sc.hold_next_plan();
+        auto applying = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/plan/apply", {{ "load", true }});
+        });
+        check(sc.wait([&] { return sc.plans == held_apply_plan; }) &&
+                  get_json(cli, "/api/info").value("state", "") == "planning" &&
+                  open_attempts() == before_cancelled_apply_opens,
+              "manual apply with load=true reaches its held load planner before opening the engine");
+        check(request(port, "POST", "/api/cancel").status == 200,
+              "cancel is acknowledged while the apply-triggered load is held in planning");
+        sc.release_plan(held_apply_plan);
+        const HttpReply cancelled_apply = finish(applying, "manual apply with cancelled load");
+        check(cancelled_apply.status == 400 && cancelled_apply.body.value("code", "") == "stopped" &&
+                  empty_host(get_json(cli, "/api/info")) &&
+                  open_attempts() == before_cancelled_apply_opens,
+              "the cancelled optional load is stopped without opening or retaining an engine session");
+        check(get_json(cli, "/api/config").value("values", json::object()) == manually_applied_values,
+              "cancelling the optional load preserves the manually applied settings plan layer");
+        check(post(cli, "/api/config", {{ "values", json::object() }, { "auto_plan", false }}, "PUT") == 200,
+              "auto planning disabled again so the preserved manual plan can be checked by loading");
+
         const auto forget_warm = [&] {
             std::lock_guard<std::mutex> lk(sc.m);
             sc.opened_warm = -2;
