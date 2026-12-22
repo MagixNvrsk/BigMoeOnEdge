@@ -89,6 +89,7 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
     var dismissed by remember { mutableStateOf(AppPrefs.ctxWarningDismissed(context)) }
     val draftMemory = info?.takeIf { it.ready }?.draftMemory?.takeIf { it.available }
     var showDraftMemory by remember { mutableStateOf(false) }
+    LaunchedEffect(draftMemory) { showDraftMemory = false }
     if (draftMemory != null) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
