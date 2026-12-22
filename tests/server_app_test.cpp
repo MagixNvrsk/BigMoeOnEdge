@@ -705,6 +705,17 @@ int main() {
         check(sc.wait([&] { return sc.open_attempts == held; }) &&
                   wait_info(cli, [](const json & i) { return i.value("state", "") == "loading"; }),
               "the replacement opener is held after the old session has been retired");
+        const fs::path competing = dir / "models" / "competing-during-open.gguf";
+        {
+            std::ofstream f(competing, std::ios::binary);
+            f << "a competing model request while the replacement is opening";
+        }
+        const HttpReply competing_load =
+            request(port, "POST", "/api/session/load", {{"model", competing.u8string()}});
+        check(competing_load.status == 400 &&
+                  competing_load.body.value("error", "") == "a model is already loading" &&
+                  config_value(cli, "model") == model_s && sc.open_attempts == held,
+              "a competing load is refused without changing the selected model or starting another opener");
         check(request(port, "POST", "/api/cancel").status == 200,
               "cancel is accepted while the replacement opener is held");
         sc.release_open(held);
