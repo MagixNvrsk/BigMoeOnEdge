@@ -64,11 +64,16 @@ component breakdown. The planner's derived draft allowance can estimate KV and c
 separately for capacity decisions, but those estimates are not per-device measured allocations.
 The loaded session exposes a separate `draft_memory` object in `GET /api/info` and state events.
 It is populated from actual Draft context and scheduler buffers after the speculative driver wires
-its input tensors. Each device reports `kv_state_bytes`, `compute_bytes`, and `input_bytes`;
-`input_kind` distinguishes `dedicated_buffer` (the full dedicated tensor backing allocation),
-`host_rows` (only exact input-row slices in the shared output buffer), `mixed`, and `unavailable`.
-`available` says the Draft contexts were measured; `input_available` says at least one input
-allocation/slice was exposed. Missing measurements are never filled from planner estimates. This
+its input tensors. Each device reports `kv_state_bytes`, `compute_bytes`, and `input_bytes`,
+together with `kv_state_available`, `compute_available`, and `input_available`. A component's
+availability flag is authoritative: a numeric zero without its flag being true is not a measured
+zero and must not be presented as one. The top-level `available` is true when at least one
+component on at least one device was exposed; clients must show unavailable components as
+unavailable rather than summing a partial row as complete. `input_kind` distinguishes
+`dedicated_buffer` (the full dedicated tensor backing allocation), `host_rows` (only exact input-row
+slices in the shared output buffer), `mixed`, and `unavailable`. Top-level `input_available` is a
+compatibility summary meaning at least one input allocation/slice was exposed. Missing measurements
+are never filled from planner estimates. This
 runtime telemetry is not folded into the plan memory ledger or target projection.
 
 ## Security model
