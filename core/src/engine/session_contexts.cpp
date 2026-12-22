@@ -14,6 +14,8 @@ struct DraftBufferBytes {
     uint64_t kv_state = 0;
     uint64_t compute = 0;
     uint64_t input = 0;
+    bool dedicated_input = false;
+    bool host_rows_input = false;
 };
 
 using DraftBuffersByDevice = std::map<std::string, DraftBufferBytes>;
@@ -57,6 +59,7 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
             ggml_backend_buffer_t buffer = tensor->buffer;
             add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
                              &DraftBufferBytes::input);
+            by_device[draft_buffer_device(ggml_backend_buffer_get_type(buffer))].dedicated_input = true;
             measured = true;
             return;
         }
@@ -75,6 +78,7 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
         if (input_bytes == 0) return;
         ggml_backend_buffer_t buffer = context->buf_output.get();
         add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), input_bytes, &DraftBufferBytes::input);
+        by_device[draft_buffer_device(ggml_backend_buffer_get_type(buffer))].host_rows_input = true;
         measured = true;
     };
     add(target);
@@ -82,19 +86,38 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
     return measured;
 }
 
-void log_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
+DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
+    DraftMemoryMeasurement result;
+    if (!draft) return result;
     DraftBuffersByDevice by_device;
     add_draft_context_allocations(draft, by_device);
-    const bool input_measured = add_draft_input_allocations(target, draft, mtp_head, by_device);
-    if (!input_measured)
+    result.input_available = add_draft_input_allocations(target, draft, mtp_head, by_device);
+    result.available = true;
+    for (const auto & [device, bytes] : by_device) {
+        DraftMemoryDevice item;
+        item.device = device;
+        item.kv_state_bytes = bytes.kv_state;
+        item.compute_bytes = bytes.compute;
+        item.input_bytes = bytes.input;
+        item.input_kind = bytes.dedicated_input && bytes.host_rows_input ? "mixed"
+                        : bytes.dedicated_input ? "dedicated_buffer"
+                        : bytes.host_rows_input ? "host_rows" : "unavailable";
+        result.devices.push_back(std::move(item));
+    }
+    return result;
+}
+
+void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
+    if (!measurement.input_available)
         log_printf(LogLevel::Warn,
                    "draft input buffer size not exposed as a dedicated backend allocation "
                    "(llama.cpp may be using host input rows inside its shared output buffer)");
-    for (const auto & [device, bytes] : by_device) {
+    for (const auto & bytes : measurement.devices) {
         log_printf(LogLevel::Info,
-                   "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu bytes",
-                   device.c_str(), (unsigned long long) bytes.kv_state, (unsigned long long) bytes.compute,
-                   (unsigned long long) bytes.input);
+                   "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu input_kind=%s bytes",
+                   bytes.device.c_str(), (unsigned long long) bytes.kv_state_bytes,
+                   (unsigned long long) bytes.compute_bytes, (unsigned long long) bytes.input_bytes,
+                   bytes.input_kind.c_str());
     }
 }
 
@@ -501,7 +524,8 @@ bool Session::Impl::init_draft_driver(Opening & o) {
     if (!draft_driver) return o.fail("failed to initialise speculative decoding (" + draft_kind.name() + ")");
     // The speculative driver may allocate the shared input tensors while it wires the two contexts,
     // so measure only after it has been created, not immediately after the Draft context opens.
-    log_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head());
+    draft_memory = measure_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head());
+    log_draft_buffer_allocations(draft_memory);
     return true;
 }
 
