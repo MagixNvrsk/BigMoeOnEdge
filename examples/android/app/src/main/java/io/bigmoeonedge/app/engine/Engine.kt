@@ -1149,10 +1149,14 @@ object Engine {
                 val before = _state.value
                 val c = ConfigState.of(o)
                 configGeneration.incrementAndGet()
-                _state.update { it.copy(config = c) }
                 val loadTargetChanged = before.params?.let {
                     loadTarget(it, c) != loadTarget(it, before.config)
                 } ?: false
+                _state.update {
+                    // Never leave controls from the previous load target visible while its
+                    // replacement parameter table is being fetched (or if that fetch fails).
+                    it.copy(config = c, params = if (loadTargetChanged) null else it.params)
+                }
                 if (shouldRefreshParamsAfterConfigChange(before.params != null, loadTargetChanged)) {
                     scope.launch { refreshParams() }
                 }
