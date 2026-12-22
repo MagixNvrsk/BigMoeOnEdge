@@ -46,6 +46,18 @@ export const en = {
   'key.label': 'Access key',
   'key.connect': 'Connect',
 
+  // Actual Draft runtime allocations, deliberately separate from planner estimates.
+  'draft.memory.title': 'Speculative decoding memory',
+  'draft.memory.actual': 'Actual runtime buffers, measured by device. These are not planner estimates.',
+  'draft.memory.kv': 'KV and state: {size}',
+  'draft.memory.compute': 'Compute buffers: {size}',
+  'draft.memory.input': 'Input buffers: {size} ({kind})',
+  'draft.memory.inputUnavailable': 'Input buffers: not exposed by this backend',
+  'draft.memory.inputKind.dedicated_buffer': 'dedicated allocation',
+  'draft.memory.inputKind.host_rows': 'host input slices',
+  'draft.memory.inputKind.mixed': 'dedicated and host input',
+  'draft.memory.inputKind.unavailable': 'unavailable',
+
   // The engine's state.
   'status.connecting': 'Connecting to the engine…',
   'status.unreachable': 'Engine not reachable',
