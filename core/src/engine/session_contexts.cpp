@@ -4,6 +4,7 @@
 
 #include "llama-context.h"
 
+#include <functional>
 #include <map>
 #include <set>
 
@@ -18,21 +19,54 @@ struct DraftBufferBytes {
     bool host_rows_input = false;
 };
 
-using DraftBuffersByDevice = std::map<std::string, DraftBufferBytes>;
+// A device's display name is not its identity: ggml exposes the owning device handle on the
+// buffer type, while names are descriptive strings and may repeat across registered backends.
+struct DraftBufferDeviceKey {
+    ggml_backend_dev_t device = nullptr;
+    bool host = false;
+};
 
-std::string draft_buffer_device(ggml_backend_buffer_type_t buft) {
-    if (!buft) return "unknown";
+struct DraftBufferDeviceKeyLess {
+    bool operator()(const DraftBufferDeviceKey & a, const DraftBufferDeviceKey & b) const {
+        if (a.device != b.device) return std::less<ggml_backend_dev_t>{}(a.device, b.device);
+        return a.host < b.host;
+    }
+};
+
+using DraftBuffersByDevice = std::map<DraftBufferDeviceKey, DraftBufferBytes, DraftBufferDeviceKeyLess>;
+
+DraftBufferDeviceKey draft_buffer_device_key(ggml_backend_buffer_type_t buft) {
+    if (!buft) return {};
     ggml_backend_dev_t dev = ggml_backend_buft_get_device(buft);
-    if (dev) return ggml_backend_dev_name(dev);
+    if (dev) return {dev, false};
     // A host buffer type may have no owning device in ggml's registry. Keep it on the
     // host ledger instead of inventing an accelerator name or grouping it under "unknown".
-    return ggml_backend_buft_is_host(buft) ? "CPU" : "unknown";
+    return {nullptr, ggml_backend_buft_is_host(buft)};
+}
+
+std::string draft_buffer_device_label(const DraftBufferDeviceKey & key) {
+    if (key.host) return "CPU";
+    if (!key.device) return "unknown";
+
+    const char * name = ggml_backend_dev_name(key.device);
+    ggml_backend_reg_t reg = ggml_backend_dev_backend_reg(key.device);
+    const char * backend = reg ? ggml_backend_reg_name(reg) : "backend";
+    // The process-wide registry index is unique even if two devices or backends expose the same
+    // human-readable name. device_id is useful context, but ggml explicitly allows it to be NULL.
+    size_t index = 0;
+    while (index < ggml_backend_dev_count() && ggml_backend_dev_get(index) != key.device) ++index;
+    std::string label = std::string(name ? name : "device") + " [" + backend + " #" +
+                        (index < ggml_backend_dev_count() ? std::to_string(index) : "unregistered") + "]";
+    ggml_backend_dev_props props{};
+    ggml_backend_dev_get_props(key.device, &props);
+    if (props.device_id && props.device_id[0] != '\0') label += " (" + std::string(props.device_id) + ")";
+    return label;
 }
 
 void add_draft_buffer(DraftBuffersByDevice & by_device, ggml_backend_buffer_type_t buft, size_t bytes,
                       uint64_t DraftBufferBytes::*part) {
     if (bytes == 0) return;
-    by_device[draft_buffer_device(buft)].*part += bytes;
+    by_device[draft_buffer_device_key(buft)].*part += bytes;
 }
 
 // Read allocations from the context that actually runs the draft. The memory object reports its
@@ -67,7 +101,7 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
                 if (bytes > 0) {
                     const ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(buffer);
                     add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::input);
-                    by_device[draft_buffer_device(buft)].dedicated_input = true;
+                    by_device[draft_buffer_device_key(buft)].dedicated_input = true;
                     measured = true;
                 }
             }
@@ -88,7 +122,7 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
         if (input_bytes == 0) return;
         ggml_backend_buffer_t buffer = context->buf_output.get();
         add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), input_bytes, &DraftBufferBytes::input);
-        by_device[draft_buffer_device(ggml_backend_buffer_get_type(buffer))].host_rows_input = true;
+        by_device[draft_buffer_device_key(ggml_backend_buffer_get_type(buffer))].host_rows_input = true;
         measured = true;
     };
     add(target);
