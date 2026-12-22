@@ -186,6 +186,8 @@ void place_draft_file(Planning & s) {
         // One card of several is named, or llama.cpp would spread the draft over every card by free memory.
         if (n_own > 1 && !device_pinned) c.spec.draft_device = d.name;
         pl.device_bytes += bytes;
+        pl.device_draft_bytes += bytes;
+        pl.device_draft_device = d.name;
         s.p.placement = pl;
         s.note(knob.param, "true", Source::Measured,
                "The " + what + " (" + size_brief(weights) + ") is loaded on " + d.name + ".",
