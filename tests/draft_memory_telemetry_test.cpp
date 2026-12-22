@@ -3,6 +3,7 @@
 #include "ggml-backend-impl.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
@@ -156,16 +157,16 @@ int main() {
     ok &= check(host_row != result.devices.end(), "ownerless host buffer is attributed to CPU");
     if (first_row != result.devices.end() && second_row != result.devices.end()) {
         ok &= check(first_row->device != second_row->device, "same display names receive distinct registry-index labels");
-        const bool first_sizes = (first_row->kv_state_bytes == 128 && first_row->compute_bytes == 32 &&
-                                  first_row->input_bytes == 16 && first_row->input_kind == "dedicated_buffer") ||
-                                 (first_row->kv_state_bytes == 256 && first_row->compute_bytes == 64 &&
-                                  first_row->input_bytes == 8 && first_row->input_kind == "host_rows");
-        ok &= check(first_sizes, "per-device component byte counts remain attached to their owning handle");
-        const bool second_sizes = (second_row->kv_state_bytes == 128 && second_row->compute_bytes == 32 &&
-                                   second_row->input_bytes == 16 && second_row->input_kind == "dedicated_buffer") ||
-                                  (second_row->kv_state_bytes == 256 && second_row->compute_bytes == 64 &&
-                                   second_row->input_bytes == 8 && second_row->input_kind == "host_rows");
-        ok &= check(second_sizes, "the other device retains its own component byte counts");
+        const bool dedicated_sizes = first_row->kv_state_bytes == 128 && first_row->compute_bytes == 32 &&
+                                     first_row->input_bytes == 16 && first_row->input_kind == "dedicated_buffer";
+        const bool host_rows_sizes = first_row->kv_state_bytes == 256 && first_row->compute_bytes == 64 &&
+                                     first_row->input_bytes == 8 && first_row->input_kind == "host_rows";
+        const bool other_dedicated_sizes = second_row->kv_state_bytes == 128 && second_row->compute_bytes == 32 &&
+                                           second_row->input_bytes == 16 && second_row->input_kind == "dedicated_buffer";
+        const bool other_host_rows_sizes = second_row->kv_state_bytes == 256 && second_row->compute_bytes == 64 &&
+                                           second_row->input_bytes == 8 && second_row->input_kind == "host_rows";
+        ok &= check(dedicated_sizes != host_rows_sizes && other_dedicated_sizes != other_host_rows_sizes,
+                    "the two handles retain distinct KV, compute, input sizes and input kinds");
     }
     if (host_row != result.devices.end()) {
         ok &= check(host_row->kv_state_bytes == 4 && host_row->kv_state_available,
