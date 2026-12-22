@@ -12,8 +12,8 @@
 #include "ggml-backend.h"
 
 #include <cstdio>
+#include <memory>
 #include <cstdlib>
-#include <set>
 #include <string>
 #include <vector>
 
