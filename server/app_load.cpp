@@ -84,7 +84,10 @@ std::string App::model_for_request() {
     if (host.model_coming()) return "";
     if (!opt.autoload) return "no model is loaded: load one from the Models page";
     if (store.config().model_path.empty()) return "no model is selected: choose one from the Models page";
+    const uint64_t epoch = load_epoch.load();
     std::lock_guard<std::mutex> load(load_m);
+    if (unloading.load() || load_epoch.load() != epoch)
+        return "no model is loaded: the previous load was stopped";
     if (host.model_coming()) return "";
     return load_current_locked();
 }
