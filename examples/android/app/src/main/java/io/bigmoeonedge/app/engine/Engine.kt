@@ -1058,8 +1058,7 @@ object Engine {
         }
         // Parameters depend on the config snapshot; do not fetch against an old one after a
         // failed or superseded config request. A current config event owns the next refresh.
-        if (configApplied) scheduleParamsRefreshRetry()
-        refreshModels()
+        refreshModels(refreshParamsAfter = configApplied, allowParamsRefresh = configApplied)
         refreshPlan()
     }
 
@@ -1117,7 +1116,10 @@ object Engine {
         paramsRefreshRetry = scope.launch { refreshParamsWithRetry() }
     }
 
-    suspend fun refreshModels(refreshParamsAfter: Boolean = _state.value.params != null) {
+    suspend fun refreshModels(
+        refreshParamsAfter: Boolean = _state.value.params != null,
+        allowParamsRefresh: Boolean = true,
+    ) {
         if (refreshParamsAfter) modelsParamsRefreshGeneration.incrementAndGet()
         val session = sessionGeneration.get()
         val request = modelsGeneration.incrementAndGet()
@@ -1130,7 +1132,8 @@ object Engine {
         }
         val refreshIntent = modelsParamsRefreshGeneration.get()
         val refreshRequested = refreshIntent > modelsParamsRefreshHandled.get()
-        if (shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
+        if (allowParamsRefresh &&
+            shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
             // A failed or superseded fetch does not consume the pending refresh intent.
             if (refreshParams()) {
