@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.bigmoeonedge.app.chat.Chat
 import io.bigmoeonedge.app.text.Words
 import io.bigmoeonedge.app.data.AppPrefs
+import io.bigmoeonedge.app.data.formatBytes
 import io.bigmoeonedge.app.data.ModelDownloader
 import io.bigmoeonedge.app.data.downloadSummary
 import io.bigmoeonedge.app.data.runningTransfers
@@ -86,6 +87,28 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
     }
     val ctx = contextWarning(info?.model.takeIf { engine.serverUp && info?.ready == true }, engine.params)
     var dismissed by remember { mutableStateOf(AppPrefs.ctxWarningDismissed(context)) }
+    val draftMemory = info?.draftMemory?.takeIf { info.ready && it.available }
+    if (draftMemory != null) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(Words.t("draft.memory.title"), style = MaterialTheme.typography.titleSmall)
+                Text(Words.t("draft.memory.actual"), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                draftMemory.devices.forEach { device ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(device.device, style = MaterialTheme.typography.labelLarge)
+                        Text(Words.t("draft.memory.kv", "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
+                        Text(Words.t("draft.memory.compute", "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
+                        val inputText = if (draftMemory.inputAvailable && device.inputKind != "unavailable") {
+                            Words.t("draft.memory.input", "size" to formatBytes(device.inputBytes),
+                                "kind" to Words.t("draft.memory.inputKind.${device.inputKind}"))
+                        } else Words.t("draft.memory.inputUnavailable")
+                        Text(inputText, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
     if (ctx?.warn == true && ctx.dismissKey != dismissed) {
         Surface(color = tokens.warnTint, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
