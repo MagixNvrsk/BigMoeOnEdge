@@ -121,8 +121,9 @@ data class DraftMemoryInfo(
     val devices: List<DraftMemoryDeviceInfo>,
     /** allocated_buffers | expected_no_alloc | unavailable */
     val schedulerComputeSource: String = "unavailable",
-    val schedulerReallocationsSameSize: Long = 0L,
-    val schedulerReallocationsChangedSize: Long = 0L,
+    /** Null when an older server omits the counters or a response reports an invalid value. */
+    val schedulerReallocationsSameSize: Long? = null,
+    val schedulerReallocationsChangedSize: Long? = null,
     /** Model-weight accounting; null means the server predates this field or did not report it. */
     val modelSourceBytes: Long? = null,
     val modelTotalBytes: Long? = null,
@@ -139,35 +140,44 @@ data class DraftMemoryInfo(
         }
 
         private fun JSONObject.booleanIfPresent(key: String): Boolean? =
-            (opt(key) as? Boolean)
+            opt(key) as? Boolean
+
+        private fun JSONObject.stringIfPresent(key: String, fallback: String): String =
+            (opt(key) as? String) ?: fallback
 
         fun of(o: JSONObject?): DraftMemoryInfo? {
             if (o == null) return null
             val rows = o.optJSONArray("devices")
             val devices = if (rows == null) emptyList() else (0 until rows.length()).mapNotNull { i ->
                 val d = rows.optJSONObject(i) ?: return@mapNotNull null
+                val kvBytes = d.longIfPresent("kv_state_bytes")
+                val computeBytes = d.longIfPresent("compute_bytes")
+                val inputBytes = d.longIfPresent("input_bytes")
+                val schedulerPeakBytes = d.longIfPresent("scheduler_compute_peak_bytes")
+                val schedulerChanges = d.longIfPresent("scheduler_capacity_changes")
                 DraftMemoryDeviceInfo(
-                    device = d.optString("device", "unknown"),
-                    kvStateBytes = d.optLong("kv_state_bytes", 0L).coerceAtLeast(0L),
-                    computeBytes = d.optLong("compute_bytes", 0L).coerceAtLeast(0L),
-                    inputBytes = d.optLong("input_bytes", 0L).coerceAtLeast(0L),
-                    kvStateAvailable = d.optBoolean("kv_state_available", false),
-                    computeAvailable = d.optBoolean("compute_available", false),
-                    inputAvailable = d.optBoolean("input_available", false),
-                    inputKind = d.optString("input_kind", "unavailable"),
-                    schedulerComputePeakBytes = d.optLong("scheduler_compute_peak_bytes", 0L).coerceAtLeast(0L),
-                    schedulerCapacityChanges = d.optLong("scheduler_capacity_changes", 0L).coerceAtLeast(0L),
-                    schedulerComputeAvailable = d.optBoolean("scheduler_compute_available", false),
-                    schedulerCapacityChanged = d.optBoolean("scheduler_capacity_changed", false),
+                    device = d.stringIfPresent("device", "unknown"),
+                    kvStateBytes = kvBytes ?: 0L,
+                    computeBytes = computeBytes ?: 0L,
+                    inputBytes = inputBytes ?: 0L,
+                    kvStateAvailable = d.booleanIfPresent("kv_state_available") == true && kvBytes != null,
+                    computeAvailable = d.booleanIfPresent("compute_available") == true && computeBytes != null,
+                    inputAvailable = d.booleanIfPresent("input_available") == true && inputBytes != null,
+                    inputKind = d.stringIfPresent("input_kind", "unavailable"),
+                    schedulerComputePeakBytes = schedulerPeakBytes ?: 0L,
+                    schedulerCapacityChanges = schedulerChanges ?: 0L,
+                    schedulerComputeAvailable = d.booleanIfPresent("scheduler_compute_available") == true &&
+                        schedulerPeakBytes != null && schedulerChanges != null,
+                    schedulerCapacityChanged = d.booleanIfPresent("scheduler_capacity_changed") == true,
                 )
             }
             return DraftMemoryInfo(
-                available = o.optBoolean("available", false),
-                inputAvailable = o.optBoolean("input_available", false),
+                available = o.booleanIfPresent("available") == true,
+                inputAvailable = o.booleanIfPresent("input_available") == true,
                 devices = devices,
-                schedulerComputeSource = o.optString("scheduler_compute_source", "unavailable"),
-                schedulerReallocationsSameSize = o.optLong("scheduler_reallocations_same_size", 0L).coerceAtLeast(0L),
-                schedulerReallocationsChangedSize = o.optLong("scheduler_reallocations_changed_size", 0L).coerceAtLeast(0L),
+                schedulerComputeSource = o.stringIfPresent("scheduler_compute_source", "unavailable"),
+                schedulerReallocationsSameSize = o.longIfPresent("scheduler_reallocations_same_size"),
+                schedulerReallocationsChangedSize = o.longIfPresent("scheduler_reallocations_changed_size"),
                 modelSourceBytes = o.longIfPresent("model_source_bytes"),
                 modelTotalBytes = o.longIfPresent("model_total_bytes"),
                 modelUnclassifiedBytes = o.longIfPresent("model_unclassified_bytes"),
