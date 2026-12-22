@@ -173,6 +173,12 @@ in full to input. The existing
 `head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
 planner's historical allowance and is not used to derive the component rows.
 
+Device grouping follows ggml's owning-device name for each buffer type; host buffer types
+without an owning device use `CPU`. The current end-to-end fixture is explicitly CPU-only, so it
+checks host attribution and component/availability invariants, not separation across multiple
+accelerators or uniqueness of backend display names. A multi-accelerator claim requires a fixture
+that actually opens Draft buffers on more than one backend; the current test does not make that claim.
+
 The probe deliberately uses llama.cpp's internal C++ context interface in `llama-context.h`
 (`memory_breakdown()`, input-tensor getters, and host output-buffer views) at the repository's pinned submodule revision;
 it must be reviewed whenever that gitlink changes. The measurements are exposed in `draft_memory`
