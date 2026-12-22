@@ -1,5 +1,6 @@
 #include "draft_memory_telemetry.h"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 
@@ -27,6 +28,26 @@ std::string device_label(ggml_backend_dev_t device, bool host) {
 
 } // namespace
 
+DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSizes & current) {
+    for (const auto & [buft, bytes] : current) {
+        auto & entry = history_[buft];
+        entry.current = bytes;
+        entry.peak = std::max(entry.peak, bytes);
+        const auto previous = previous_.find(buft);
+        if (previous != previous_.end() && previous->second != bytes) ++entry.capacity_changes;
+    }
+    // A buffer type absent from a later snapshot has a current capacity of zero.
+    for (const auto & [buft, previous_bytes] : previous_) {
+        if (current.find(buft) == current.end()) {
+            auto & entry = history_[buft];
+            entry.current = 0;
+            if (previous_bytes != 0) ++entry.capacity_changes;
+        }
+    }
+    previous_ = current;
+    return history_;
+}
+
 void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
                               const DraftBufferSizes & scheduler_compute_capacity,
                               DraftMemoryTelemetry & telemetry) {
@@ -35,6 +56,19 @@ void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
     }
     for (const auto & [buft, bytes] : scheduler_compute_capacity) {
         telemetry.add(buft, bytes, DraftMemoryComponent::Compute);
+    }
+}
+
+void DraftMemoryTelemetry::add_scheduler_history(const DraftSchedulerHistory & history) {
+    for (const auto & [buft, state] : history) {
+        DeviceKey key;
+        if (buft) {
+            key.host = ggml_backend_buft_is_host(buft);
+            key.device = key.host ? nullptr : ggml_backend_buft_get_device(buft);
+        }
+        Bytes & entry = by_device_[key];
+        entry.scheduler_peak += state.peak;
+        entry.scheduler_capacity_changes += state.capacity_changes;
     }
 }
 
@@ -70,6 +104,9 @@ DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
         item.device = device_label(key.device, key.host);
         item.kv_state_bytes = bytes.kv_state;
         item.compute_bytes = bytes.compute;
+        item.scheduler_compute_peak_bytes = bytes.scheduler_peak;
+        item.scheduler_capacity_changes = bytes.scheduler_capacity_changes;
+        item.scheduler_capacity_changed = bytes.scheduler_capacity_changes > 0;
         item.input_bytes = bytes.input;
         item.kv_state_available = bytes.kv_state > 0;
         item.compute_available = bytes.compute > 0;
