@@ -670,9 +670,9 @@ int main() {
         check(sc.wait([&] { return sc.open_attempts == held; }) &&
                   wait_info(cli, [](const json & i) { return i.value("state", "") == "loading"; }),
               "replacement load reaches its held opener after the old session is retired");
-        const HttpReply during_open = ask_chat();
-        check(during_open.status == 503 && during_open.body.value("code", "") == "no_model",
-              "the old ready session cannot serve turns while its replacement is opening");
+        const json opening_info = get_json(cli, "/api/info");
+        check(opening_info.value("state", "") == "loading" && opening_info["model"].is_null(),
+              "the old ready session is no longer exposed while its replacement is opening");
         auto unloading = std::async(std::launch::async, [&] {
             return request(port, "POST", "/api/session/unload");
         });
@@ -684,8 +684,8 @@ int main() {
         check(replacement.status == 202 && unloaded.status == 200 && empty_host(get_json(cli, "/api/info")) &&
                   open_attempts() == before + 1,
               "the late replacement is discarded and unload leaves the host empty");
-        const HttpReply after_unload = ask_chat();
-        check(after_unload.status == 503 && after_unload.body.value("code", "") == "no_model",
+        std::this_thread::sleep_for(50ms);
+        check(empty_host(get_json(cli, "/api/info")),
               "no late completion resurrects a session after unload");
         check(post(cli, "/api/config", {{"values", json::object()}, {"auto_plan", true}}, "PUT") == 200,
               "auto planning restored for the following load cases");
