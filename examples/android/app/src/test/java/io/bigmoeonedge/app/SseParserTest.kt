@@ -12,6 +12,7 @@ import io.bigmoeonedge.app.engine.EngineStatusKind
 import io.bigmoeonedge.app.engine.isCurrentEngineRequest
 import io.bigmoeonedge.app.engine.isCurrentParamsRequest
 import io.bigmoeonedge.app.engine.shouldRefreshParamsAfterConfigChange
+import io.bigmoeonedge.app.engine.shouldRefreshParamsAfterModelsRefresh
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
