@@ -396,7 +396,7 @@ static void load_tests() {
         for (int i = 0; i < 8 && !state_event_matches_info; ++i) {
             std::string frame;
             if (!EventBus::next(*state_events, frame, 1s) || frame.empty()) continue;
-            if (frame.rfind("event: state\\ndata: ", 0) != 0) continue;
+            if (frame.rfind("event: state\ndata: ", 0) != 0) continue;
             const size_t begin = frame.find("data: ") + 6;
             const json event_info = json::parse(frame.substr(begin));
             if (event_info.value("state", "") == "ready") {
