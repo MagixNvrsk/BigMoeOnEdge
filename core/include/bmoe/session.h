@@ -33,6 +33,7 @@ namespace bmoe {
 
 struct DraftMemoryDevice {
     std::string device;
+    uint64_t model_bytes = 0;
     uint64_t kv_state_bytes = 0;
     uint64_t compute_bytes = 0;
     uint64_t scheduler_compute_peak_bytes = 0;
@@ -40,6 +41,7 @@ struct DraftMemoryDevice {
     bool scheduler_capacity_changed = false;
     uint64_t input_bytes = 0;
     // True only when the corresponding allocator reported a non-zero measured allocation.
+    bool model_available = false;
     bool kv_state_available = false;
     bool compute_available = false;
     // True when scheduler capacity was observed, including a measured zero after a buffer disappears.
