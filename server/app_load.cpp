@@ -63,9 +63,11 @@ PlanOutcome App::measure_plan(const EngineHost::LoadJob & job) {
 std::string App::load_current() {
     const uint64_t epoch = load_epoch.load();
     std::lock_guard<std::mutex> load(load_m);
-    // A cancel/unload invalidates requests that were already waiting for this transaction lock.
-    if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
-    return load_current_locked();
+    {
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
+    }
+    return load_current_locked(epoch);
 }
 
 std::string App::load_model(const json & model) {
@@ -73,10 +75,13 @@ std::string App::load_model(const json & model) {
     // holding load_m. Manual plan apply and config edits use the same lock order.
     const uint64_t epoch = load_epoch.load();
     std::lock_guard<std::mutex> load(load_m);
-    if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
-    store.apply(json{{param_key::model, model}}, {});
+    {
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
+        store.apply(json{{param_key::model, model}}, {});
+    }
     publish_config();
-    return load_current_locked();
+    return load_current_locked(epoch);
 }
 
 std::string App::model_for_request() {
@@ -86,13 +91,16 @@ std::string App::model_for_request() {
     if (store.config().model_path.empty()) return "no model is selected: choose one from the Models page";
     const uint64_t epoch = load_epoch.load();
     std::lock_guard<std::mutex> load(load_m);
-    if (unloading.load() || load_epoch.load() != epoch)
-        return "no model is loaded: the previous load was stopped";
+    {
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load() || load_epoch.load() != epoch)
+            return "no model is loaded: the previous load was stopped";
+    }
     if (host.model_coming()) return "";
-    return load_current_locked();
+    return load_current_locked(epoch);
 }
 
-std::string App::load_current_locked() {
+std::string App::load_current_locked(uint64_t epoch) {
     if (store.config().model_path.empty()) return "no model selected";
     // What the run being replaced measured last, before its session goes.
     runs.measured(host.model_path(), host.last_turn());
@@ -106,8 +114,14 @@ std::string App::load_current_locked() {
     PlanOutcome named, other;
     // dt:srv.load.auto
     if (auto_plan()) {
-        host.unload();
-        planning.job = host.begin_planning();
+        {
+            // Cancellation is ordered against both the old-session teardown and admission of this
+            // load's planning job. A cancel that wins first cannot be swallowed by a later job.
+            std::lock_guard<std::mutex> gate(load_gate_m);
+            if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
+            host.unload();
+            planning.job = host.begin_planning();
+        }
         // dt:srv.load.plan-admitted
         if (!planning.job) return "a model is already loading or being measured";
         bool committed = false;
@@ -203,9 +217,17 @@ std::string App::load_current_locked() {
     if (planning.job) {
         if (!host.accept_plan(planning.job, records)) return k_load_stopped;
     } else {
+        // With auto planning off there is no job yet to receive a cancel. Keep the epoch check,
+        // run records, and EngineHost admission in one short gate transaction.
+        std::lock_guard<std::mutex> gate(load_gate_m);
+        if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
         records();
+        if (!other.ok) return host.load(effective, requested, std::nullopt, planning.job);
+        return host.load(effective, requested, fallback_for(named, other), planning.job);
     }
     // dt:srv.load.with-other
+    std::lock_guard<std::mutex> gate(load_gate_m);
+    if (unloading.load() || load_epoch.load() != epoch) return k_load_stopped;
     if (!other.ok) return host.load(effective, requested, std::nullopt, planning.job);
     return host.load(effective, requested, fallback_for(named, other), planning.job);
 }
