@@ -871,6 +871,7 @@ object Engine {
     /** A server is about to start with [apiKey]: its launch number is returned. */
     @Synchronized
     internal fun serverStarting(share: Boolean, apiKey: String): Long {
+        sessionGeneration.incrementAndGet()
         val launch = launches.incrementAndGet()
         currentLaunch = launch
         launchKey = apiKey
@@ -892,6 +893,7 @@ object Engine {
 
     @Synchronized
     internal fun serverStopping() {
+        sessionGeneration.incrementAndGet()
         serving = false
         currentLaunch = launches.incrementAndGet()
         client = null
@@ -907,6 +909,7 @@ object Engine {
     @Synchronized
     internal fun serverExited(launch: Long, code: Int, stderrTail: String): Boolean {
         if (launch != currentLaunch) return false // a server already stopped or replaced
+        sessionGeneration.incrementAndGet()
         val why = if (code == 0) Words.t("engine.stopped") else Words.t("engine.processEnded", "code" to code)
         val tail = stderrTail.trim().takeLast(1500)
         val now = SystemClock.elapsedRealtime()
