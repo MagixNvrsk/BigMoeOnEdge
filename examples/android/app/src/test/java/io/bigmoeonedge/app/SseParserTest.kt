@@ -47,4 +47,38 @@ class SseParserTest {
         assertEquals(emptyList<SseEvent>(), p.push("data: tail"))
         assertEquals(emptyList<SseEvent>(), p.end())
     }
+    @Test
+    fun stateEventsCarryFreshPerDeviceDraftMemorySnapshots() {
+        val parser = SseParser()
+        val first = parser.push(
+            "event: state\\ndata: " + """{
+              "version":"new","state":"ready",
+              "draft_memory":{"available":true,"model_total_bytes":2048,
+                "devices":[{"device":"GPU0","model_bytes":2048,"model_available":true}]}
+            }""" + "\\n\\n"
+        ).single()
+        assertEquals("state", first.event)
+        val firstInfo = ServerInfo.of(JSONObject(first.data))
+        assertEquals(2048L, firstInfo.draftMemory?.devices?.single()?.modelBytes)
+        assertTrue(firstInfo.draftMemory?.devices?.single()?.modelAvailable == true)
+
+        val second = parser.push(
+            "event: state\\ndata: " + """{
+              "version":"new","state":"ready",
+              "draft_memory":{"available":true,"model_total_bytes":3073,
+                "model_unclassified_bytes":25,
+                "devices":[
+                  {"device":"GPU0","model_bytes":2048,"model_available":true},
+                  {"device":"unknown","model_bytes":25,"model_available":true}
+                ]}
+            }""" + "\\n\\n"
+        ).single()
+        val secondInfo = ServerInfo.of(JSONObject(second.data))
+        assertEquals(listOf(2048L, 25L), secondInfo.draftMemory?.devices?.map { it.modelBytes })
+        assertEquals(listOf("GPU0", "unknown"), secondInfo.draftMemory?.devices?.map { it.device })
+        assertEquals(25L, secondInfo.draftMemory?.modelUnclassifiedBytes)
+        assertTrue(secondInfo.draftMemory?.devices?.all { it.modelAvailable } == true)
+        assertEquals(3073L, secondInfo.draftMemory?.modelTotalBytes)
+    }
+
 }
