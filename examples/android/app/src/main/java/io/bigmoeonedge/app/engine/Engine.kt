@@ -1135,6 +1135,8 @@ object Engine {
             // A failed or superseded fetch does not consume the pending refresh intent.
             if (refreshParams()) {
                 modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
+                paramsRefreshRetry?.cancel()
+                paramsRefreshRetry = null
             } else {
                 scheduleParamsRefreshRetry()
             }
