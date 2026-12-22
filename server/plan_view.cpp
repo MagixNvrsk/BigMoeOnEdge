@@ -390,18 +390,30 @@ json memory_json(const HardwareProfile & hw, const Plan & plan) {
                            ix < pl.projected_context_bytes.size() && ix < pl.projected_compute_bytes.size();
         const uint64_t compute = exact ? pl.projected_compute_bytes[ix] : pl.device_compute_of(d->name);
         const uint64_t fixed = pl.device_compute_bytes + pl.device_context_bytes;
-        const uint64_t weights = exact ? pl.projected_model_bytes[ix] +
-                                             (d == placed.front() ? pl.device_beside_bytes : 0)
-                                       : (pl.device_bytes > fixed ? pl.device_bytes - fixed : 0) / n;
+        const bool first = d == placed.front();
+        const uint64_t beside = first ? pl.device_beside_bytes : 0;
+        const uint64_t weights = exact ? pl.projected_model_bytes[ix]
+                                       : (pl.device_bytes > fixed + pl.device_beside_bytes
+                                              ? (pl.device_bytes - fixed - pl.device_beside_bytes) / n
+                                              : 0);
         const uint64_t context = exact ? pl.projected_context_bytes[ix] : pl.device_context_bytes / n;
         json drows = json::array();
         if (weights) drows.push_back(row_json("layers", weights, false, false, true));
+        if (first && pl.device_projector_bytes)
+            drows.push_back(row_json("projector", pl.device_projector_bytes, false, false));
+        if (first && pl.device_adapter_bytes)
+            drows.push_back(row_json("LoRA adapter", pl.device_adapter_bytes, false, false));
+        const uint64_t unclassified_beside = beside > pl.device_projector_bytes + pl.device_adapter_bytes
+                                                  ? beside - pl.device_projector_bytes - pl.device_adapter_bytes
+                                                  : 0;
+        if (unclassified_beside)
+            drows.push_back(row_json("other companion files", unclassified_beside, false, false));
         if (compute + context) drows.push_back(row_json("context and compute", compute + context, false, false));
         pools.push_back({{"name", d->name},
                          {"label", d->name},
                          {"cap_bytes", d->memory_total},
                          {"lockable_cap_bytes", 0},
-                         {"held_bytes", weights + compute + context},
+                         {"held_bytes", weights + beside + compute + context},
                          {"locked_bytes", 0},
                          {"estimated", !exact && n > 1},
                          {"rows", drows}});
