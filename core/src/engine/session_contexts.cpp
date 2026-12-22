@@ -87,7 +87,7 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
         const std::string compute = bytes.compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
         const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
         log_printf(LogLevel::Info,
-                   "draft memory (actual backend allocations): device=%s KV/state=%s scheduler_compute=%s input=%s input_kind=%s bytes",
+                   "draft memory (backend buffer accounting): device=%s KV/state=%s scheduler_compute=%s input=%s input_kind=%s bytes",
                    bytes.device.c_str(), kv_state.c_str(), compute.c_str(), input.c_str(), bytes.input_kind.c_str());
     }
 }
