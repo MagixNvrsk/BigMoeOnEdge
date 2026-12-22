@@ -163,6 +163,11 @@ int main() {
     scheduler_compute[&g_buffer_types[0]] += 12;
     scheduler_compute[&g_buffer_types[1]] += 40;
     scheduler_compute[&g_buffer_types[1]] += 24;
+    const bmoe::detail::DraftBufferSizes model_memory{
+        {&g_buffer_types[0], 1024},
+        {&g_buffer_types[1], 2048},
+    };
+    bmoe::detail::add_draft_model_memory(model_memory, context_components);
     bmoe::detail::add_draft_context_memory(sequence_memory, scheduler_compute, context_components);
     bmoe::detail::DraftSchedulerCapacityTracker scheduler_tracker;
     bmoe::detail::DraftBufferSizes scheduler_snapshot = scheduler_compute;
@@ -273,10 +278,10 @@ int main() {
     ok &= check(context_result.devices.size() == 2,
                 "context memory components retain separate backend device handles");
     for (const auto & row : context_result.devices) {
-        const bool first_device = row.kv_state_bytes == 128 && row.compute_bytes == 32;
-        const bool second_device = row.kv_state_bytes == 256 && row.compute_bytes == 64;
+        const bool first_device = row.model_bytes == 1024 && row.kv_state_bytes == 128 && row.compute_bytes == 32;
+        const bool second_device = row.model_bytes == 2048 && row.kv_state_bytes == 256 && row.compute_bytes == 64;
         ok &= check(first_device || second_device,
-                    "sequence-memory bytes map only to KV/state and scheduler bytes only to compute");
+                    "model weights, sequence KV/state and scheduler compute remain separate per device");
     }
 
     const bmoe::DraftMemoryMeasurement result = telemetry.finish();
