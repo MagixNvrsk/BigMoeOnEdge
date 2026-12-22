@@ -134,7 +134,11 @@ if(BMOE_HAVE_LLAMA)
         src/metrics/route_trace_sink.cpp
         src/metrics/decode_trace_sink.cpp
     )
-    # `llama` is the stable public API the streaming seam uses. `llama-common` (llama.cpp's
+    # Runtime Draft accounting also reads llama.cpp's pinned internal context structure to
+    # report actual per-device memory, scheduler and input-buffer allocations. This is intentionally
+    # private to bmoe_core and must be reviewed on every llama.cpp submodule bump.
+    target_include_directories(bmoe_core SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/llama.cpp/src)
+    # `llama` is the stable public API used by the rest of the engine. `llama-common` (llama.cpp's
     # `common` utils) supplies chat templates/parsing, speculative decoding and template-generated
     # grammars; it is not a stable API. It propagates the common/ and vendor/ includes.
     # `mtmd` (llama.cpp's tools/mtmd) is the multimodal projector library: it reads an mmproj file
