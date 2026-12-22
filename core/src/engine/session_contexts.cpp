@@ -18,9 +18,9 @@ using detail::DraftMemoryTelemetry;
 // separate from the optional expert cache: llama_context::memory_breakdown() merges both into
 // parts.context, so using that aggregate would mislabel cache banks as KV/state.
 void add_draft_context_allocations(llama_context * draft,
+                                   detail::DraftBufferSizes & sequence_memory,
                                    detail::DraftBufferSizes & scheduler_compute_capacity) {
     if (!draft) return;
-    detail::DraftBufferSizes sequence_memory;
     if (draft->memory) sequence_memory = draft->memory->memory_breakdown();
 
     // The scheduler's compute bucket is the current reserved graph-workspace capacity, not
@@ -74,9 +74,10 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
                                                            detail::DraftSchedulerCapacityTracker & tracker) {
     if (!draft) return {};
     DraftMemoryTelemetry telemetry;
+    detail::DraftBufferSizes sequence_memory;
     detail::DraftBufferSizes scheduler_compute_capacity;
-    add_draft_context_allocations(draft, scheduler_compute_capacity);
-    detail::add_draft_context_memory({}, scheduler_compute_capacity, telemetry);
+    add_draft_context_allocations(draft, sequence_memory, scheduler_compute_capacity);
+    detail::add_draft_context_memory(sequence_memory, scheduler_compute_capacity, telemetry);
     telemetry.add_scheduler_history(tracker.observe(scheduler_compute_capacity));
     add_draft_input_allocations(target, mtp_head, telemetry);
     return telemetry.finish();
