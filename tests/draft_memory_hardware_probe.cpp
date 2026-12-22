@@ -1,5 +1,6 @@
 #include "draft_memory_telemetry.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -15,6 +16,7 @@ struct DeviceProbe {
     ggml_backend_t backend = nullptr;
     ggml_backend_buffer_t buffer = nullptr;
     std::string name;
+    std::string device_id;
 };
 
 void fail(const std::string & message) {
@@ -41,19 +43,33 @@ int main() {
     // its executable. This process starts with no synthetic backend registrations.
     ggml_backend_load_all();
 
-    std::vector<ggml_backend_dev_t> devices;
+    std::vector<DeviceProbe> devices;
     for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
         ggml_backend_dev_t device = ggml_backend_dev_get(i);
         if (!device) continue;
         const auto type = ggml_backend_dev_type(device);
         // ACCEL includes CPU-side BLAS/AMX-style devices; META may wrap multiple devices.
-        // Neither proves the presence of two independently addressable physical GPUs.
-        if (type == GGML_BACKEND_DEVICE_TYPE_GPU || type == GGML_BACKEND_DEVICE_TYPE_IGPU) {
-            devices.push_back(device);
-        }
+        // Require a stable physical ID so the same GPU exposed by two backend modules is not
+        // mistaken for two independent accelerators.
+        if (type != GGML_BACKEND_DEVICE_TYPE_GPU && type != GGML_BACKEND_DEVICE_TYPE_IGPU) continue;
+        ggml_backend_dev_props props{};
+        ggml_backend_dev_get_props(device, &props);
+        if (!props.device_id || props.device_id[0] == '\0') continue;
+        const std::string device_id = props.device_id;
+        const bool duplicate = std::any_of(devices.begin(), devices.end(), [&](const auto & known) {
+            return known.device_id == device_id;
+        });
+        if (duplicate) continue;
+        DeviceProbe candidate;
+        candidate.device = device;
+        const char * name = ggml_backend_dev_name(device);
+        candidate.name = name ? name : "unnamed GPU";
+        candidate.device_id = device_id;
+        devices.push_back(std::move(candidate));
     }
     if (devices.size() < 2) {
-        std::printf("SKIP: found %zu physical GPU/IGPU backend device(s); two are required\n", devices.size());
+        std::printf("SKIP: found %zu uniquely identified physical GPU/IGPU device(s); two are required\\n",
+                    devices.size());
         return 77;
     }
 
@@ -61,9 +77,9 @@ int main() {
     bmoe::detail::DraftMemoryTelemetry telemetry;
     for (size_t i = 0; i < 2; ++i) {
         DeviceProbe probe;
-        probe.device = devices[i];
-        const char * name = ggml_backend_dev_name(probe.device);
-        probe.name = name ? name : "unnamed GPU";
+        probe.device = devices[i].device;
+        probe.name = devices[i].name;
+        probe.device_id = devices[i].device_id;
         probe.backend = ggml_backend_dev_init(probe.device, nullptr);
         if (!probe.backend) {
             release(probes);
@@ -97,7 +113,7 @@ int main() {
         }
         telemetry.add(ggml_backend_buffer_get_type(probe.buffer), actual_bytes,
                       bmoe::detail::DraftMemoryComponent::Compute);
-        std::printf("ALLOCATED: %s — %zu bytes\n", probe.name.c_str(), actual_bytes);
+        std::printf("ALLOCATED: %s (%s) — %zu bytes\n", probe.name.c_str(), probe.device_id.c_str(), actual_bytes);
         probes.push_back(std::move(probe));
     }
 
