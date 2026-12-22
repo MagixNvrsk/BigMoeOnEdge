@@ -11,6 +11,7 @@ import io.bigmoeonedge.app.engine.statusKind
 import io.bigmoeonedge.app.engine.EngineStatusKind
 import io.bigmoeonedge.app.engine.isCurrentEngineRequest
 import io.bigmoeonedge.app.engine.isCurrentParamsRequest
+import io.bigmoeonedge.app.engine.shouldRefreshParamsAfterConfigChange
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -176,6 +177,22 @@ class SseParserTest {
             currentSession = 5L,
             requestGeneration = 9L,
             currentGeneration = 9L,
+        ))
+    }
+
+    @Test
+    fun configChangeRefreshesParamsBeforeFirstSnapshotOrWhenLoadTargetChanges() {
+        assertTrue(shouldRefreshParamsAfterConfigChange(
+            paramsAvailable = false,
+            loadTargetChanged = false,
+        ))
+        assertTrue(shouldRefreshParamsAfterConfigChange(
+            paramsAvailable = true,
+            loadTargetChanged = true,
+        ))
+        assertTrue(!shouldRefreshParamsAfterConfigChange(
+            paramsAvailable = true,
+            loadTargetChanged = false,
         ))
     }
 
