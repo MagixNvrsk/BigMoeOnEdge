@@ -342,14 +342,26 @@ static void load_tests() {
         script.draft_memory.scheduler_compute_source = "expected_no_alloc";
         script.draft_memory.scheduler_reallocations_same_size = 2;
         script.draft_memory.scheduler_reallocations_changed_size = 3;
+        script.draft_memory.model_source_bytes = 2073;
+        script.draft_memory.model_total_bytes = 2073;
+        script.draft_memory.model_unclassified_bytes = 25;
+        script.draft_memory.model_bytes_consistent = true;
         DraftMemoryDevice draft_device;
         draft_device.device = "TEST-ACCEL";
+        draft_device.model_bytes = 2048;
+        draft_device.model_available = true;
         draft_device.compute_bytes = 4096;
         draft_device.scheduler_compute_peak_bytes = 8192;
         draft_device.scheduler_capacity_changes = 1;
         draft_device.scheduler_compute_available = true;
         draft_device.scheduler_capacity_changed = true;
         script.draft_memory.devices.push_back(draft_device);
+        DraftMemoryDevice unknown_device;
+        unknown_device.device = "unknown";
+        unknown_device.model_bytes = 25;
+        unknown_device.model_available = true;
+        script.draft_memory.devices.push_back(unknown_device);
+        auto state_events = bus.subscribe();
         auto host_owner = std::make_unique<EngineHost>(bus, opener(script));
         EngineHost & host = *host_owner;
         check(state(host) == "empty" && !host.ready(), "a new host holds nothing");
@@ -364,13 +376,35 @@ static void load_tests() {
               "the ready state describes the session the opener made");
         const json draft_info = info.value("draft_memory", json::object());
         const json draft_device_info = draft_info["devices"].at(0);
+        const json unknown_device_info = draft_info["devices"].at(1);
         check(draft_info.value("scheduler_compute_source", "") == "expected_no_alloc" &&
                   draft_info.value("scheduler_reallocations_same_size", 0) == 2 &&
                   draft_info.value("scheduler_reallocations_changed_size", 0) == 3 &&
+                  draft_device_info.value("model_bytes", 0) == 2048 &&
+                  draft_device_info.value("model_available", false) &&
+                  unknown_device_info.value("model_bytes", 0) == 25 &&
+                  unknown_device_info.value("model_available", false) &&
+                  draft_info.value("model_source_bytes", 0) == 2073 &&
+                  draft_info.value("model_total_bytes", 0) == 2073 &&
+                  draft_info.value("model_unclassified_bytes", 0) == 25 &&
+                  draft_info.value("model_bytes_consistent", false) &&
                   draft_device_info.value("scheduler_compute_peak_bytes", 0) == 8192 &&
                   draft_device_info.value("scheduler_capacity_changes", 0) == 1 &&
                   draft_device_info.value("scheduler_compute_available", false),
-              "the info API preserves Draft scheduler provenance, peak, capacity changes and realloc counters");
+              "the info API preserves per-device model weights, the unknown bucket and scheduler telemetry");
+        bool state_event_matches_info = false;
+        for (int i = 0; i < 8 && !state_event_matches_info; ++i) {
+            std::string frame;
+            if (!EventBus::next(*state_events, frame, 1s) || frame.empty()) continue;
+            if (frame.rfind("event: state\\ndata: ", 0) != 0) continue;
+            const size_t begin = frame.find("data: ") + 6;
+            const json event_info = json::parse(frame.substr(begin));
+            if (event_info.value("state", "") == "ready") {
+                state_event_matches_info = event_info.value("draft_memory", json::object()) == draft_info;
+            }
+        }
+        check(state_event_matches_info, "the ready state event carries the same complete Draft memory snapshot as GET /api/info");
+        bus.unsubscribe(state_events);
         check(host.model_name() == "fake.gguf" && script.opened == 1, "one load opened one session");
         check(host.reload_keys(config()).empty() && !host.reload_required(config()),
               "the config the session loaded with needs no reload");
