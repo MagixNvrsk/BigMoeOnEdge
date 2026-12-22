@@ -154,7 +154,7 @@ struct App {
 
     json config_object(const json * rejected = nullptr);
 
-    void publish_config() { bus.publish("config", config_object()); }
+    void publish_config() { bus.publish_lazy("config", [this] { return config_object(); }); }
 
     // A saved model whose file is gone is forgotten (SettingsStore::forget_missing_model). A path
     // whose existence cannot be read is kept: only a file known to be gone is a reason to drop it.
