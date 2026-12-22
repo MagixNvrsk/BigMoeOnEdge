@@ -52,10 +52,29 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
     const auto add = [&](llama_context * context) {
         if (!context) return;
         ggml_tensor * tensor = mtp_head ? context->get_h_nextn_dev() : context->get_layer_inp_dev();
-        if (!tensor || !tensor->buffer || !seen.insert(tensor->buffer).second) return;
-        ggml_backend_buffer_t buffer = tensor->buffer;
-        add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
-                         &DraftBufferBytes::input);
+        if (tensor && tensor->buffer && seen.insert(tensor->buffer).second) {
+            // A dedicated device tensor has its own backing allocation: report that allocation.
+            ggml_backend_buffer_t buffer = tensor->buffer;
+            add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
+                             &DraftBufferBytes::input);
+            measured = true;
+            return;
+        }
+
+        // When llama.cpp cannot allocate the dedicated device tensor, it keeps the corresponding
+        // input rows as slices of buf_output. Count only those slices, not the whole shared arena
+        // (which also contains logits, embeddings and optional sampler scratch).
+        if (!context->buf_output) return;
+        size_t input_bytes = 0;
+        if (mtp_head) {
+            input_bytes = context->embd_nextn.size * sizeof(float);
+        } else {
+            for (const auto & rows : context->embd_layer_inp)
+                input_bytes += rows.size * sizeof(float);
+        }
+        if (input_bytes == 0) return;
+        ggml_backend_buffer_t buffer = context->buf_output.get();
+        add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), input_bytes, &DraftBufferBytes::input);
         measured = true;
     };
     add(target);
