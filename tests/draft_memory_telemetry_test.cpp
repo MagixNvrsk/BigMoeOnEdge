@@ -148,10 +148,14 @@ int main() {
         {&g_buffer_types[0], 128},
         {&g_buffer_types[1], 256},
     };
-    const bmoe::detail::DraftBufferSizes scheduler_compute{
-        {&g_buffer_types[0], 32},
-        {&g_buffer_types[1], 64},
-    };
+    // llama_context::memory_breakdown() coalesces scheduler sizes by buffer type.
+    // Simulate two scheduler backends sharing each buffer type: their contributions must be
+    // summed once into that type's owning device row, not exposed as duplicate device rows.
+    bmoe::detail::DraftBufferSizes scheduler_compute;
+    scheduler_compute[&g_buffer_types[0]] += 20;
+    scheduler_compute[&g_buffer_types[0]] += 12;
+    scheduler_compute[&g_buffer_types[1]] += 40;
+    scheduler_compute[&g_buffer_types[1]] += 24;
     bmoe::detail::add_draft_context_memory(sequence_memory, scheduler_compute, context_components);
     const auto context_result = context_components.finish();
     ok &= check(context_result.devices.size() == 2,
