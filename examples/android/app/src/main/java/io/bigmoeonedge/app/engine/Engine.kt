@@ -760,6 +760,15 @@ internal fun shouldRefreshParamsAfterConfigChange(
     loadTargetChanged: Boolean,
 ): Boolean = !paramsAvailable || loadTargetChanged
 
+/** A retry remains useful only while the same model session and config are active. */
+internal fun isCurrentParamsRefreshContext(
+    requestSession: Long,
+    currentSession: Long,
+    requestConfigGeneration: Long,
+    currentConfigGeneration: Long,
+): Boolean = requestSession == currentSession &&
+    requestConfigGeneration == currentConfigGeneration
+
 /** Parameter rows also belong to the configuration from which the server produced them. */
 internal fun isCurrentParamsRequest(
     requestSession: Long,
@@ -1039,13 +1048,16 @@ object Engine {
     private suspend fun refreshStatic() {
         val configSession = sessionGeneration.get()
         val configRequest = configGeneration.incrementAndGet()
+        var configApplied = false
         catching { ConfigState.of(api.config()) }.onSuccess { c ->
             if (configSession == sessionGeneration.get() && configRequest == configGeneration.get()) {
                 _state.update { it.copy(config = c) }
+                configApplied = true
             }
         }
-        // Parameters depend on the config snapshot; never fetch them against the previous one.
-        refreshParams()
+        // Parameters depend on the config snapshot; do not fetch against an old one after a
+        // failed or superseded config request. A current config event owns the next refresh.
+        if (configApplied) refreshParamsWithRetry()
         refreshModels()
         refreshPlan()
     }
@@ -1071,6 +1083,27 @@ object Engine {
         }
     }
 
+    /**
+     * Retry a failed parameter fetch while its model session and config remain current. Backoff
+     * is capped so a transient network failure recovers without waiting for another SSE event.
+     */
+    private suspend fun refreshParamsWithRetry(): Boolean {
+        val session = sessionGeneration.get()
+        val configRequest = configGeneration.get()
+        var backoffMs = 1_000L
+        while (isCurrentParamsRefreshContext(
+            session, sessionGeneration.get(), configRequest, configGeneration.get(),
+        )) {
+            if (refreshParams()) return true
+            if (!isCurrentParamsRefreshContext(
+                session, sessionGeneration.get(), configRequest, configGeneration.get(),
+            )) return false
+            delay(backoffMs)
+            backoffMs = (backoffMs * 2L).coerceAtMost(15_000L)
+        }
+        return false
+    }
+
     suspend fun refreshModels(refreshParamsAfter: Boolean = _state.value.params != null) {
         if (refreshParamsAfter) modelsParamsRefreshGeneration.incrementAndGet()
         val session = sessionGeneration.get()
@@ -1087,7 +1120,7 @@ object Engine {
         if (shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
             // A failed or superseded fetch does not consume the pending refresh intent.
-            if (refreshParams()) {
+            if (refreshParamsWithRetry()) {
                 modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
             }
         }
@@ -1158,7 +1191,7 @@ object Engine {
                     it.copy(config = c, params = if (loadTargetChanged) null else it.params)
                 }
                 if (shouldRefreshParamsAfterConfigChange(before.params != null, loadTargetChanged)) {
-                    scope.launch { refreshParams() }
+                    scope.launch { refreshParamsWithRetry() }
                 }
             }
             "token" -> {
