@@ -33,10 +33,11 @@ void DraftMemoryTelemetry::add(ggml_backend_buffer_type_t buft, size_t bytes,
 
     DeviceKey key;
     if (buft) {
-        key.device = ggml_backend_buft_get_device(buft);
-        // A host buffer type may have no owning device in ggml's registry. Keep it on the
-        // host ledger instead of inventing an accelerator name or grouping it under "unknown".
-        key.host = !key.device && ggml_backend_buft_is_host(buft);
+        // Some backends expose pinned/host memory through a buffer type associated with a
+        // device (for example, the model output device's host buffer type). It is still host
+        // memory, not device VRAM, so classify every host buffer in the CPU ledger.
+        key.host = ggml_backend_buft_is_host(buft);
+        key.device = key.host ? nullptr : ggml_backend_buft_get_device(buft);
     }
 
     Bytes & entry = by_device_[key];
