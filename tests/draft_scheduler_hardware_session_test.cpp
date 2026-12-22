@@ -125,17 +125,18 @@ int main(int argc, char ** argv) {
                 if (row.device.find(ids[device_index]) == std::string::npos) continue;
                 // KV/state belongs to the real Draft context. Requiring it on both selected
                 // devices catches a drafter that silently fell back to one GPU or to the host.
-                if (row.kv_state_bytes == 0 || !row.kv_state_available ||
-                    !row.scheduler_compute_available)
-                    return fail(std::string("Draft context lacks KV or scheduler telemetry on GPU ") +
+                if (row.model_bytes == 0 || !row.model_available || row.kv_state_bytes == 0 ||
+                    !row.kv_state_available || !row.scheduler_compute_available)
+                    return fail(std::string("Draft model weights, KV, or scheduler telemetry are missing on GPU ") +
                                 (device_index == 0 ? name0 : name1));
                 found = true;
                 const uint64_t old_changes = previous_capacity_changes[row.device];
                 if (row.scheduler_capacity_changes > old_changes) saw_capacity_change = true;
                 previous_capacity_changes[row.device] = row.scheduler_capacity_changes;
-                std::printf("GRAPH: width=%zu device=%s KV=%llu scheduler_current=%llu "
+                std::printf("GRAPH: width=%zu device=%s model_weights=%llu KV=%llu scheduler_current=%llu "
                             "scheduler_peak=%llu capacity_changes=%llu\n",
                             graph_widths[step], row.device.c_str(),
+                            static_cast<unsigned long long>(row.model_bytes),
                             static_cast<unsigned long long>(row.kv_state_bytes),
                             static_cast<unsigned long long>(row.compute_bytes),
                             static_cast<unsigned long long>(row.scheduler_compute_peak_bytes),
