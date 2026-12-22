@@ -410,6 +410,10 @@ bool Session::Impl::create_contexts(Opening & o) {
                           : std::string("failed to create context")); // llama.cpp's own log says why
     ctx.reset(c);
     ctx_dft.reset(dc);
+    // llama_perf_context() counters and scheduler capacities are context-lifetime values. Start a
+    // fresh history only after ask_contexts() has selected the accepted Draft context.
+    draft_scheduler_capacity.reset();
+    draft_memory = {};
     // Every context over the model's weights, its own prediction head's too. A draft file is another
     // model: what it guesses is checked against this one, so it needs no adapter.
     detail::apply_lora_adapter(c, lora, cfg.lora.scale);
