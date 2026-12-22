@@ -424,4 +424,57 @@ class DraftMemoryInfoTest {
         assertFalse(device.inputAvailable)
     }
 
+    @Test
+    fun parsesPerDeviceModelWeightsWithoutDoubleCountingUnknownAllocations() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "model_source_bytes": 3073,
+              "model_total_bytes": 3073,
+              "model_unclassified_bytes": 25,
+              "model_bytes_consistent": true,
+              "devices": [
+                {"device": "GPU0", "model_bytes": 2048, "model_available": true},
+                {"device": "GPU1", "model_bytes": 1000, "model_available": true},
+                {"device": "unknown", "model_bytes": 25, "model_available": true}
+              ]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        assertEquals(3073L, info!!.modelTotalBytes)
+        assertEquals(25L, info.modelUnclassifiedBytes)
+        assertEquals(listOf("GPU0", "GPU1", "unknown"), info.devices.map { it.device })
+        assertEquals(listOf(2048L, 1000L, 25L), info.devices.map { it.modelBytes })
+        assertTrue(info.devices.all { it.modelAvailable })
+        assertEquals(info.modelTotalBytes, info.devices.sumOf { it.modelBytes })
+    }
+
+    @Test
+    fun perDeviceModelAvailabilityRequiresAValidByteCountAndExplicitFlag() {
+        val info = DraftMemoryInfo.of(JSONObject("""
+            {
+              "available": true,
+              "devices": [
+                {"device": "GPU0", "model_bytes": 0, "model_available": true},
+                {"device": "GPU1", "model_bytes": 12, "model_available": false},
+                {"device": "GPU2", "model_bytes": null, "model_available": true},
+                {"device": "GPU3", "model_bytes": "12", "model_available": true},
+                {"device": "GPU4", "model_bytes": 12.5, "model_available": true},
+                {"device": "GPU5", "model_bytes": -1, "model_available": true},
+                {"device": "GPU6", "model_bytes": 12}
+              ]
+            }
+        """.trimIndent()))
+
+        assertNotNull(info)
+        val devices = info!!.devices
+        assertEquals(0L, devices[0].modelBytes)
+        assertTrue(devices[0].modelAvailable)
+        assertEquals(12L, devices[1].modelBytes)
+        assertFalse(devices[1].modelAvailable)
+        for (index in 2..6) assertFalse(devices[index].modelAvailable)
+    }
+
+
 }
