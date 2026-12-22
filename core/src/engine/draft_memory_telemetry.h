@@ -51,7 +51,7 @@ struct DraftSchedulerHistory {
 
 class DraftSchedulerCapacityTracker {
 public:
-    // A changed reported capacity is observable; a same-size allocator replacement is not.
+    // Capacity snapshots detect size transitions; llama.cpp's separate perf counters detect graph reallocations.
     DraftSchedulerHistory observe(const DraftBufferSizes & current, uint64_t reallocations_same_size,
                                   uint64_t reallocations_changed_size);
 
