@@ -105,9 +105,11 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
                         draftMemory.devices.forEach { device ->
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(device.device, style = MaterialTheme.typography.labelLarge)
-                                Text(Words.t("draft.memory.kv", "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
-                                Text(Words.t("draft.memory.compute", "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
-                                val inputText = if (draftMemory.inputAvailable && device.inputKind != "unavailable") {
+                                Text(Words.t(if (device.kvStateAvailable) "draft.memory.kv" else "draft.memory.kvUnavailable",
+                                    "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
+                                Text(Words.t(if (device.computeAvailable) "draft.memory.compute" else "draft.memory.computeUnavailable",
+                                    "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
+                                val inputText = if (device.inputAvailable && device.inputKind != "unavailable") {
                                     // words-family: draft.memory.inputKind.
                                     Words.t("draft.memory.input", "size" to formatBytes(device.inputBytes),
                                         "kind" to Words.t("draft.memory.inputKind.${device.inputKind}"))
