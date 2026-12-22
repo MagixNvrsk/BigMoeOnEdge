@@ -1,0 +1,56 @@
+#pragma once
+
+// The buffer-ownership aggregation shared by the live Draft probe and its ggml backend fixture.
+// Kept independent of llama_context so the test can feed it genuine registered backend buffers.
+
+#include "bmoe/session.h"
+#include "ggml-backend.h"
+
+#include <functional>
+#include <map>
+
+namespace bmoe::detail {
+
+enum class DraftMemoryComponent {
+    KvState,
+    Compute,
+    Input,
+};
+
+enum class DraftMemoryInputKind {
+    None,
+    DedicatedBuffer,
+    HostRows,
+};
+
+class DraftMemoryTelemetry {
+public:
+    void add(ggml_backend_buffer_type_t buft, size_t bytes, DraftMemoryComponent component,
+             DraftMemoryInputKind input_kind = DraftMemoryInputKind::None);
+    DraftMemoryMeasurement finish() const;
+
+private:
+    struct DeviceKey {
+        ggml_backend_dev_t device = nullptr;
+        bool host = false;
+    };
+
+    struct DeviceKeyLess {
+        bool operator()(const DeviceKey & a, const DeviceKey & b) const {
+            if (a.device != b.device) return std::less<ggml_backend_dev_t>{}(a.device, b.device);
+            return a.host < b.host;
+        }
+    };
+
+    struct Bytes {
+        uint64_t kv_state = 0;
+        uint64_t compute = 0;
+        uint64_t input = 0;
+        bool dedicated_input = false;
+        bool host_rows_input = false;
+    };
+
+    std::map<DeviceKey, Bytes, DeviceKeyLess> by_device_;
+};
+
+} // namespace bmoe::detail
