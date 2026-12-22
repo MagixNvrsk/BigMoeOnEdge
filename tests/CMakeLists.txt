@@ -119,6 +119,11 @@ target_include_directories(bmoe_draft_memory_hardware_probe PRIVATE ${CMAKE_SOUR
 add_test(NAME draft_memory_hardware_probe COMMAND bmoe_draft_memory_hardware_probe)
 set_tests_properties(draft_memory_hardware_probe PROPERTIES SKIP_RETURN_CODE 77)
 
+# A real two-GPU target + Draft session. The existing tiny qwen3moe/DFlash fixtures are reused;
+# the test skips by default and requires explicit physical device names at runtime.
+add_executable(bmoe_draft_scheduler_hardware_session_test draft_scheduler_hardware_session_test.cpp)
+target_link_libraries(bmoe_draft_scheduler_hardware_session_test PRIVATE bmoe_core)
+
 add_executable(bmoe_lora_session_test lora_session_test.cpp)
 target_link_libraries(bmoe_lora_session_test PRIVATE bmoe_core)
 
