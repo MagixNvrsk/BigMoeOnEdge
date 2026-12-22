@@ -115,6 +115,10 @@ export interface DraftMemoryDevice {
   kv_state_bytes: number;
   compute_bytes: number;
   input_bytes: number;
+  /** False means the backend did not expose this component; zero alone is not a measurement. */
+  kv_state_available: boolean;
+  compute_available: boolean;
+  input_available: boolean;
   input_kind: DraftInputKind;
 }
 
