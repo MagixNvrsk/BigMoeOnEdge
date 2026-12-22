@@ -5,7 +5,7 @@
 # eval-callback and gguf accessors. Two deliberately version-coupled seams read pinned internals:
 # the optional `--overlap` readiness hook (the submodule pins Helldez/llama.cpp, one commit on
 # upstream; see docs/seam.md § 3), and Draft memory accounting (the pinned `llama-context.h`
-# exposes actual per-backend KV/state, scheduler compute, and input-buffer allocations). Review
+# exposes actual per-backend KV/state and compute breakdowns plus the backing buffers of Draft input tensors). Review
 # both seams whenever the llama.cpp submodule pointer changes; neither is a promise of upstream
 # ABI stability. Draft accounting reads the internal context only and does not patch the submodule.
 #
