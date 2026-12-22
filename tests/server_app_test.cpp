@@ -992,6 +992,22 @@ int main() {
             });
             check(warned == 1, "and the log says once that the warm has nothing to read");
         }
+
+        // Returning to the model the hand-applied plan belongs to must restore its placement
+        // and expert list; loading another model must only suspend, not erase, that plan.
+        forget_warm();
+        check(post(cli, "/api/session/load", {{"model", model_s}}) == 202 &&
+                  wait_info(cli, [](const json & i) {
+                      return ready(i) && i.value("model", json::object()).value("name", "") == "fake.gguf";
+                  }) &&
+                  sc.wait([&] { return sc.opened_warm != -2; }) &&
+                  [&] {
+                      std::lock_guard<std::mutex> lk(sc.m);
+                      return sc.opened_warm == 3 && sc.opened_warm_first == ((3u << 16) | 7u) &&
+                             sc.opened_warm_on;
+                  }(),
+              "returning to the plan's model restores its own warm expert list");
+
         post(cli, "/api/config",
              {{"values", json::object()},
               {"reset", json::array({"device-cache-warm", "device-cache-mb"})},
