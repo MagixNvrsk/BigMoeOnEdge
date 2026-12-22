@@ -128,6 +128,7 @@ void SettingsStore::apply_plan(std::map<std::string, std::string> values, json d
     plan_ = std::move(values);
     decisions_ = std::move(decisions);
     plan_model_ = std::move(model);
+    ++revision_;
 }
 
 uint64_t SettingsStore::revision() const {
@@ -142,6 +143,7 @@ bool SettingsStore::apply_plan_if_revision(uint64_t expected, std::map<std::stri
     plan_ = std::move(values);
     decisions_ = std::move(decisions);
     plan_model_ = std::move(model);
+    ++revision_;
     return true;
 }
 
@@ -150,6 +152,7 @@ void SettingsStore::clear_plan() {
     plan_.clear();
     decisions_ = nullptr;
     plan_model_.clear();
+    ++revision_;
 }
 
 RunConfig SettingsStore::config_with_plan(const std::map<std::string, std::string> & values) const {
