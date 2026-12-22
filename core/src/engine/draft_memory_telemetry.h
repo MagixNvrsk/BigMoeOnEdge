@@ -27,10 +27,12 @@ using DraftBufferSizes = std::map<ggml_backend_buffer_type_t, size_t>;
 
 class DraftMemoryTelemetry;
 
-// Keep the source-to-component mapping in one testable place. The sequence map must come from
-// llama_memory_i::memory_breakdown(); the scheduler map contains only parts.compute.
+// Keep the source-to-component mapping in one testable place. Both maps are one current snapshot
+// already aggregated by buffer type: sequence memory comes from llama_memory_i::memory_breakdown(),
+// while scheduler compute contains only llama_context::memory_breakdown().compute. Never add
+// successive snapshots together: the scheduler reuses and may resize its reserved buffers.
 void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
-                              const DraftBufferSizes & scheduler_compute,
+                              const DraftBufferSizes & scheduler_compute_capacity,
                               DraftMemoryTelemetry & telemetry);
 
 class DraftMemoryTelemetry {
