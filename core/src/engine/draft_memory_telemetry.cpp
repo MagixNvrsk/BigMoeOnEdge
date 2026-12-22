@@ -140,7 +140,8 @@ DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
         item.compute_available = bytes.compute > 0;
         item.input_available = bytes.input > 0 && (bytes.dedicated_input || bytes.host_rows_input);
         result.available = result.available || item.kv_state_available || item.compute_available || item.input_available ||
-                           item.scheduler_compute_peak_bytes > 0 || item.scheduler_capacity_changed;
+                           item.scheduler_compute_peak_bytes > 0 || item.scheduler_capacity_changed ||
+                           result.scheduler_reallocations_same_size > 0 || result.scheduler_reallocations_changed_size > 0;
         result.input_available = result.input_available || item.input_available;
         item.input_kind = bytes.dedicated_input && bytes.host_rows_input ? "mixed"
                         : bytes.dedicated_input ? "dedicated_buffer"
