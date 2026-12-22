@@ -102,6 +102,19 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(Words.t("draft.memory.actual"), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        draftMemory.modelSourceBytes?.let { bytes ->
+                            Text(Words.t("draft.memory.modelSource", "size" to formatBytes(bytes)), style = MaterialTheme.typography.bodySmall)
+                        }
+                        draftMemory.modelTotalBytes?.let { bytes ->
+                            Text(Words.t("draft.memory.modelTotal", "size" to formatBytes(bytes)), style = MaterialTheme.typography.bodySmall)
+                        }
+                        draftMemory.modelUnclassifiedBytes?.let { bytes ->
+                            Text(Words.t("draft.memory.modelUnclassified", "size" to formatBytes(bytes)), style = MaterialTheme.typography.bodySmall)
+                        }
+                        draftMemory.modelBytesConsistent?.let { consistent ->
+                            Text(Words.t("draft.memory.modelConsistent.$consistent"), style = MaterialTheme.typography.bodySmall,
+                                color = if (consistent) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                        }
                         Text(Words.t("draft.memory.source", "source" to Words.t("draft.memory.source.${draftMemory.schedulerComputeSource}")),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(Words.t("draft.memory.reallocations",
