@@ -45,9 +45,10 @@ void add_draft_context_allocations(llama_context * draft, DraftBuffersByDevice &
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
 // keep either buffer on a device or fall back to host memory. Inspect both contexts because the
 // library owns which side allocates the shared rows. The tensor's backing buffer is the measurement.
-void add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
-                                 DraftBuffersByDevice & by_device) {
+bool add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
+                                  DraftBuffersByDevice & by_device) {
     std::set<ggml_backend_buffer_t> seen;
+    bool measured = false;
     const auto add = [&](llama_context * context) {
         if (!context) return;
         ggml_tensor * tensor = mtp_head ? context->get_h_nextn_dev() : context->get_layer_inp_dev();
@@ -55,14 +56,21 @@ void add_draft_input_allocations(llama_context * target, llama_context * draft, 
         ggml_backend_buffer_t buffer = tensor->buffer;
         add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
                          &DraftBufferBytes::input);
+        measured = true;
     };
     add(target);
     add(draft);
+    return measured;
 }
+
 void log_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
     DraftBuffersByDevice by_device;
     add_draft_context_allocations(draft, by_device);
-    add_draft_input_allocations(target, draft, mtp_head, by_device);
+    const bool input_measured = add_draft_input_allocations(target, draft, mtp_head, by_device);
+    if (!input_measured)
+        log_printf(LogLevel::Warn,
+                   "draft input buffer size not exposed as a dedicated backend allocation "
+                   "(llama.cpp may be using host input rows inside its shared output buffer)");
     for (const auto & [device, bytes] : by_device) {
         log_printf(LogLevel::Info,
                    "draft memory (actual backend allocations): device=%s KV/state=%llu compute=%llu input=%llu bytes",
