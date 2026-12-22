@@ -220,18 +220,21 @@ class DraftMemoryInfoTest {
 
     @Test
     fun unclassifiedAllocationWarningIsLocalizedAndKeepsItsSizePlaceholder() {
-        Words.setLocale("en")
-        assertEquals(
-            "Unclassified model allocations (review): 25 B",
-            Words.t("draft.memory.modelUnclassified.warning", "size" to "25 B"),
-        )
+        try {
+            Words.setLocale("en")
+            assertEquals(
+                "Unclassified model allocations (review): 25 B",
+                Words.t("draft.memory.modelUnclassified.warning", "size" to "25 B"),
+            )
 
-        Words.setLocale("ru")
-        assertEquals(
-            "Нераспределённые выделения памяти модели (требуют проверки): 25 B",
-            Words.t("draft.memory.modelUnclassified.warning", "size" to "25 B"),
-        )
-        Words.setLocale("en")
+            Words.setLocale("ru")
+            assertEquals(
+                "Нераспределённые выделения памяти модели (требуют проверки): 25 B",
+                Words.t("draft.memory.modelUnclassified.warning", "size" to "25 B"),
+            )
+        } finally {
+            Words.setLocale("en")
+        }
     }
 
     @Test
