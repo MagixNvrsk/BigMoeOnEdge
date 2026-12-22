@@ -136,9 +136,9 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
     DraftBuffersByDevice by_device;
     add_draft_context_allocations(draft, by_device);
     result.input_available = add_draft_input_allocations(target, draft, mtp_head, by_device);
-    for (const auto & [device, bytes] : by_device) {
+    for (const auto & [device_key, bytes] : by_device) {
         DraftMemoryDevice item;
-        item.device = device;
+        item.device = draft_buffer_device_label(device_key);
         item.kv_state_bytes = bytes.kv_state;
         item.compute_bytes = bytes.compute;
         item.input_bytes = bytes.input;
