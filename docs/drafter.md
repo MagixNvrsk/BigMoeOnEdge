@@ -152,10 +152,28 @@ separately displayed `draft model` ledger row currently represents known draft w
 The capacity fitter's context and compute rows remain authoritative for allocations already
 included in its projection. The planner does not currently receive allocator-level, per-device
 measurements for the draft context, so splitting that allowance into visible KV and compute rows
-would turn proxies into apparently exact figures. A trustworthy component breakdown needs the
-loader/backend to report the actual draft context's KV buffers, compute buffers, and target-input
-buffers by device, with explicit indication of whether each allocation is already included in the
-target's projection.
+would turn proxies into apparently exact figures. The session loader now reads the pinned llama.cpp context internals after a successful Draft
+context open and logs the actual backing-buffer sizes per owning backend device:
+
+- **KV/state** comes from the Draft context memory object's buffer breakdown. It is an allocated
+  memory-object size, not token occupancy; architectures with recurrent state may include that state
+  alongside KV.
+- **Compute** is the scheduler's reserved compute-buffer size for each backend of the Draft context.
+- **Input** is the actual target layer-input buffer for DFlash/DSpark, or the hidden-state buffer for
+  an MTP head. The buffer's own backend type determines whether it landed on a device or in host
+  memory.
+- **Output** is logged separately so output staging is not silently folded into compute.
+
+These are backend allocation sizes, not a before/after free-VRAM estimate. A host fallback is
+reported under the host/CPU buffer's device, not attributed to a GPU. The existing
+`head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
+planner's historical allowance and is not used to derive the component rows.
+
+The probe deliberately uses llama.cpp's internal `llama-context.h` at the repository's pinned
+submodule revision; it must be reviewed whenever that gitlink changes. The measurements are
+currently emitted to the engine log. They are not yet persisted into the server plan response or
+the Android/web memory ledger, and the log does not claim that a Draft allocation is already
+included in the target's projected rows.
 
 As with the head, speculation is off for a conversation holding an image: the draft reads tokens,
 and an image's are embeddings.
