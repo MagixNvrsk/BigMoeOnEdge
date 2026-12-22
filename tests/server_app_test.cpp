@@ -691,6 +691,33 @@ int main() {
               "auto planning restored for the following load cases");
     }
 
+    // Cancel a replacement after its opener starts: neither the old nor late new session may return.
+    {
+        check(post(cli, "/api/config", {{"values", json::object()}, {"auto_plan", false}}, "PUT") == 200,
+              "auto planning disabled for cancellation during replacement open");
+        check(post(cli, "/api/session/load") == 202 && wait_info(cli, ready),
+              "an old session is ready before the replacement cancellation case");
+        const int before = open_attempts();
+        const int held = sc.hold_next_open();
+        auto loading = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/session/load");
+        });
+        check(sc.wait([&] { return sc.open_attempts == held; }) &&
+                  wait_info(cli, [](const json & i) { return i.value("state", "") == "loading"; }),
+              "the replacement opener is held after the old session has been retired");
+        check(request(port, "POST", "/api/cancel").status == 200,
+              "cancel is accepted while the replacement opener is held");
+        sc.release_open(held);
+        const HttpReply replacement = finish(loading, "the cancelled replacement load request");
+        check(replacement.status == 202 && wait_info(cli, empty_host) && open_attempts() == before + 1,
+              "the cancelled opener completes but its session is discarded");
+        std::this_thread::sleep_for(50ms);
+        check(empty_host(get_json(cli, "/api/info")),
+              "no late completion resurrects either session after cancel");
+        check(post(cli, "/api/config", {{"values", json::object()}, {"auto_plan", true}}, "PUT") == 200,
+              "auto planning restored after cancellation during replacement open");
+    }
+
     // A load of the model whose first `fail` opens fail.
     const auto load_failing = [&](int fail) {
         std::lock_guard<std::mutex> lk(sc.m);
