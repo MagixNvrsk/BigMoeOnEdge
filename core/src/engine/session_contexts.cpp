@@ -78,7 +78,11 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
     detail::DraftBufferSizes scheduler_compute_capacity;
     add_draft_context_allocations(draft, sequence_memory, scheduler_compute_capacity);
     detail::add_draft_context_memory(sequence_memory, scheduler_compute_capacity, telemetry);
-    telemetry.add_scheduler_history(tracker.observe(scheduler_compute_capacity));
+    const llama_perf_context_data scheduler_perf = llama_perf_context(draft);
+    telemetry.add_scheduler_history(tracker.observe(
+        scheduler_compute_capacity,
+        static_cast<uint64_t>(std::max(0, scheduler_perf.n_reallocs_same)),
+        static_cast<uint64_t>(std::max(0, scheduler_perf.n_reallocs_diff))));
     add_draft_input_allocations(target, mtp_head, telemetry);
     return telemetry.finish();
 }
@@ -88,6 +92,10 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bo
         log_printf(LogLevel::Warn,
                    "draft input buffer size not exposed as a dedicated backend allocation "
                    "(llama.cpp may be using host input rows inside its shared output buffer)");
+    log_printf(LogLevel::Info,
+               "draft scheduler reallocations: same_size=%llu changed_size=%llu",
+               static_cast<unsigned long long>(measurement.scheduler_reallocations_same_size),
+               static_cast<unsigned long long>(measurement.scheduler_reallocations_changed_size));
     for (const auto & bytes : measurement.devices) {
         const std::string kv_state = bytes.kv_state_available ? std::to_string(bytes.kv_state_bytes) : "unavailable";
         const std::string compute = bytes.compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
@@ -107,7 +115,9 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bo
 void Session::Impl::refresh_draft_memory(bool initial) {
     DraftMemoryMeasurement next = measure_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head(),
                                                                    draft_scheduler_capacity);
-    bool scheduler_changed = initial;
+    bool scheduler_changed = initial ||
+        next.scheduler_reallocations_same_size != draft_memory.scheduler_reallocations_same_size ||
+        next.scheduler_reallocations_changed_size != draft_memory.scheduler_reallocations_changed_size;
     for (const auto & row : next.devices) {
         const auto previous = std::find_if(draft_memory.devices.begin(), draft_memory.devices.end(),
                                            [&](const DraftMemoryDevice & old) { return old.device == row.device; });
