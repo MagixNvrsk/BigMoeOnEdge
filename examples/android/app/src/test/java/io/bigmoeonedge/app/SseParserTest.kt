@@ -83,5 +83,30 @@ class SseParserTest {
         assertTrue(secondInfo.draftMemory?.devices?.all { it.modelAvailable } == true)
         assertEquals(3073L, secondInfo.draftMemory?.modelTotalBytes)
     }
+    @Test
+    fun replacementLifecycleEventsDeliverIndependentSnapshotsIncludingErrorRecovery() {
+        val parser = SseParser()
+        val events = parser.push(
+            "event: state\\ndata: " + """{"version":"new","state":"ready","draft_memory":{"available":true,"devices":[{"device":"GPU0","model_bytes":2048,"model_available":true}]}}""" + "\\n\\n" +
+            "event: state\\ndata: " + """{"version":"new","state":"loading","model":null}""" + "\\n\\n" +
+            "event: state\\ndata: " + """{"version":"new","state":"error","model":null,"error":"open failed"}""" + "\\n\\n" +
+            "event: state\\ndata: " + """{"version":"new","state":"loading","model":null,"draft_memory":null}""" + "\\n\\n" +
+            "event: state\\ndata: " + """{"version":"new","state":"ready","model":{"name":"model-b.gguf"},"draft_memory":{"available":true,"devices":[{"device":"GPU1","model_bytes":4096,"model_available":true}]}}""" + "\\n\\n" +
+            "event: state\\ndata: " + """{"version":"new","state":"empty","model":null}""" + "\\n\\n"
+        )
+
+        assertEquals(listOf("ready", "loading", "error", "loading", "ready", "empty"), events.map {
+            ServerInfo.of(JSONObject(it.data)).state
+        })
+        val snapshots = events.map { ServerInfo.of(JSONObject(it.data)) }
+        assertEquals(listOf("GPU0"), snapshots[0].draftMemory?.devices?.map { it.device })
+        assertTrue(snapshots[1].draftMemory == null)
+        assertTrue(snapshots[2].draftMemory == null)
+        assertTrue(snapshots[3].draftMemory == null)
+        assertEquals(listOf("GPU1"), snapshots[4].draftMemory?.devices?.map { it.device })
+        assertEquals(listOf(4096L), snapshots[4].draftMemory?.devices?.map { it.modelBytes })
+        assertTrue(snapshots[5].draftMemory == null)
+    }
+
 
 }
