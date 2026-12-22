@@ -1114,7 +1114,7 @@ object Engine {
     @Synchronized
     private fun scheduleParamsRefreshRetry() {
         paramsRefreshRetry?.cancel()
-        paramsRefreshRetry = scheduleParamsRefreshRetry()
+        paramsRefreshRetry = scope.launch { refreshParamsWithRetry() }
     }
 
     suspend fun refreshModels(refreshParamsAfter: Boolean = _state.value.params != null) {
