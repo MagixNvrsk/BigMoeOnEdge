@@ -476,5 +476,58 @@ class DraftMemoryInfoTest {
         for (index in 2..6) assertFalse(devices[index].modelAvailable)
     }
 
+    @Test
+    fun stateSnapshotsClearOldDraftMemoryDuringUnloadAndModelReplacement() {
+        val modelA = ServerInfo.of(JSONObject("""
+            {
+              "version": "new",
+              "state": "ready",
+              "model": {"name": "model-a.gguf"},
+              "draft_memory": {
+                "available": true,
+                "devices": [
+                  {"device": "GPU0", "model_bytes": 2048, "model_available": true},
+                  {"device": "unknown", "model_bytes": 25, "model_available": true}
+                ]
+              }
+            }
+        """.trimIndent()))
+        assertEquals(listOf("GPU0", "unknown"), modelA.draftMemory?.devices?.map { it.device })
+
+        val loadingModelB = ServerInfo.of(JSONObject("""
+            {"version": "new", "state": "loading", "model": null}
+        """.trimIndent()))
+        assertNull(loadingModelB.model)
+        assertNull(loadingModelB.draftMemory)
+
+        val modelB = ServerInfo.of(JSONObject("""
+            {
+              "version": "new",
+              "state": "ready",
+              "model": {"name": "model-b.gguf"},
+              "draft_memory": {
+                "available": true,
+                "devices": [
+                  {"device": "GPU1", "model_bytes": 4096, "model_available": true}
+                ]
+              }
+            }
+        """.trimIndent()))
+        assertEquals("model-b.gguf", modelB.model?.name)
+        assertEquals(listOf("GPU1"), modelB.draftMemory?.devices?.map { it.device })
+        assertEquals(listOf(4096L), modelB.draftMemory?.devices?.map { it.modelBytes })
+
+        val unloaded = ServerInfo.of(JSONObject("""
+            {"version": "new", "state": "empty", "model": null, "draft_memory": null}
+        """.trimIndent()))
+        assertNull(unloaded.model)
+        assertNull(unloaded.draftMemory)
+
+        val failedReload = ServerInfo.of(JSONObject("""
+            {"version": "new", "state": "error", "model": null}
+        """.trimIndent()))
+        assertNull(failedReload.draftMemory)
+    }
+
 
 }
