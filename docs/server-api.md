@@ -51,7 +51,7 @@ share of aggregate placement totals and must not be read as a measured allocatio
 individual device. When `estimated` is false, the model, context and compute rows come from
 the capacity fitter's per-device projection for the final placement. A rule that moves expert
 weights between devices and the host invalidates that projection, so the server falls back to
-estimated figures. These are planner projections, not live physical-memory readings. The rows `projector`, `LoRA adapter`, and `draft model` identify companion-file allocations separately from target model layer weights when the planner knows their device and size. A draft already included in the capacity fitter's combined model projection is not split out unless its own placement rule records a separate allocation.
+estimated figures. These are planner projections, not live physical-memory readings. The `projector`, `LoRA adapter`, and `draft model` rows identify companion-file allocations separately from target model layer weights when the planner knows their device and size. A draft already included in the capacity fitter's combined model projection is not split out unless its own placement rule records a separate allocation. The rows `projector`, `LoRA adapter`, and `draft model` identify companion-file allocations separately from target model layer weights when the planner knows their device and size. A draft already included in the capacity fitter's combined model projection is not split out unless its own placement rule records a separate allocation.
 
 ## Security model
 
