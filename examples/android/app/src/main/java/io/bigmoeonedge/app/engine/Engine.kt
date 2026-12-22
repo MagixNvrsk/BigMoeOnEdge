@@ -736,6 +736,24 @@ data class EngineUi(
 }
 
 /**
+ * Applies one complete server state snapshot to the UI state. In particular, nullable telemetry
+ * is replaced rather than retained from the preceding model session.
+ */
+internal fun EngineUi.withServerInfoSnapshot(info: ServerInfo, nowMillis: Long): EngineUi {
+    val loadingNow = info.state == "loading" || info.state == "planning"
+    val loadingBefore = this.info?.state == "loading" || this.info?.state == "planning"
+    return copy(
+        info = info,
+        loadStartedAt = when {
+            !loadingNow -> 0L
+            info.loadElapsedS >= 0 -> nowMillis - (info.loadElapsedS * 1000).toLong()
+            loadingBefore && loadStartedAt != 0L -> loadStartedAt
+            else -> nowMillis // an older server: from its first event
+        },
+    )
+}
+
+/**
  * The one engine, as this app sees it: a StateFlow fed by the server's event stream, and the
  * calls the screens make. The server is a process of its own, a child that [EngineService] starts
  * and keeps; this object lives in the app's process, connects to loopback with the key that launch
@@ -997,17 +1015,7 @@ object Engine {
                 // usual). A measurement this app asked for settles when its answer comes (measurePlan).
                 if (loadingNow && !loadingBefore) _state.update { it.copy(stopped = "", starts = it.starts + 1) }
                 else if (!loadingNow && !_state.value.measuring) settleStop(info.state == "empty")
-                _state.update {
-                    it.copy(
-                        info = info,
-                        loadStartedAt = when {
-                            !loadingNow -> 0L
-                            info.loadElapsedS >= 0 -> System.currentTimeMillis() - (info.loadElapsedS * 1000).toLong()
-                            loadingBefore && it.loadStartedAt != 0L -> it.loadStartedAt
-                            else -> System.currentTimeMillis() // an older server: from its first event
-                        },
-                    )
-                }
+                _state.update { it.withServerInfoSnapshot(info, System.currentTimeMillis()) }
                 if (info.ready && (before?.model?.path != info.model?.path || before?.model?.loadS != info.model?.loadS)) {
                     // A new session: the models list may have changed.
                     scope.launch { refreshModels() }
