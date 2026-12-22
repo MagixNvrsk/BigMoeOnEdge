@@ -2,6 +2,9 @@ package io.bigmoeonedge.app
 
 import io.bigmoeonedge.app.engine.SseEvent
 import io.bigmoeonedge.app.engine.SseParser
+import io.bigmoeonedge.app.engine.ServerInfo
+import org.json.JSONObject
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
