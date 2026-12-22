@@ -9,6 +9,7 @@ import io.bigmoeonedge.app.engine.withServerInfoSnapshot
 import io.bigmoeonedge.app.engine.EngineUi
 import io.bigmoeonedge.app.engine.statusKind
 import io.bigmoeonedge.app.engine.EngineStatusKind
+import io.bigmoeonedge.app.engine.isCurrentEngineRequest
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -149,6 +150,33 @@ class SseParserTest {
         assertEquals(listOf(4096L), flow.value.info?.draftMemory?.devices?.map { it.modelBytes })
     }
 
+
+    @Test
+    fun staleSessionAndSupersededRefreshResultsAreRejected() {
+        // A's request finishes after B has become the active model session.
+        assertTrue(!isCurrentEngineRequest(
+            requestSession = 4L,
+            currentSession = 5L,
+            requestGeneration = 8L,
+            currentGeneration = 8L,
+        ))
+
+        // Even in one session, a newer refresh supersedes an earlier request.
+        assertTrue(!isCurrentEngineRequest(
+            requestSession = 5L,
+            currentSession = 5L,
+            requestGeneration = 8L,
+            currentGeneration = 9L,
+        ))
+
+        // Only the newest request in the active session may publish its result.
+        assertTrue(isCurrentEngineRequest(
+            requestSession = 5L,
+            currentSession = 5L,
+            requestGeneration = 9L,
+            currentGeneration = 9L,
+        ))
+    }
 
     @Test
     fun statusLineUsesCurrentSnapshotAndKeepsExistingPrecedence() {
