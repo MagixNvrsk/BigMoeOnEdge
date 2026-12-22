@@ -132,6 +132,13 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
                         draftMemory.devices.forEach { device ->
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(device.device, style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    Words.t(
+                                        if (device.modelAvailable) "draft.memory.modelDevice" else "draft.memory.modelDeviceUnavailable",
+                                        "size" to formatBytes(device.modelBytes),
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                                 Text(Words.t(if (device.kvStateAvailable) "draft.memory.kv" else "draft.memory.kvUnavailable",
                                     "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
                                 val computeKey = when {
