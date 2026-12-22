@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.bigmoeonedge.app.engine.withServerInfoSnapshot
 import io.bigmoeonedge.app.engine.EngineUi
+import io.bigmoeonedge.app.engine.statusKind
+import io.bigmoeonedge.app.engine.EngineStatusKind
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -145,6 +147,41 @@ class SseParserTest {
         assertEquals("ready", flow.value.info?.state)
         assertEquals(listOf("GPU1"), flow.value.info?.draftMemory?.devices?.map { it.device })
         assertEquals(listOf(4096L), flow.value.info?.draftMemory?.devices?.map { it.modelBytes })
+    }
+
+
+    @Test
+    fun statusLineUsesCurrentSnapshotAndKeepsExistingPrecedence() {
+        fun state(json: String, vararg flags: Pair<String, Any?>): EngineUi {
+            var ui = EngineUi(serverUp = true, info = ServerInfo.of(JSONObject(json)))
+            for ((key, value) in flags) {
+                ui = when (key) {
+                    "measuring" -> ui.copy(measuring = value as Boolean)
+                    "stopped" -> ui.copy(stopped = value as String)
+                    else -> error("Unknown test flag: $key")
+                }
+            }
+            return ui
+        }
+
+        val error = state("""{"version":"new","state":"error","model":null,"error":"replacement failed"}""",
+            "stopped" to EngineUi.STOPPED_LOAD)
+        assertEquals(EngineStatusKind.ERROR, error.statusKind(false, false))
+
+        val loading = state("""{"version":"new","state":"loading","model":null}""")
+        assertEquals(EngineStatusKind.LOADING, loading.statusKind(false, false))
+
+        val empty = state("""{"version":"new","state":"empty","model":null}""")
+        assertEquals(EngineStatusKind.NO_MODEL, empty.statusKind(false, false))
+
+        val ready = state("""{"version":"new","state":"ready","model":{"name":"model-b.gguf"},"generating":true}""")
+        assertEquals(EngineStatusKind.GENERATING, ready.statusKind(false, false))
+        assertEquals(EngineStatusKind.HIDDEN, ready.statusKind(true, true))
+
+        val measuring = ready.copy(measuring = true)
+        assertEquals(EngineStatusKind.MEASURING, measuring.statusKind(false, false))
+        assertEquals(EngineStatusKind.STOPPED_LOAD,
+            ready.copy(stopped = EngineUi.STOPPED_LOAD).statusKind(false, false))
     }
 
 }
