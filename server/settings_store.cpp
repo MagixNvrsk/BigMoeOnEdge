@@ -119,6 +119,7 @@ bool SettingsStore::forget_missing_model(const std::function<bool(const std::str
     if (it == user_.end() || it->second.empty() || exists(it->second)) return false;
     user_.erase(it);
     save_locked();
+    ++revision_;
     return true;
 }
 
