@@ -152,12 +152,21 @@ void register_system_routes(httplib::Server & svr, App & app) {
     });
 
     svr.Post("/api/session/unload", [&](const httplib::Request &, httplib::Response & res) {
+        std::lock_guard<std::mutex> unloading(app.unload_m);
+        app.unloading.store(true);
+        app.load_epoch.fetch_add(1);
+        struct ResetUnloading {
+            std::atomic<bool> & flag;
+            ~ResetUnloading() { flag.store(false); }
+        } reset{app.unloading};
         app.host.unload();
         send_json(res, app.host.info());
         app.publish_config();
     });
 
     svr.Post("/api/cancel", [&](const httplib::Request &, httplib::Response & res) {
+        // Invalidate requests already queued behind an active load as well as its current job.
+        app.load_epoch.fetch_add(1);
         app.host.cancel();
         send_json(res, json{{"ok", true}});
     });
