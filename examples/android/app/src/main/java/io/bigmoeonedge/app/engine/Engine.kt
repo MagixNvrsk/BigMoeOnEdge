@@ -1053,7 +1053,7 @@ object Engine {
         }
     }
 
-    suspend fun refreshModels() {
+    suspend fun refreshModels(refreshParamsAfter: Boolean = _state.value.params != null) {
         val session = sessionGeneration.get()
         val request = modelsGeneration.incrementAndGet()
         withContext(Dispatchers.IO) {
@@ -1063,7 +1063,7 @@ object Engine {
                 }
             }
         }
-        if (_state.value.params != null &&
+        if ((refreshParamsAfter || _state.value.params != null) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
             refreshParams()
         }
@@ -1111,7 +1111,7 @@ object Engine {
                 }
                 if (info.ready && (before?.model?.path != info.model?.path || before?.model?.loadS != info.model?.loadS)) {
                     // A new session: the models list may have changed.
-                    scope.launch { refreshModels() }
+                    scope.launch { refreshModels(refreshParamsAfter = true) }
                     // A new session runs a plan of its own (an auto load's, or the settings as they were).
                     refreshPlan()
                 }
@@ -1126,7 +1126,9 @@ object Engine {
                 val c = ConfigState.of(o)
                 configGeneration.incrementAndGet()
                 _state.update { it.copy(config = c) }
-                if (before.params != null && loadTarget(before.params, c) != loadTarget(before.params, before.config)) scope.launch { refreshParams() }
+                if (before.params == null || loadTarget(before.params, c) != loadTarget(before.params, before.config)) {
+                    scope.launch { refreshParams() }
+                }
             }
             "token" -> {
                 val t = _state.value.live.copy().applyToken(o)
