@@ -42,6 +42,7 @@ struct DraftMemoryDevice {
     // True only when the corresponding allocator reported a non-zero measured allocation.
     bool kv_state_available = false;
     bool compute_available = false;
+    // True when scheduler capacity was observed, including a measured zero after a buffer disappears.
     bool scheduler_compute_available = false;
     bool input_available = false;
     // dedicated_buffer: full tensor backing allocation; host_rows: exact input slices; mixed: both.
