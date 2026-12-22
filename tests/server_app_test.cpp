@@ -702,6 +702,15 @@ int main() {
         std::this_thread::sleep_for(50ms);
         check(empty_host(get_json(cli, "/api/info")),
               "no late completion resurrects a session after unload");
+        const int before_recovery_opens = open_attempts();
+        const HttpReply recovery = request(port, "POST", "/api/session/load");
+        check(recovery.status == 202 &&
+                  wait_info(cli, [](const json & i) {
+                      return ready(i) && i.value("model", json::object()).value("name", "") == "fake.gguf";
+                  }) &&
+                  open_attempts() == before_recovery_opens + 1,
+              "a fresh load immediately after unload is admitted and restores the selected model");
+
         check(post(cli, "/api/config", {{"values", json::object()}, {"auto_plan", true}}, "PUT") == 200,
               "auto planning restored for the following load cases");
     }
