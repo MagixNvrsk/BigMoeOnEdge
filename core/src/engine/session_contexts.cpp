@@ -22,14 +22,15 @@ void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry &
     detail::DraftBufferSizes sequence_memory;
     if (draft->memory) sequence_memory = draft->memory->memory_breakdown();
 
-    detail::DraftBufferSizes scheduler_compute;
-    // The scheduler's compute bucket is a reserved graph workspace, not persistent model state.
-    // It can include transient graph intermediates and backend scratch allocations.
+    detail::DraftBufferSizes scheduler_compute_capacity;
+    // The scheduler's compute bucket is the current reserved graph-workspace capacity, not
+    // per-run allocation traffic or persistent model state. Scheduler reuse keeps these buffers;
+    // a later reservation may resize them. The snapshot is aggregated by buffer type.
     // The model column is deliberately ignored: only Draft runtime buffers are reported.
     for (const auto & [buft, parts] : draft->memory_breakdown()) {
-        scheduler_compute[buft] += parts.compute;
+        scheduler_compute_capacity[buft] += parts.compute;
     }
-    detail::add_draft_context_memory(sequence_memory, scheduler_compute, telemetry);
+    detail::add_draft_context_memory(sequence_memory, scheduler_compute_capacity, telemetry);
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
