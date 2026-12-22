@@ -56,6 +56,7 @@ public:
     bool vision() const override { return s_->vision(); }
     RoutingTrace routing_record() const override { return s_->routing_record(); }
     MeasuredKnobs measured_knobs() const override { return s_->measured_knobs(); }
+    DraftMemoryMeasurement draft_memory() const override { return s_->draft_memory(); }
     std::vector<int32_t> tokenize(const std::string & text, bool add_special, bool parse_special) const override {
         return s_->tokenize(text, add_special, parse_special);
     }
@@ -495,6 +496,17 @@ json EngineHost::info() const {
            {"error", error_},
            {"model", model_},
            {"generating", generating_.load()}};
+    if (state_ == State::Ready && session_) {
+        const DraftMemoryMeasurement draft = session_->draft_memory();
+        json devices = json::array();
+        for (const auto & d : draft.devices) {
+            devices.push_back({{"device", d.device}, {"kv_state_bytes", d.kv_state_bytes},
+                               {"compute_bytes", d.compute_bytes}, {"input_bytes", d.input_bytes},
+                               {"input_kind", d.input_kind}});
+        }
+        j["draft_memory"] = {{"available", draft.available}, {"input_available", draft.input_available},
+                             {"devices", std::move(devices)}};
+    }
     // Seconds since the load under way began, planning included: a UI counts on from the value
     // it received and the moment it received it, so its own clock and the server's never meet.
     if (planning || state_ == State::Loading)
