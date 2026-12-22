@@ -23,6 +23,14 @@ enum class DraftMemoryInputKind {
     HostRows,
 };
 
+using DraftBufferSizes = std::map<ggml_backend_buffer_type_t, size_t>;
+
+// Keep the source-to-component mapping in one testable place. The sequence map must come from
+// llama_memory_i::memory_breakdown(); the scheduler map contains only parts.compute.
+void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
+                              const DraftBufferSizes & scheduler_compute,
+                              class DraftMemoryTelemetry & telemetry);
+
 class DraftMemoryTelemetry {
 public:
     void add(ggml_backend_buffer_type_t buft, size_t bytes, DraftMemoryComponent component,
