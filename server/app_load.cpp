@@ -95,7 +95,7 @@ std::string App::load_current_locked() {
         if (!planning.job) return "a model is already loading or being measured";
         bool committed = false;
         for (int attempt = 0; attempt < 3 && !committed; ++attempt) {
-            // The plan's input is a snapshot of operator settings. A concurrent edit invalidates
+            // The plan's input is a snapshot of settings layers. A concurrent edit invalidates
             // the result; retry against the newer snapshot rather than mixing old decisions with
             // new values when the load is assembled below.
             const uint64_t revision = store.revision();
