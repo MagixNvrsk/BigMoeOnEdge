@@ -119,12 +119,34 @@ int main(int argc, char ** argv) {
             return fail("expected allocator-backed scheduler measurements, got source=" +
                         memory.scheduler_compute_source);
 
+        // llama_model::memory_breakdown() is grouped by backend buffer type. Production
+        // telemetry classifies host/pinned-host buffers as CPU and device-local buffers by owner.
+        // Compute shares against all reported model allocations, not KV or scheduler bytes.
+        uint64_t model_total_bytes = 0;
+        uint64_t selected_gpu_model_bytes = 0;
+        uint64_t host_model_bytes = 0;
+        uint64_t other_model_bytes = 0;
+        for (const bmoe::DraftMemoryDevice & row : memory.devices) {
+            if (!row.model_available) continue;
+            model_total_bytes += row.model_bytes;
+            if (row.device == "CPU") {
+                host_model_bytes += row.model_bytes;
+            } else if (row.device.find(ids[0]) != std::string::npos ||
+                       row.device.find(ids[1]) != std::string::npos) {
+                selected_gpu_model_bytes += row.model_bytes;
+            } else {
+                other_model_bytes += row.model_bytes;
+            }
+        }
+        if (model_total_bytes == 0 || selected_gpu_model_bytes == 0)
+            return fail("Draft model memory breakdown contains no model-weight allocation on the selected GPUs");
+
         for (int device_index = 0; device_index < 2; ++device_index) {
             bool found = false;
             for (const bmoe::DraftMemoryDevice & row : memory.devices) {
                 if (row.device.find(ids[device_index]) == std::string::npos) continue;
-                // KV/state belongs to the real Draft context. Requiring it on both selected
-                // devices catches a drafter that silently fell back to one GPU or to the host.
+                // Both selected devices must own real model buffers and Draft KV/state.
+                // Do not impose an arbitrary percentage or an even split: report the measured share.
                 if (row.model_bytes == 0 || !row.model_available || row.kv_state_bytes == 0 ||
                     !row.kv_state_available || !row.scheduler_compute_available)
                     return fail(std::string("Draft model weights, KV, or scheduler telemetry are missing on GPU ") +
@@ -133,10 +155,15 @@ int main(int argc, char ** argv) {
                 const uint64_t old_changes = previous_capacity_changes[row.device];
                 if (row.scheduler_capacity_changes > old_changes) saw_capacity_change = true;
                 previous_capacity_changes[row.device] = row.scheduler_capacity_changes;
-                std::printf("GRAPH: width=%zu device=%s model_weights=%llu KV=%llu scheduler_current=%llu "
-                            "scheduler_peak=%llu capacity_changes=%llu\n",
+                const double share_all = 100.0 * static_cast<double>(row.model_bytes) /
+                                         static_cast<double>(model_total_bytes);
+                const double share_gpu = 100.0 * static_cast<double>(row.model_bytes) /
+                                         static_cast<double>(selected_gpu_model_bytes);
+                std::printf("GRAPH: width=%zu device=%s model_weights=%llu model_share_all=%.2f%% "
+                            "model_share_selected_gpus=%.2f%% KV=%llu scheduler_current=%llu "
+                            "scheduler_peak=%llu capacity_changes=%llu\\n",
                             graph_widths[step], row.device.c_str(),
-                            static_cast<unsigned long long>(row.model_bytes),
+                            static_cast<unsigned long long>(row.model_bytes), share_all, share_gpu,
                             static_cast<unsigned long long>(row.kv_state_bytes),
                             static_cast<unsigned long long>(row.compute_bytes),
                             static_cast<unsigned long long>(row.scheduler_compute_peak_bytes),
@@ -147,6 +174,11 @@ int main(int argc, char ** argv) {
                 return fail(std::string("no Draft-context telemetry row for GPU ") +
                             (device_index == 0 ? name0 : name1) + " (" + ids[device_index] + ")");
         }
+        std::printf("MODEL_PLACEMENT: total=%llu selected_gpu_local=%llu host_cpu_or_pinned=%llu other=%llu bytes\\n",
+                    static_cast<unsigned long long>(model_total_bytes),
+                    static_cast<unsigned long long>(selected_gpu_model_bytes),
+                    static_cast<unsigned long long>(host_model_bytes),
+                    static_cast<unsigned long long>(other_model_bytes));
 
         if (memory.scheduler_reallocations_same_size > previous_same_reallocs ||
             memory.scheduler_reallocations_changed_size > previous_changed_reallocs)
