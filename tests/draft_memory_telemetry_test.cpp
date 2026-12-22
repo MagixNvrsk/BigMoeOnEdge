@@ -141,6 +141,28 @@ int main() {
                   bmoe::detail::DraftMemoryInputKind::HostRows);
     telemetry.add(nullptr, 0, bmoe::detail::DraftMemoryComponent::Compute);
 
+    // Exercise the same source-to-component adapter used by the live context probe:
+    // sequence memory becomes KV/state, while only scheduler.compute becomes compute.
+    bmoe::detail::DraftMemoryTelemetry context_components;
+    const bmoe::detail::DraftBufferSizes sequence_memory{
+        {&g_buffer_types[0], 128},
+        {&g_buffer_types[1], 256},
+    };
+    const bmoe::detail::DraftBufferSizes scheduler_compute{
+        {&g_buffer_types[0], 32},
+        {&g_buffer_types[1], 64},
+    };
+    bmoe::detail::add_draft_context_memory(sequence_memory, scheduler_compute, context_components);
+    const auto context_result = context_components.finish();
+    ok &= check(context_result.devices.size() == 2,
+                "context memory components retain separate backend device handles");
+    for (const auto & row : context_result.devices) {
+        const bool first_device = row.kv_state_bytes == 128 && row.compute_bytes == 32;
+        const bool second_device = row.kv_state_bytes == 256 && row.compute_bytes == 64;
+        ok &= check(first_device || second_device,
+                    "sequence-memory bytes map only to KV/state and scheduler bytes only to compute");
+    }
+
     const bmoe::DraftMemoryMeasurement result = telemetry.finish();
     ok &= check(ggml_backend_dev_count() >= 2, "both synthetic devices are registered with ggml");
     ok &= check(result.available && result.input_available, "measured components are available");
