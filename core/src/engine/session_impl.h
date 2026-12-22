@@ -184,6 +184,8 @@ struct Session::Impl {
     double commit_charge_of(ggml_backend_dev_t dev);
     detail::ContextRefusal refusal_after(ggml_backend_dev_t dev, size_t device_free_before, size_t cache_bytes);
     DraftMemoryMeasurement draft_memory;
+    detail::DraftSchedulerCapacityTracker draft_scheduler_capacity;
+    void refresh_draft_memory();
     ExpertStreamSource source;
     // Kept per session, not per turn: the reference it measures stalls against is this machine's,
     // and a later turn of a chat is compared with what the earlier ones settled to.
