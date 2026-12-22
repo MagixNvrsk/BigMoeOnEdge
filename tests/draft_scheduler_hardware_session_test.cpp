@@ -122,6 +122,12 @@ int main(int argc, char ** argv) {
         // llama_model::memory_breakdown() is grouped by backend buffer type. Production
         // telemetry classifies host/pinned-host buffers as CPU and device-local buffers by owner.
         // Compute shares against all reported model allocations, not KV or scheduler bytes.
+        if (!memory.model_bytes_consistent ||
+            memory.model_source_bytes != memory.model_total_bytes)
+            return fail("Draft model source bytes do not reconcile with per-device telemetry");
+        if (memory.model_unclassified_bytes != 0)
+            return fail("Draft model has " + std::to_string(memory.model_unclassified_bytes) +
+                        " bytes on unclassified backend buffer types");
         uint64_t model_total_bytes = 0;
         uint64_t selected_gpu_model_bytes = 0;
         uint64_t host_model_bytes = 0;
@@ -138,6 +144,8 @@ int main(int argc, char ** argv) {
                 other_model_bytes += row.model_bytes;
             }
         }
+        if (model_total_bytes != memory.model_source_bytes)
+            return fail("sum of per-device model rows differs from the source model memory breakdown");
         if (model_total_bytes == 0 || selected_gpu_model_bytes == 0)
             return fail("Draft model memory breakdown contains no model-weight allocation on the selected GPUs");
 
@@ -174,8 +182,12 @@ int main(int argc, char ** argv) {
                 return fail(std::string("no Draft-context telemetry row for GPU ") +
                             (device_index == 0 ? name0 : name1) + " (" + ids[device_index] + ")");
         }
-        std::printf("MODEL_PLACEMENT: total=%llu selected_gpu_local=%llu host_cpu_or_pinned=%llu other=%llu bytes\n",
-                    static_cast<unsigned long long>(model_total_bytes),
+        std::printf("MODEL_PLACEMENT: source=%llu aggregated=%llu unclassified=%llu "
+                    "selected_gpu_local=%llu host_cpu_or_pinned=%llu other=%llu bytes\n",
+                    static_cast<unsigned long long>(memory.model_source_bytes),
+                    static_cast<unsigned long long>(memory.model_total_bytes),
+                    static_cast<unsigned long long>(memory.model_unclassified_bytes),
+                    static_cast<unsigned long long>(selected_gpu_model_bytes),
                     static_cast<unsigned long long>(selected_gpu_model_bytes),
                     static_cast<unsigned long long>(host_model_bytes),
                     static_cast<unsigned long long>(other_model_bytes));
