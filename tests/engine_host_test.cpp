@@ -103,6 +103,7 @@ struct Script {
     GenerateRequest last_request;
     std::atomic<int> tokens{0};
     std::atomic<int> cancels{0};
+    DraftMemoryMeasurement draft_memory;
 
     // Each held turn ends only on its own cancel or an explicit release, not on a token callback.
     // Numbered gates allow a successor to wait on the same session without reusing an open gate.
@@ -236,6 +237,7 @@ public:
     int n_expert_used() const override { return 8; }
     ThinkControl think_control() const override { return ThinkControl::Template; }
     double load_seconds() const override { return 0.25; }
+    DraftMemoryMeasurement draft_memory() const override { return s_.draft_memory; }
     // A record that grows two decoded tokens a turn and stops at four, as a session's bound does.
     RoutingTrace routing_record() const override {
         RoutingTrace t;
@@ -337,6 +339,17 @@ static void load_tests() {
         auto bus_owner = std::make_unique<EventBus>();
         EventBus & bus = *bus_owner;
         Script script;
+        script.draft_memory.scheduler_compute_source = "expected_no_alloc";
+        script.draft_memory.scheduler_reallocations_same_size = 2;
+        script.draft_memory.scheduler_reallocations_changed_size = 3;
+        DraftMemoryDevice draft_device;
+        draft_device.device = "TEST-ACCEL";
+        draft_device.compute_bytes = 4096;
+        draft_device.scheduler_compute_peak_bytes = 8192;
+        draft_device.scheduler_capacity_changes = 1;
+        draft_device.scheduler_compute_available = true;
+        draft_device.scheduler_capacity_changed = true;
+        script.draft_memory.devices.push_back(draft_device);
         auto host_owner = std::make_unique<EngineHost>(bus, opener(script));
         EngineHost & host = *host_owner;
         check(state(host) == "empty" && !host.ready(), "a new host holds nothing");
@@ -349,6 +362,15 @@ static void load_tests() {
         check(info["model"].value("arch", "") == "fakemoe" && info["model"].value("n_ctx", 0) == 4096 &&
                   info["model"].value("name", "") == "fake.gguf",
               "the ready state describes the session the opener made");
+        const json draft_info = info.value("draft_memory", json::object());
+        const json draft_device_info = draft_info["devices"].at(0);
+        check(draft_info.value("scheduler_compute_source", "") == "expected_no_alloc" &&
+                  draft_info.value("scheduler_reallocations_same_size", 0) == 2 &&
+                  draft_info.value("scheduler_reallocations_changed_size", 0) == 3 &&
+                  draft_device_info.value("scheduler_compute_peak_bytes", 0) == 8192 &&
+                  draft_device_info.value("scheduler_capacity_changes", 0) == 1 &&
+                  draft_device_info.value("scheduler_compute_available", false),
+              "the info API preserves Draft scheduler provenance, peak, capacity changes and realloc counters");
         check(host.model_name() == "fake.gguf" && script.opened == 1, "one load opened one session");
         check(host.reload_keys(config()).empty() && !host.reload_required(config()),
               "the config the session loaded with needs no reload");
