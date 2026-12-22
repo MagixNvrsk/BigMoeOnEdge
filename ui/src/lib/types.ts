@@ -108,6 +108,22 @@ export interface ModelInfo {
   ctx_advice?: { recommended: number; short: boolean; param: string; refused?: boolean; warn?: boolean };
 }
 
+export type DraftInputKind = 'dedicated_buffer' | 'host_rows' | 'mixed' | 'unavailable' | (string & {});
+
+export interface DraftMemoryDevice {
+  device: string;
+  kv_state_bytes: number;
+  compute_bytes: number;
+  input_bytes: number;
+  input_kind: DraftInputKind;
+}
+
+export interface DraftMemory {
+  available: boolean;
+  input_available: boolean;
+  devices: DraftMemoryDevice[];
+}
+
 export interface Info {
   version: string;
   overlap_available: boolean;
@@ -121,6 +137,8 @@ export interface Info {
   load_elapsed_s?: number;
   /** The model a load would open now (the settings' model), "" for none. */
   load_model: string;
+  /** Actual per-device Draft allocations; absent when talking to an older server. */
+  draft_memory?: DraftMemory;
 }
 
 export type PlanSource = 'measured' | 'derived' | 'policy' | 'operator' | 'unprobed';
