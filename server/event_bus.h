@@ -22,6 +22,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace bmoe::server {
@@ -49,9 +50,15 @@ public:
     // A new subscriber, or nullptr when `max_subscribers` are subscribed already. `local`: its
     // connection comes from loopback, so it also gets the `LocalOnly` events.
     std::shared_ptr<Queue> subscribe(bool local = true);
+    // Subscribe and enqueue a state snapshot as the first frames, atomically with publication.
+    std::shared_ptr<Queue> subscribe_with_initial(
+        bool local, const std::function<std::vector<std::pair<std::string, json>>()>& initial);
     void unsubscribe(const std::shared_ptr<Queue> & q);
 
     void publish(const std::string & event, const json & data, Audience audience = Audience::Everyone);
+    // Build the payload while holding the publication order lock, then enqueue it before later events.
+    void publish_lazy(const std::string & event, const std::function<json()>& data,
+                      Audience audience = Audience::Everyone);
 
     // One in-process reader of every event, called on the publishing thread before the streams get
     // it: what the server itself keeps of the events (the metrics records). It must be quick and
@@ -72,10 +79,12 @@ public:
 private:
     static constexpr size_t k_max_backlog = 4096;
     const size_t max_subs_;
+    std::mutex publish_m_;
     std::mutex m_;
     std::vector<std::shared_ptr<Queue>> subs_;
     std::mutex listener_m_;
     Listener listener_;
+    void publish_locked(const std::string & event, const json & data, Audience audience);
 };
 
 } // namespace bmoe::server
