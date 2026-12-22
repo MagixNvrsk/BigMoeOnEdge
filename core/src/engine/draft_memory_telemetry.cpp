@@ -75,6 +75,12 @@ DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSi
     return history_;
 }
 
+void add_draft_model_memory(const DraftBufferSizes & model_memory, DraftMemoryTelemetry & telemetry) {
+    for (const auto & [buft, bytes] : model_memory) {
+        telemetry.add(buft, bytes, DraftMemoryComponent::ModelWeights);
+    }
+}
+
 void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
                               const DraftBufferSizes & scheduler_compute_capacity,
                               DraftMemoryTelemetry & telemetry) {
@@ -120,6 +126,7 @@ void DraftMemoryTelemetry::add(ggml_backend_buffer_type_t buft, size_t bytes,
 
     Bytes & entry = by_device_[key];
     switch (component) {
+        case DraftMemoryComponent::ModelWeights: entry.model += bytes; break;
         case DraftMemoryComponent::KvState: entry.kv_state += bytes; break;
         case DraftMemoryComponent::Compute: entry.compute += bytes; break;
         case DraftMemoryComponent::Input:
@@ -138,17 +145,19 @@ DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
     for (const auto & [key, bytes] : by_device_) {
         DraftMemoryDevice item;
         item.device = device_label(key.device, key.host);
+        item.model_bytes = bytes.model;
         item.kv_state_bytes = bytes.kv_state;
         item.compute_bytes = bytes.compute;
         item.scheduler_compute_peak_bytes = bytes.scheduler_peak;
         item.scheduler_capacity_changes = bytes.scheduler_capacity_changes;
         item.scheduler_capacity_changed = bytes.scheduler_capacity_changes > 0;
         item.input_bytes = bytes.input;
+        item.model_available = bytes.model > 0;
         item.kv_state_available = bytes.kv_state > 0;
         item.compute_available = bytes.compute > 0;
         item.scheduler_compute_available = bytes.scheduler_compute_observed;
         item.input_available = bytes.input > 0 && (bytes.dedicated_input || bytes.host_rows_input);
-        result.available = result.available || item.kv_state_available || item.compute_available || item.input_available ||
+        result.available = result.available || item.model_available || item.kv_state_available || item.compute_available || item.input_available ||
                            item.scheduler_compute_available || item.scheduler_capacity_changed ||
                            result.scheduler_reallocations_same_size > 0 || result.scheduler_reallocations_changed_size > 0;
         result.input_available = result.input_available || item.input_available;
