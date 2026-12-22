@@ -28,26 +28,44 @@ std::string device_label(ggml_backend_dev_t device, bool host) {
 
 } // namespace
 
-DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSizes & current) {
+DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSizes & current,
+                                                                        uint64_t reallocations_same_size,
+                                                                        uint64_t reallocations_changed_size) {
+    std::map<DraftSchedulerDeviceKey, size_t, DraftSchedulerDeviceKeyLess> snapshot_by_device;
     for (const auto & [buft, bytes] : current) {
-        auto & entry = history_[buft];
+        auto & entry = history_.buffers[buft];
         entry.current = bytes;
         entry.peak = std::max(entry.peak, bytes);
         const auto previous = previous_.find(buft);
         if (previous != previous_.end() && previous->second != bytes) ++entry.capacity_changes;
+
+        DraftSchedulerDeviceKey key;
+        if (buft) {
+            key.host = ggml_backend_buft_is_host(buft);
+            key.device = key.host ? nullptr : ggml_backend_buft_get_device(buft);
+        }
+        snapshot_by_device[key] += bytes;
     }
     // A buffer type absent from a later snapshot has a current capacity of zero.
     for (const auto & [buft, previous_bytes] : previous_) {
         if (current.find(buft) == current.end()) {
-            auto & entry = history_[buft];
+            auto & entry = history_.buffers[buft];
             entry.current = 0;
             if (previous_bytes != 0) ++entry.capacity_changes;
         }
     }
+    for (const auto & [key, bytes] : snapshot_by_device) {
+        auto & peak = device_peak_[key];
+        peak = std::max(peak, bytes);
+    }
+
     DraftBufferSizes next = current;
     for (const auto & [buft, bytes] : previous_)
         if (next.find(buft) == next.end()) next[buft] = 0;
     previous_ = std::move(next);
+    history_.device_peak = device_peak_;
+    history_.reallocations_same_size = reallocations_same_size;
+    history_.reallocations_changed_size = reallocations_changed_size;
     return history_;
 }
 
@@ -63,16 +81,21 @@ void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
 }
 
 void DraftMemoryTelemetry::add_scheduler_history(const DraftSchedulerHistory & history) {
-    for (const auto & [buft, state] : history) {
+    for (const auto & [buft, state] : history.buffers) {
         DeviceKey key;
         if (buft) {
             key.host = ggml_backend_buft_is_host(buft);
             key.device = key.host ? nullptr : ggml_backend_buft_get_device(buft);
         }
         Bytes & entry = by_device_[key];
-        entry.scheduler_peak += state.peak;
         entry.scheduler_capacity_changes += state.capacity_changes;
     }
+    for (const auto & [key, peak] : history.device_peak) {
+        DeviceKey device_key{key.device, key.host};
+        by_device_[device_key].scheduler_peak = peak;
+    }
+    scheduler_reallocations_same_size_ = history.reallocations_same_size;
+    scheduler_reallocations_changed_size_ = history.reallocations_changed_size;
 }
 
 void DraftMemoryTelemetry::add(ggml_backend_buffer_type_t buft, size_t bytes,
@@ -102,6 +125,8 @@ void DraftMemoryTelemetry::add(ggml_backend_buffer_type_t buft, size_t bytes,
 
 DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
     DraftMemoryMeasurement result;
+    result.scheduler_reallocations_same_size = scheduler_reallocations_same_size_;
+    result.scheduler_reallocations_changed_size = scheduler_reallocations_changed_size_;
     for (const auto & [key, bytes] : by_device_) {
         DraftMemoryDevice item;
         item.device = device_label(key.device, key.host);
