@@ -157,6 +157,45 @@ int main() {
     scheduler_compute[&g_buffer_types[1]] += 40;
     scheduler_compute[&g_buffer_types[1]] += 24;
     bmoe::detail::add_draft_context_memory(sequence_memory, scheduler_compute, context_components);
+    bmoe::detail::DraftSchedulerCapacityTracker scheduler_tracker;
+    const auto first_history = scheduler_tracker.observe(scheduler_compute);
+    ok &= check(first_history.at(&g_buffer_types[0]).current == 32 &&
+                first_history.at(&g_buffer_types[0]).peak == 32 &&
+                first_history.at(&g_buffer_types[0]).capacity_changes == 0,
+                "the first scheduler observation establishes current and peak capacity without a resize");
+    bmoe::detail::DraftBufferSizes resized_scheduler = scheduler_compute;
+    resized_scheduler[&g_buffer_types[0]] = 48;
+    resized_scheduler[&g_buffer_types[1]] = 64;
+    const auto resized_history = scheduler_tracker.observe(resized_scheduler);
+    ok &= check(resized_history.at(&g_buffer_types[0]).current == 48 &&
+                resized_history.at(&g_buffer_types[0]).peak == 48 &&
+                resized_history.at(&g_buffer_types[0]).capacity_changes == 1,
+                "a changed buffer capacity updates current, peak and resize count");
+    bmoe::detail::DraftBufferSizes reused_scheduler = resized_scheduler;
+    const auto reused_history = scheduler_tracker.observe(reused_scheduler);
+    ok &= check(reused_history.at(&g_buffer_types[0]).capacity_changes == 1 &&
+                reused_history.at(&g_buffer_types[0]).current == 48,
+                "reusing an unchanged scheduler capacity does not invent a resize");
+    bmoe::detail::DraftBufferSizes shrunk_scheduler;
+    shrunk_scheduler[&g_buffer_types[0]] = 16;
+    const auto shrunk_history = scheduler_tracker.observe(shrunk_scheduler);
+    ok &= check(shrunk_history.at(&g_buffer_types[0]).current == 16 &&
+                shrunk_history.at(&g_buffer_types[0]).peak == 48 &&
+                shrunk_history.at(&g_buffer_types[0]).capacity_changes == 2 &&
+                shrunk_history.at(&g_buffer_types[1]).current == 0 &&
+                shrunk_history.at(&g_buffer_types[1]).capacity_changes == 1,
+                "shrink and disappearance update current while preserving the historical peak");
+    bmoe::detail::DraftMemoryTelemetry history_telemetry;
+    history_telemetry.add(&g_buffer_types[0], 16, bmoe::detail::DraftMemoryComponent::Compute);
+    history_telemetry.add_scheduler_history(shrunk_history);
+    const auto history_result = history_telemetry.finish();
+    ok &= check(history_result.devices.size() == 1 &&
+                history_result.devices[0].compute_bytes == 16 &&
+                history_result.devices[0].scheduler_compute_peak_bytes == 48 &&
+                history_result.devices[0].scheduler_capacity_changes == 2 &&
+                history_result.devices[0].scheduler_capacity_changed,
+                "device telemetry exposes current capacity, peak and observed capacity changes");
+
     const auto context_result = context_components.finish();
     ok &= check(context_result.devices.size() == 2,
                 "context memory components retain separate backend device handles");
