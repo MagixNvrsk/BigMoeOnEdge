@@ -49,6 +49,9 @@ struct DraftMemoryDevice {
     std::string input_kind;
 };
 struct DraftMemoryMeasurement {
+    // allocated_buffers: allocator-backed scheduler buffers; expected_no_alloc: llama.cpp no_alloc() estimates.
+    // unavailable: no Draft scheduler snapshot exists.
+    std::string scheduler_compute_source = "unavailable";
     uint64_t scheduler_reallocations_same_size = 0;
     uint64_t scheduler_reallocations_changed_size = 0;
     bool available = false;
