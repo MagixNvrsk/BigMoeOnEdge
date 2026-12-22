@@ -748,6 +748,12 @@ internal fun isCurrentEngineRequest(
     currentGeneration: Long,
 ): Boolean = requestSession == currentSession && requestGeneration == currentGeneration
 
+/** A newer model-list request must not erase an earlier request to refresh parameters. */
+internal fun shouldRefreshParamsAfterModelsRefresh(
+    paramsAvailable: Boolean,
+    refreshRequested: Boolean,
+): Boolean = paramsAvailable || refreshRequested
+
 /** A config change must trigger a fetch even before the first parameter snapshot exists. */
 internal fun shouldRefreshParamsAfterConfigChange(
     paramsAvailable: Boolean,
@@ -835,6 +841,9 @@ object Engine {
     private val sessionGeneration = AtomicLong(0)
     private val paramsGeneration = AtomicLong(0)
     private val modelsGeneration = AtomicLong(0)
+    // Refresh intent survives when a concurrent, newer model-list request supersedes its caller.
+    private val modelsParamsRefreshGeneration = AtomicLong(0)
+    private val modelsParamsRefreshHandled = AtomicLong(0)
     private val planGeneration = AtomicLong(0)
     // Config SSE snapshots and mutation responses share one ordering guard.
     private val configGeneration = AtomicLong(0)
@@ -1060,6 +1069,7 @@ object Engine {
     }
 
     suspend fun refreshModels(refreshParamsAfter: Boolean = _state.value.params != null) {
+        if (refreshParamsAfter) modelsParamsRefreshGeneration.incrementAndGet()
         val session = sessionGeneration.get()
         val request = modelsGeneration.incrementAndGet()
         withContext(Dispatchers.IO) {
@@ -1069,9 +1079,12 @@ object Engine {
                 }
             }
         }
-        if ((refreshParamsAfter || _state.value.params != null) &&
+        val refreshIntent = modelsParamsRefreshGeneration.get()
+        val refreshRequested = refreshIntent > modelsParamsRefreshHandled.get()
+        if (shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
             refreshParams()
+            modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
         }
     }
 
