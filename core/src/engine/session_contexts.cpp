@@ -21,8 +21,12 @@ struct DraftBufferBytes {
 using DraftBuffersByDevice = std::map<std::string, DraftBufferBytes>;
 
 std::string draft_buffer_device(ggml_backend_buffer_type_t buft) {
-    ggml_backend_dev_t dev = buft ? ggml_backend_buft_get_device(buft) : nullptr;
-    return dev ? ggml_backend_dev_name(dev) : "unknown";
+    if (!buft) return "unknown";
+    ggml_backend_dev_t dev = ggml_backend_buft_get_device(buft);
+    if (dev) return ggml_backend_dev_name(dev);
+    // A host buffer type may have no owning device in ggml's registry. Keep it on the
+    // host ledger instead of inventing an accelerator name or grouping it under "unknown".
+    return ggml_backend_buft_is_host(buft) ? "CPU" : "unknown";
 }
 
 void add_draft_buffer(DraftBuffersByDevice & by_device, ggml_backend_buffer_type_t buft, size_t bytes,
