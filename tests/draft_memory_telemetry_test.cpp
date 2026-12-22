@@ -176,12 +176,17 @@ int main() {
     bmoe::detail::DraftBufferSizes resized_scheduler = scheduler_snapshot;
     resized_scheduler[&g_buffer_types[0]] = 48;
     resized_scheduler[&g_buffer_types[4]] = 8;
-    const auto resized_history = scheduler_tracker.observe(resized_scheduler, 1, 0);
+    const auto resized_history = scheduler_tracker.observe(resized_scheduler, 0, 0);
     ok &= check(resized_history.buffers.at(&g_buffer_types[0]).current == 48 &&
                 resized_history.buffers.at(&g_buffer_types[0]).peak == 48 &&
                 resized_history.buffers.at(&g_buffer_types[0]).capacity_changes == 1 &&
-                resized_history.reallocations_same_size == 1,
-                "a capacity transition and llama.cpp same-size reallocation counter are retained");
+                resized_history.reallocations_same_size == 0,
+                "a capacity transition is recorded independently of the scheduler reallocation counter");
+
+    const auto same_size_reallocated_history = scheduler_tracker.observe(resized_scheduler, 1, 0);
+    ok &= check(same_size_reallocated_history.buffers.at(&g_buffer_types[0]).capacity_changes == 1 &&
+                same_size_reallocated_history.reallocations_same_size == 1,
+                "a same-size graph reallocation is visible even when buffer capacities do not change");
 
     const auto reused_history = scheduler_tracker.observe(resized_scheduler, 1, 0);
     ok &= check(reused_history.buffers.at(&g_buffer_types[0]).capacity_changes == 1 &&
