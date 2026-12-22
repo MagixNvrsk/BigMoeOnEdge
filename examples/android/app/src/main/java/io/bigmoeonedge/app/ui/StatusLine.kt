@@ -102,13 +102,28 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(Words.t("draft.memory.actual"), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Words.t("draft.memory.source", "source" to Words.t("draft.memory.source.${draftMemory.schedulerComputeSource}")),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Words.t("draft.memory.reallocations",
+                            "same" to draftMemory.schedulerReallocationsSameSize.toString(),
+                            "changed" to draftMemory.schedulerReallocationsChangedSize.toString()),
+                            style = MaterialTheme.typography.bodySmall)
                         draftMemory.devices.forEach { device ->
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(device.device, style = MaterialTheme.typography.labelLarge)
                                 Text(Words.t(if (device.kvStateAvailable) "draft.memory.kv" else "draft.memory.kvUnavailable",
                                     "size" to formatBytes(device.kvStateBytes)), style = MaterialTheme.typography.bodySmall)
-                                Text(Words.t(if (device.computeAvailable) "draft.memory.compute" else "draft.memory.computeUnavailable",
-                                    "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
+                                val computeKey = when {
+                                    !device.schedulerComputeAvailable -> "draft.memory.computeUnavailable"
+                                    draftMemory.schedulerComputeSource == "expected_no_alloc" -> "draft.memory.computeExpected"
+                                    else -> "draft.memory.compute"
+                                }
+                                Text(Words.t(computeKey, "size" to formatBytes(device.computeBytes)), style = MaterialTheme.typography.bodySmall)
+                                if (device.schedulerComputeAvailable) {
+                                    Text(Words.t("draft.memory.schedulerHistory",
+                                        "peak" to formatBytes(device.schedulerComputePeakBytes),
+                                        "changes" to device.schedulerCapacityChanges.toString()), style = MaterialTheme.typography.bodySmall)
+                                }
                                 val inputText = if (device.inputAvailable && device.inputKind != "unavailable") {
                                     // words-family: draft.memory.inputKind.
                                     Words.t("draft.memory.input", "size" to formatBytes(device.inputBytes),
