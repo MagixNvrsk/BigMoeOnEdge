@@ -130,11 +130,14 @@ data class DraftMemoryInfo(
     val modelBytesConsistent: Boolean? = null,
 ) {
     companion object {
-        private fun JSONObject.longIfPresent(key: String): Long? =
-            if (!has(key) || isNull(key)) null else optLong(key).coerceAtLeast(0L)
+        private fun JSONObject.longIfPresent(key: String): Long? = when (val value = opt(key)) {
+            is Byte, is Short, is Int, is Long -> (value as Number).toLong().coerceAtLeast(0L)
+            is java.math.BigInteger -> value.toLong().coerceAtLeast(0L)
+            else -> null
+        }
 
         private fun JSONObject.booleanIfPresent(key: String): Boolean? =
-            if (!has(key) || isNull(key)) null else optBoolean(key)
+            (opt(key) as? Boolean)
 
         fun of(o: JSONObject?): DraftMemoryInfo? {
             if (o == null) return null
