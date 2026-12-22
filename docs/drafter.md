@@ -160,17 +160,23 @@ context open and logs the actual backing-buffer sizes per owning backend device:
   alongside KV.
 - **Compute** is the scheduler's reserved compute-buffer size for each backend of the Draft context.
 - **Input** is the actual target layer-input buffer for DFlash/DSpark, or the hidden-state buffer for
-  an MTP head. The buffer's own backend type determines whether it landed on a device or in host
-  memory.
-These are backend allocation sizes, not a before/after free-VRAM estimate. A host fallback is
-reported under the host/CPU buffer's device, not attributed to a GPU. The existing
+  an MTP head, when llama.cpp exposes it as a dedicated backend tensor. The tensor's backing buffer
+  supplies the device and exact allocated size.
+
+These are backend allocation sizes, not a before/after free-VRAM estimate. If llama.cpp falls back
+to host input rows stored inside its shared output buffer, that input slice is not separately exposed
+by this context interface: the loader logs it as unavailable rather than inventing a split or
+charging the whole shared output buffer to input. A complete host-fallback breakdown needs an
+upstream allocator accessor for those output-buffer slices. The existing
 `head_context_mb` / `drafter_context_mb` free-memory delta remains a coarse aggregate for the
 planner's historical allowance and is not used to derive the component rows.
 
 The probe deliberately uses llama.cpp's internal C++ context interface in `llama-context.h`
 (`memory_breakdown()` and the input-tensor getters) at the repository's pinned submodule revision;
 it must be reviewed whenever that gitlink changes. The measurements are
-currently emitted to the engine log. They are not yet persisted into the server plan response or
+currently emitted to the engine log. KV/state and compute are measured for every backend buffer
+type; input is exact where a dedicated input tensor buffer exists, and explicitly unavailable for
+the shared host-output fallback. They are not yet persisted into the server plan response or
 the Android/web memory ledger, and the log does not claim that a Draft allocation is already
 included in the target's projected rows.
 
