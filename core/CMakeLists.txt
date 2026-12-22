@@ -105,6 +105,7 @@ if(BMOE_HAVE_LLAMA)
         src/engine/session.cpp
         src/engine/session_bind.cpp
         src/engine/session_contexts.cpp
+        src/engine/draft_memory_telemetry.cpp
         src/engine/session_device.cpp
         src/engine/session_eval.cpp
         src/engine/session_load.cpp
