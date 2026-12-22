@@ -293,6 +293,10 @@ struct Script {
     int held_plan = 0;
     int released_plan = 0;
     int plan_gate_timeouts = 0;
+    int open_attempts = 0;
+    int held_open = 0;
+    int released_open = 0;
+    int open_gate_timeouts = 0;
     // The device-cache warm the last session opened with: the list's length (-1 for none), its first
     // expert, and the switch.
     long opened_warm = -2;
@@ -306,6 +310,15 @@ struct Script {
     void release_plan(int plan) {
         std::lock_guard<std::mutex> lk(m);
         released_plan = plan;
+        changed();
+    }
+    int hold_next_open() {
+        std::lock_guard<std::mutex> lk(m);
+        return held_open = open_attempts + 1;
+    }
+    void release_open(int attempt) {
+        std::lock_guard<std::mutex> lk(m);
+        released_open = attempt;
         changed();
     }
 
@@ -457,10 +470,15 @@ int main() {
     Turns turns;
     ServerSeams seams;
     seams.open_session = [&](const SessionConfig & cfg, std::string & error) -> std::unique_ptr<HostedSession> {
-        std::lock_guard<std::mutex> lk(sc.m);
+        std::unique_lock<std::mutex> lk(sc.m);
+        const int attempt = ++sc.open_attempts;
+        const bool held = attempt == sc.held_open;
         sc.opened_warm = cfg.moe.device_cache_warm_experts ? (long) cfg.moe.device_cache_warm_experts->size() : -1;
         sc.opened_warm_first = sc.opened_warm > 0 ? (*cfg.moe.device_cache_warm_experts)[0] : 0;
         sc.opened_warm_on = cfg.moe.device_cache_warm;
+        sc.changed();
+        if (held && !sc.cv.wait_for(lk, k_ceiling, [&] { return sc.released_open >= attempt; }))
+            ++sc.open_gate_timeouts;
         if (sc.fail_next_opens > 0) {
             --sc.fail_next_opens;
             ++sc.open_failures;
@@ -920,6 +938,7 @@ int main() {
     {
         std::lock_guard<std::mutex> lk(sc.m);
         check(sc.plan_gate_timeouts == 0, "every held measurement was released by an event, never by its watchdog");
+        check(sc.open_gate_timeouts == 0, "every held engine opener was released by an event, never by its watchdog");
     }
 
     // A plan applied by hand, then loaded without auto planning: its values turn the device warm on, and
@@ -957,8 +976,30 @@ int main() {
               "the cancelled optional load is stopped without opening or retaining an engine session");
         check(get_json(cli, "/api/config").value("values", json::object()) == manually_applied_values,
               "cancelling the optional load preserves the manually applied settings plan layer");
+
+        // A second apply reaches EngineHost admission and blocks inside the opener. Cancellation
+        // now happens after the plan layer and applied_plan have been accepted. The opener deliberately
+        // ignores the stop signal; EngineHost must discard the late session when it returns.
+        const int held_open = sc.hold_next_open();
+        auto applying_open = std::async(std::launch::async, [&] {
+            return request(port, "POST", "/api/plan/apply", {{ "load", true }});
+        });
+        check(sc.wait([&] { return sc.open_attempts == held_open; }) &&
+                  wait_info(cli, [](const json & i) { return i.value("state", "") == "loading"; }),
+              "manual apply with load=true reaches the held engine opener");
+        const json accepted_plan_values = get_json(cli, "/api/config").value("values", json::object());
+        check(request(port, "POST", "/api/cancel").status == 200,
+              "cancel is acknowledged after the planned load has entered the engine opener");
+        sc.release_open(held_open);
+        const HttpReply admitted_apply = finish(applying_open, "manual apply whose admitted load is cancelled");
+        check(admitted_apply.status == 200,
+              "the already-admitted apply request reports its successful plan application");
+        check(wait_info(cli, empty_host) && open_attempts() == before_cancelled_apply_opens + 1,
+              "the late opener returns once, but its cancelled session is discarded and the host becomes empty");
+        check(get_json(cli, "/api/config").value("values", json::object()) == accepted_plan_values,
+              "cancellation after engine admission preserves the accepted plan settings layer");
         check(post(cli, "/api/config", {{ "values", json::object() }, { "auto_plan", false }}, "PUT") == 200,
-              "auto planning disabled again so the preserved manual plan can be checked by loading");
+              "auto planning disabled again so the accepted plan can be checked by loading");
 
         const auto forget_warm = [&] {
             std::lock_guard<std::mutex> lk(sc.m);
