@@ -37,7 +37,12 @@ DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSi
         entry.current = bytes;
         entry.peak = std::max(entry.peak, bytes);
         const auto previous = previous_.find(buft);
-        if (previous != previous_.end() && previous->second != bytes) ++entry.capacity_changes;
+        if (previous != previous_.end()) {
+            if (previous->second != bytes) ++entry.capacity_changes;
+        } else if (has_snapshot_ && bytes != 0) {
+            // A buffer type first appearing after the baseline is a 0 -> capacity transition.
+            ++entry.capacity_changes;
+        }
 
         DraftSchedulerDeviceKey key;
         if (buft) {
@@ -63,6 +68,7 @@ DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSi
     for (const auto & [buft, bytes] : previous_)
         if (next.find(buft) == next.end()) next[buft] = 0;
     previous_ = std::move(next);
+    has_snapshot_ = true;
     history_.device_peak = device_peak_;
     history_.reallocations_same_size = reallocations_same_size;
     history_.reallocations_changed_size = reallocations_changed_size;
