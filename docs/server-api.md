@@ -62,9 +62,14 @@ rows. A front-end supplied `draft_context_bytes` is an aggregate context allowan
 compute, and any other draft-side buffers the front-end accounts for), not a measured
 component breakdown. The planner's derived draft allowance can estimate KV and compute
 separately for capacity decisions, but those estimates are not per-device measured allocations.
-A future per-component display requires the loader to provide component-level, device-specific
-measurements; until then the API deliberately keeps the combined rows rather than presenting
-an inferred split as exact.
+The loaded session exposes a separate `draft_memory` object in `GET /api/info` and state events.
+It is populated from actual Draft context and scheduler buffers after the speculative driver wires
+its input tensors. Each device reports `kv_state_bytes`, `compute_bytes`, and `input_bytes`;
+`input_kind` distinguishes `dedicated_buffer` (the full dedicated tensor backing allocation),
+`host_rows` (only exact input-row slices in the shared output buffer), and `mixed`.
+`available` says the Draft contexts were measured; `input_available` says at least one input
+allocation/slice was exposed. Missing measurements are never filled from planner estimates. This
+runtime telemetry is not folded into the plan memory ledger or target projection.
 
 ## Security model
 
