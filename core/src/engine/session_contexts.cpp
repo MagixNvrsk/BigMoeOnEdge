@@ -14,15 +14,20 @@ using detail::DraftMemoryComponent;
 using detail::DraftMemoryInputKind;
 using detail::DraftMemoryTelemetry;
 
-// Read allocations from the context that actually runs the draft. The memory object reports its
-// backing buffers, and the scheduler reports its reserved compute buffers per backend; neither
-// value is inferred from free-VRAM deltas or model dimensions.
+// Read allocations from the context that actually runs the draft. Keep its sequence/KV memory
+// separate from the optional expert cache: llama_context::memory_breakdown() merges both into
+// parts.context, so using that aggregate would mislabel cache banks as KV/state.
 void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry & telemetry) {
     if (!draft) return;
-    // memory_breakdown() reports the actual context and scheduler allocations per backend
-    // buffer type. The model column is deliberately ignored: these are Draft runtime buffers.
+    if (draft->memory) {
+        for (const auto & [buft, bytes] : draft->memory->memory_breakdown()) {
+            telemetry.add(buft, bytes, DraftMemoryComponent::KvState);
+        }
+    }
+    // The scheduler's compute bucket is a reserved graph workspace, not persistent model state.
+    // It can include transient graph intermediates and backend scratch allocations.
+    // The model column is deliberately ignored: only Draft runtime buffers are reported.
     for (const auto & [buft, parts] : draft->memory_breakdown()) {
-        telemetry.add(buft, parts.context, DraftMemoryComponent::KvState);
         telemetry.add(buft, parts.compute, DraftMemoryComponent::Compute);
     }
 }
@@ -82,7 +87,7 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
         const std::string compute = bytes.compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
         const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
         log_printf(LogLevel::Info,
-                   "draft memory (actual backend allocations): device=%s KV/state=%s compute=%s input=%s input_kind=%s bytes",
+                   "draft memory (actual backend allocations): device=%s KV/state=%s scheduler_compute=%s input=%s input_kind=%s bytes",
                    bytes.device.c_str(), kv_state.c_str(), compute.c_str(), input.c_str(), bytes.input_kind.c_str());
     }
 }
