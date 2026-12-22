@@ -109,4 +109,38 @@ class SseParserTest {
     }
 
 
+
+    @Test
+    fun stateFlowReplacesDraftMemoryAcrossReplacementAndRecovery() {
+        val flow = MutableStateFlow(EngineUi())
+        fun apply(json: String, now: Long) {
+            val info = ServerInfo.of(JSONObject(json))
+            flow.update { it.withServerInfoSnapshot(info, now) }
+        }
+
+        apply(
+            """{"version":"new","state":"ready","model":{"name":"model-a.gguf"},"draft_memory":{"available":true,"devices":[{"device":"GPU0","model_bytes":2048,"model_available":true}]}}""",
+            1_000L,
+        )
+        assertEquals(listOf("GPU0"), flow.value.info?.draftMemory?.devices?.map { it.device })
+        assertTrue(flow.value.info?.ready == true)
+
+        apply("""{"version":"new","state":"loading","model":null}""", 2_000L)
+        assertEquals("loading", flow.value.info?.state)
+        assertTrue(flow.value.info?.draftMemory == null)
+        assertEquals(0L, flow.value.loadStartedAt)
+
+        apply("""{"version":"new","state":"error","model":null,"error":"open failed"}""", 3_000L)
+        assertEquals("error", flow.value.info?.state)
+        assertTrue(flow.value.info?.draftMemory == null)
+
+        apply(
+            """{"version":"new","state":"ready","model":{"name":"model-b.gguf"},"draft_memory":{"available":true,"devices":[{"device":"GPU1","model_bytes":4096,"model_available":true}]}}""",
+            4_000L,
+        )
+        assertEquals("ready", flow.value.info?.state)
+        assertEquals(listOf("GPU1"), flow.value.info?.draftMemory?.devices?.map { it.device })
+        assertEquals(listOf(4096L), flow.value.info?.draftMemory?.devices?.map { it.modelBytes })
+    }
+
 }
