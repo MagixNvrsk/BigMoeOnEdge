@@ -50,7 +50,8 @@ describe('guards', () => {
       version: '1', state: 'ready', generating: false, model: null,
       draft_memory: {
         available: true, input_available: true,
-        devices: [{ device: 'CUDA0', kv_state_bytes: 1024, compute_bytes: 2048, input_bytes: 512, input_kind: 'host_rows' }],
+        devices: [{ device: 'CUDA0', kv_state_bytes: 1024, compute_bytes: 2048, input_bytes: 512,
+           kv_state_available: true, compute_available: true, input_available: true, input_kind: 'host_rows' }],
       },
     };
     expect(isInfo(info)).toBe(true);
