@@ -59,21 +59,25 @@ fun EngineStatusLine(onChat: Boolean, onOpenModels: () -> Unit, onOpenSetting: (
     val toModels = Words.t("plan.chooseModel") to onOpenModels
     val stop = (if (engine.stopping) Words.t("status.stopping") else Words.t("status.stop")) to { if (!engine.stopping) Engine.stopLoad() }
     // A measurement asked for on Machine, with a model loaded or not: it loads nothing after.
-    val measuringOnly = engine.measuring && info?.state != "loading"
-    val (text, action) = when {
-        !engine.serverUp && engine.networkDenied -> engine.serverError.orEmpty() to toSettings
-        !engine.serverUp -> (engine.serverError?.lineSequence()?.firstOrNull()?.take(120) ?: Words.t("buddy.unreachable")) to null
-        info == null -> Words.t("buddy.waking") to null
-        measuringOnly -> Words.t("status.measuring.long") to stop
-        info.state == "planning" -> Words.t("buddy.measuring") to stop
-        info.state == "loading" -> Words.t("buddy.loading") to stop
-        info.state == "error" -> "${Words.t("status.error")}: ${info.error.take(120)}" to toModels.copy(first = Words.t("nav.models"))
-        engine.stopped.isNotEmpty() ->
-            (if (engine.stopped == EngineUi.STOPPED_MEASURE) Words.t("status.stopped.measure") else Words.t("status.stopped.load")) to (Words.t("action.dismiss") to { Engine.dismissStopped() })
-        info.model == null -> Words.t("buddy.noModel") to toModels
-        info.generating && !(onChat && (chat.running || chat.sending)) ->
+    val statusKind = engine.statusKind(onChat, chat.running || chat.sending)
+    val (text, action) = when (statusKind) {
+        io.bigmoeonedge.app.engine.EngineStatusKind.NETWORK_DENIED -> engine.serverError.orEmpty() to toSettings
+        io.bigmoeonedge.app.engine.EngineStatusKind.UNREACHABLE ->
+            (engine.serverError?.lineSequence()?.firstOrNull()?.take(120) ?: Words.t("buddy.unreachable")) to null
+        io.bigmoeonedge.app.engine.EngineStatusKind.WAKING -> Words.t("buddy.waking") to null
+        io.bigmoeonedge.app.engine.EngineStatusKind.MEASURING -> Words.t("status.measuring.long") to stop
+        io.bigmoeonedge.app.engine.EngineStatusKind.PLANNING -> Words.t("buddy.measuring") to stop
+        io.bigmoeonedge.app.engine.EngineStatusKind.LOADING -> Words.t("buddy.loading") to stop
+        io.bigmoeonedge.app.engine.EngineStatusKind.ERROR ->
+            "${Words.t("status.error")}: ${info?.error.orEmpty().take(120)}" to toModels.copy(first = Words.t("nav.models"))
+        io.bigmoeonedge.app.engine.EngineStatusKind.STOPPED_MEASURE ->
+            Words.t("status.stopped.measure") to (Words.t("action.dismiss") to { Engine.dismissStopped() })
+        io.bigmoeonedge.app.engine.EngineStatusKind.STOPPED_LOAD ->
+            Words.t("status.stopped.load") to (Words.t("action.dismiss") to { Engine.dismissStopped() })
+        io.bigmoeonedge.app.engine.EngineStatusKind.NO_MODEL -> Words.t("buddy.noModel") to toModels
+        io.bigmoeonedge.app.engine.EngineStatusKind.GENERATING ->
             Words.t("status.generating") to (Words.t("status.stop") to { scope.launch { Engine.cancel() }; Unit })
-        else -> null to null
+        io.bigmoeonedge.app.engine.EngineStatusKind.HIDDEN -> null to null
     }
     if (text != null || downloads != null) Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
