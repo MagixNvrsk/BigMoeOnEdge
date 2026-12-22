@@ -32,6 +32,10 @@ MeasuredKnobs Session::measured_knobs() const {
     return impl_->trials.result;
 }
 
+DraftMemoryMeasurement Session::draft_memory() const {
+    return impl_->draft_memory;
+}
+
 ThinkControl Session::think_control() const {
     return impl_->think_ctl;
 }
