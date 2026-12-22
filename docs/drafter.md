@@ -159,15 +159,16 @@ loader reads the pinned llama.cpp context interface and logs the actual backing-
   memory-object size, not token occupancy; architectures with recurrent state may include that state
   alongside KV.
 - **Compute** is the scheduler's reserved compute-buffer size for each backend of the Draft context.
-- **Input** is the actual target layer-input buffer for DFlash/DSpark, or the hidden-state buffer for
-  an MTP head. A dedicated backend tensor contributes its full backing allocation and device. When
-  llama.cpp falls back to host rows, the probe sums only the corresponding `embd_layer_inp` or
-  `embd_nextn` view sizes from each context's own `buf_output` arena and attributes those exact
-  slices to that arena's owning backend device. The target and Draft contexts own separate output
-  buffers, so their host-row slices are both counted; matching buffer types do not make the
-  allocations shared. If a host buffer type has no owning device in ggml's registry, it is attributed
-  to `CPU`, not to an accelerator or an ambiguous `unknown` bucket; logits, ordinary embeddings,
-  and sampler scratch are excluded.
+- **Input** is the target-owned row buffer consumed by Draft: DFlash/DSpark enables target
+  layer-input extraction, while an MTP head enables target hidden-state extraction and sets the
+  Draft context's state source to the target. A dedicated backend tensor contributes its full
+  backing allocation and device. When llama.cpp falls back to host rows, the probe sums only the
+  target context's corresponding `embd_layer_inp` or `embd_nextn` view sizes from its
+  `buf_output` arena and attributes those exact slices to that arena's owning backend device.
+  Draft-context output rows are excluded because they are not the target input consumed by Draft.
+  If a host buffer type has no owning device in ggml's registry, it is attributed to `CPU`, not to
+  an accelerator or an ambiguous `unknown` bucket; logits, ordinary embeddings, and sampler
+  scratch are excluded.
 
 These are actual backend allocation sizes for dedicated buffers and exact reserved input-slice sizes
 for host-backed rows, not a before/after free-VRAM estimate. Neither output arena is charged in full
