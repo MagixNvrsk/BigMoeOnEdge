@@ -74,7 +74,7 @@ unavailable rather than summing a partial row as complete. `input_kind` distingu
 slices in the shared output buffer), `mixed`, and `unavailable`. Top-level `input_available` is a
 compatibility summary meaning at least one input allocation/slice was exposed. Missing measurements
 are never filled from planner estimates. The model-weight accounting fields are also reported at the
- top level of `draft_memory`: `model_source_bytes` is the sum from the model memory breakdown before
+top level of `draft_memory`: `model_source_bytes` is the sum from the model memory breakdown before
 grouping by device, `model_total_bytes` is the grouped sum, `model_unclassified_bytes` counts non-host
 allocations without a backend device owner, and `model_bytes_consistent` reports whether the source and
 grouped totals match. These fields are independent of the device rows' KV, compute, and input
