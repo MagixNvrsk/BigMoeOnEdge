@@ -451,8 +451,9 @@ static void load_tests() {
         check(ready_replaced, "replacement SSE ready snapshot contains only the new model device");
         bus.unsubscribe(replacement_events);
 
-        check(host.info().contains("draft_memory") && host.info()["draft_memory"]["devices"].size() == 2,
-              "the replacement session publishes its own Draft memory snapshot");
+        check(host.info().contains("draft_memory") && host.info()["draft_memory"]["devices"].size() == 1 &&
+                  host.info()["draft_memory"]["devices"][0].value("device", "") == "GPU1",
+              "the replacement session publishes only its own Draft memory snapshot");
         host.unload();
         const json unloaded = host.info();
         check(state(host) == "empty" && !unloaded.contains("draft_memory") && unloaded["model"].is_null() &&
