@@ -118,7 +118,14 @@ void register_system_routes(httplib::Server & svr, App & app) {
             else
                 accepted[it.key()] = reads ? read : it.value();
         }
-        json rejected = app.store.apply_config(accepted, reset_keys, auto_plan);
+        json rejected;
+        {
+            // Keep API edits out of the interval between a load's final settings snapshot and
+            // the engine handoff. A write before the load is seen by the planner's revision check;
+            // a write after it waits until that load transaction has finished.
+            std::lock_guard<std::mutex> loading(app.load_m);
+            rejected = app.store.apply_config(accepted, reset_keys, auto_plan);
+        }
         rejected.update(refused);
         send_json(res, app.config_object(&rejected));
         app.publish_config();
