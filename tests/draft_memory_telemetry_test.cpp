@@ -193,6 +193,13 @@ int main() {
                 reused_history.reallocations_same_size == 1,
                 "reusing unchanged scheduler capacities does not invent a resize or realloc");
 
+    bmoe::detail::DraftBufferSizes added_buffer_type = resized_scheduler;
+    added_buffer_type[&g_buffer_types[2]] = 12; // host buffer type first appears after the baseline
+    const auto added_type_history = scheduler_tracker.observe(added_buffer_type, 1, 0);
+    ok &= check(added_type_history.buffers.at(&g_buffer_types[2]).current == 12 &&
+                added_type_history.buffers.at(&g_buffer_types[2]).capacity_changes == 1,
+                "a newly appearing buffer type after the baseline is counted as a 0-to-capacity transition");
+
     bmoe::detail::DraftBufferSizes shrunk_scheduler;
     shrunk_scheduler[&g_buffer_types[0]] = 16;
     const auto shrunk_history = scheduler_tracker.observe(shrunk_scheduler, 1, 1);
@@ -201,6 +208,8 @@ int main() {
                 shrunk_history.buffers.at(&g_buffer_types[0]).capacity_changes == 2 &&
                 shrunk_history.buffers.at(&g_buffer_types[1]).current == 0 &&
                 shrunk_history.buffers.at(&g_buffer_types[1]).capacity_changes == 1 &&
+                shrunk_history.buffers.at(&g_buffer_types[2]).current == 0 &&
+                shrunk_history.buffers.at(&g_buffer_types[2]).capacity_changes == 2 &&
                 shrunk_history.reallocations_same_size == 1 &&
                 shrunk_history.reallocations_changed_size == 1,
                 "shrink, disappearance and both upstream realloc counters remain distinct");
