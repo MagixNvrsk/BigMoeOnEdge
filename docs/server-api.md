@@ -73,7 +73,13 @@ unavailable rather than summing a partial row as complete. `input_kind` distingu
 `dedicated_buffer` (the full dedicated tensor backing allocation), `host_rows` (only exact input-row
 slices in the shared output buffer), `mixed`, and `unavailable`. Top-level `input_available` is a
 compatibility summary meaning at least one input allocation/slice was exposed. Missing measurements
-are never filled from planner estimates. The model-weight accounting fields are also reported at the
+are never filled from planner estimates. The per-device scheduler fields
+`scheduler_compute_peak_bytes` and `scheduler_capacity_changes` are valid only when
+`scheduler_compute_available` is true and both numeric values are present, non-negative integers.
+The scheduler capacity-change flag is a separate boolean observation. Top-level
+`scheduler_reallocations_same_size` and `scheduler_reallocations_changed_size` are optional
+non-negative integer counters; clients must preserve them as unavailable when absent, null, or
+invalid rather than inventing a zero. A valid explicit zero remains a real reported value. The model-weight accounting fields are also reported at the
 top level of `draft_memory`: `model_source_bytes` is the sum from the model memory breakdown before
 grouping by device, `model_total_bytes` is the grouped sum, `model_unclassified_bytes` counts non-host
 allocations without a backend device owner, and `model_bytes_consistent` reports whether the source and
