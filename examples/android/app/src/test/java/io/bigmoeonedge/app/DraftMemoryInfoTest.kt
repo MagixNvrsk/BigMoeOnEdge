@@ -2,6 +2,7 @@ package io.bigmoeonedge.app
 
 import io.bigmoeonedge.app.engine.DraftMemoryInfo
 import io.bigmoeonedge.app.engine.ServerInfo
+import io.bigmoeonedge.app.text.Words
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -215,6 +216,22 @@ class DraftMemoryInfoTest {
         assertNull(info.modelTotalBytes)
         assertNull(info.modelUnclassifiedBytes)
         assertNull(info.modelBytesConsistent)
+    }
+
+    @Test
+    fun unclassifiedAllocationWarningIsLocalizedAndKeepsItsSizePlaceholder() {
+        Words.setLocale("en")
+        assertEquals(
+            "Unclassified model allocations (review): 25 B",
+            Words.t("draft.memory.modelUnclassified.warning", "size" to "25 B"),
+        )
+
+        Words.setLocale("ru")
+        assertEquals(
+            "Нераспределённые выделения памяти модели (требуют проверки): 25 B",
+            Words.t("draft.memory.modelUnclassified.warning", "size" to "25 B"),
+        )
+        Words.setLocale("en")
     }
 
     @Test
