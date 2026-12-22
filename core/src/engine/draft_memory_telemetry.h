@@ -30,16 +30,35 @@ struct DraftSchedulerBufferHistory {
     size_t peak = 0;
     uint64_t capacity_changes = 0;
 };
-using DraftSchedulerHistory = std::map<ggml_backend_buffer_type_t, DraftSchedulerBufferHistory>;
+struct DraftSchedulerDeviceKey {
+    ggml_backend_dev_t device = nullptr;
+    bool host = false;
+};
+struct DraftSchedulerDeviceKeyLess {
+    bool operator()(const DraftSchedulerDeviceKey & a, const DraftSchedulerDeviceKey & b) const {
+        if (a.host != b.host) return a.host < b.host;
+        return std::less<ggml_backend_dev_t>{}(a.device, b.device);
+    }
+};
+struct DraftSchedulerHistory {
+    std::map<ggml_backend_buffer_type_t, DraftSchedulerBufferHistory> buffers;
+    // Peak is the maximum sum for a device in one observed snapshot, not the sum of
+    // independent per-buffer-type peaks from different moments.
+    std::map<DraftSchedulerDeviceKey, size_t, DraftSchedulerDeviceKeyLess> device_peak;
+    uint64_t reallocations_same_size = 0;
+    uint64_t reallocations_changed_size = 0;
+};
 
 class DraftSchedulerCapacityTracker {
 public:
     // A changed reported capacity is observable; a same-size allocator replacement is not.
-    DraftSchedulerHistory observe(const DraftBufferSizes & current);
+    DraftSchedulerHistory observe(const DraftBufferSizes & current, uint64_t reallocations_same_size,
+                                  uint64_t reallocations_changed_size);
 
 private:
     DraftBufferSizes previous_;
     DraftSchedulerHistory history_;
+    std::map<DraftSchedulerDeviceKey, size_t, DraftSchedulerDeviceKeyLess> device_peak_;
 };
 
 class DraftMemoryTelemetry;
@@ -83,6 +102,8 @@ private:
     };
 
     std::map<DeviceKey, Bytes, DeviceKeyLess> by_device_;
+    uint64_t scheduler_reallocations_same_size_ = 0;
+    uint64_t scheduler_reallocations_changed_size_ = 0;
 };
 
 } // namespace bmoe::detail
