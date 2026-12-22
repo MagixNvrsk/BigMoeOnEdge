@@ -183,9 +183,6 @@ Session::Impl::AskedContexts Session::Impl::ask_contexts(Opening & o, llama_cont
                 if (rows_dev && blocks_on_device && before_b > free_b)
                     (cfg.spec.is_mtp() ? trials.result.head_context_mb : trials.result.drafter_context_mb) =
                         units::to_mib((double) (before_b - free_b));
-                // Exact buffer sizes, separated by the owning backend device. The free-memory delta
-                // above remains a coarse aggregate and is not used to derive these components.
-                log_draft_buffer_allocations(c, dc, draft_kind.is_head());
                 return true;
             }
             log_printf(LogLevel::Warn, "the %s draft did not fit beside the context%s", draft_kind.name().c_str(),
@@ -483,6 +480,9 @@ void Session::Impl::install_abort_callback() {
 bool Session::Impl::init_draft_driver(Opening & o) {
     draft_driver.reset(detail::make_draft_driver(draft_kind, o.cfg.spec, ctx.get(), ctx_dft.get()));
     if (!draft_driver) return o.fail("failed to initialise speculative decoding (" + draft_kind.name() + ")");
+    // The speculative driver may allocate the shared input tensors while it wires the two contexts,
+    // so measure only after it has been created, not immediately after the Draft context opens.
+    log_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head());
     return true;
 }
 
