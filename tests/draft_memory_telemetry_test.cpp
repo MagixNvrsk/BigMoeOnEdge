@@ -290,14 +290,16 @@ int main() {
                 unclassified_result.model_bytes_consistent &&
                 unclassified_result.available && !unclassified_result.input_available &&
                 std::find_if(unclassified_result.devices.begin(), unclassified_result.devices.end(),
-                    [](const auto & row) { return row.device == "unknown" && row.model_bytes == 25; }) !=
+                    [](const auto & row) { return row.device == "unknown" && row.model_bytes == 25 && row.model_available; }) !=
                     unclassified_result.devices.end(),
                 "model-only telemetry remains available without implying input availability, and ownerless non-host buffers stay explicitly unclassified");
     ok &= check(context_result.devices.size() == 2,
                 "context memory components retain separate backend device handles");
     for (const auto & row : context_result.devices) {
-        const bool first_device = row.model_bytes == 1024 && row.kv_state_bytes == 128 && row.compute_bytes == 32;
-        const bool second_device = row.model_bytes == 2048 && row.kv_state_bytes == 256 && row.compute_bytes == 64;
+        const bool first_device = row.model_bytes == 1024 && row.model_available &&
+                                  row.kv_state_bytes == 128 && row.compute_bytes == 32;
+        const bool second_device = row.model_bytes == 2048 && row.model_available &&
+                                   row.kv_state_bytes == 256 && row.compute_bytes == 64;
         ok &= check(first_device || second_device,
                     "model weights, sequence KV/state and scheduler compute remain separate per device");
     }
