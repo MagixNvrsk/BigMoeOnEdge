@@ -81,12 +81,12 @@ int main(int argc, char ** argv) {
 
     // Different prompt lengths create distinct prefill graph widths without replacing the
     // context. Clear only sequence state; the Draft context and its scheduler remain alive.
-    const std::vector<std::string> prompts = {
-        "graph width probe",
-        "graph width probe " + std::string(8, 'x'),
-        "graph width probe " + std::string(32, 'x'),
-        "graph width probe " + std::string(96, 'x'),
-    };
+    std::vector<std::string> prompts = {"graph width probe"};
+    for (const size_t words : {8u, 32u, 96u}) {
+        std::string prompt = "graph width probe";
+        for (size_t i = 0; i < words; ++i) prompt += " reservation";
+        prompts.push_back(std::move(prompt));
+    }
     std::vector<size_t> graph_widths;
     for (const auto & prompt : prompts) {
         const auto tokens = session->tokenize(prompt, false, false);
