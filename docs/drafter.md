@@ -166,8 +166,16 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
   Draft context. In the pinned llama.cpp revision, `llama_context::memory_breakdown()` reads
   `ggml_backend_sched_get_buffer_size()` for each backend and adds those sizes into a map keyed by
   buffer type. Thus backends that use the same buffer type are intentionally coalesced into that
-  buffer type's owning device row; distinct buffer types remain separate. This is a capacity
-  snapshot, not bytes allocated by the latest Draft step, cumulative allocation traffic, or a
+  buffer type's owning device row; distinct buffer types remain separate. The target and Draft
+  do not share this scheduler: each `llama_context` creates and owns its own `ggml_backend_sched_t`
+  through `sched_new()`, and the pinned `llama_context::memory_breakdown()` reports that context's
+  scheduler buffers unconditionally. `ctx_other` is used to expose the target's memory module to a
+  draft-model context; it does not attach the target scheduler to the Draft context. The pinned
+  `llama-context.cpp` and `ggml-backend.cpp` contain no `sched_child` path. Therefore reading
+  `draft->memory_breakdown().compute` measures the Draft context's own scheduler, without omitting
+  a child scheduler or adding the target's scheduler a second time. This conclusion is tied to the
+  pinned llama.cpp revision and must be revisited if its context/scheduler ownership changes.
+  This is a capacity snapshot, not bytes allocated by the latest Draft step, cumulative allocation traffic, or a
   measure of currently live tensors. It can include graph intermediates and backend scratch/workspace.
   The scheduler is reused when its parameters permit, specifically to avoid reallocating its compute
   buffers; a graph with a different shape does not by itself mean the buffer grew. A later reserve or
