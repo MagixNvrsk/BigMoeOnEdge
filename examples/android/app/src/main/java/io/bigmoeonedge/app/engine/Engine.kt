@@ -104,6 +104,9 @@ data class DraftMemoryDeviceInfo(
     val kvStateBytes: Long,
     val computeBytes: Long,
     val inputBytes: Long,
+    val kvStateAvailable: Boolean,
+    val computeAvailable: Boolean,
+    val inputAvailable: Boolean,
     /** dedicated_buffer | host_rows | mixed | unavailable */
     val inputKind: String,
 )
@@ -124,6 +127,9 @@ data class DraftMemoryInfo(
                     kvStateBytes = d.optLong("kv_state_bytes", 0L).coerceAtLeast(0L),
                     computeBytes = d.optLong("compute_bytes", 0L).coerceAtLeast(0L),
                     inputBytes = d.optLong("input_bytes", 0L).coerceAtLeast(0L),
+                    kvStateAvailable = d.optBoolean("kv_state_available", false),
+                    computeAvailable = d.optBoolean("compute_available", false),
+                    inputAvailable = d.optBoolean("input_available", false),
                     inputKind = d.optString("input_kind", "unavailable"),
                 )
             }
