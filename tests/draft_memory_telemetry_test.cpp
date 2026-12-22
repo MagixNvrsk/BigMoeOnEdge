@@ -11,7 +11,7 @@ namespace {
 
 ggml_backend_reg g_registry{};
 ggml_backend_device g_devices[2]{};
-ggml_backend_buffer_type g_buffer_types[3]{};
+ggml_backend_buffer_type g_buffer_types[4]{};
 
 const char * registry_name(ggml_backend_reg_t) {
     return "telemetry-fixture";
@@ -59,7 +59,7 @@ ggml_backend_buffer_type_t device_buffer_type(ggml_backend_dev_t device) {
 
 const char * buffer_type_name(ggml_backend_buffer_type_t buft) {
     const auto index = static_cast<size_t>(reinterpret_cast<uintptr_t>(buft->context));
-    return index == 2 ? "TEST-HOST" : "TEST-ACCEL-BUFT";
+    return index >= 2 ? "TEST-HOST" : "TEST-ACCEL-BUFT";
 }
 
 size_t buffer_type_alignment(ggml_backend_buffer_type_t) {
@@ -67,7 +67,8 @@ size_t buffer_type_alignment(ggml_backend_buffer_type_t) {
 }
 
 bool buffer_type_is_host(ggml_backend_buffer_type_t buft) {
-    return buft->device == nullptr;
+    const auto index = static_cast<size_t>(reinterpret_cast<uintptr_t>(buft->context));
+    return index >= 2;
 }
 
 void initialize_fixture() {
@@ -93,11 +94,13 @@ void initialize_fixture() {
         g_devices[i].context = reinterpret_cast<void *>(static_cast<uintptr_t>(i));
     }
 
-    g_buffer_types[2].iface.get_name = buffer_type_name;
-    g_buffer_types[2].iface.get_alignment = buffer_type_alignment;
-    g_buffer_types[2].iface.is_host = buffer_type_is_host;
-    g_buffer_types[2].device = nullptr;
-    g_buffer_types[2].context = reinterpret_cast<void *>(static_cast<uintptr_t>(2));
+    for (size_t i = 2; i < 4; ++i) {
+        g_buffer_types[i].iface.get_name = buffer_type_name;
+        g_buffer_types[i].iface.get_alignment = buffer_type_alignment;
+        g_buffer_types[i].iface.is_host = buffer_type_is_host;
+        g_buffer_types[i].device = i == 3 ? &g_devices[0] : nullptr;
+        g_buffer_types[i].context = reinterpret_cast<void *>(static_cast<uintptr_t>(i));
+    }
 
     ggml_backend_register(&g_registry);
 }
@@ -117,6 +120,7 @@ int main() {
     ggml_backend_buffer_t first = ggml_backend_buffer_init(&g_buffer_types[0], buffer_iface, nullptr, 128);
     ggml_backend_buffer_t second = ggml_backend_buffer_init(&g_buffer_types[1], buffer_iface, nullptr, 256);
     ggml_backend_buffer_t host = ggml_backend_buffer_init(&g_buffer_types[2], buffer_iface, nullptr, 4);
+    ggml_backend_buffer_t device_host = ggml_backend_buffer_init(&g_buffer_types[3], buffer_iface, nullptr, 16);
 
     bmoe::detail::DraftMemoryTelemetry telemetry;
     telemetry.add(ggml_backend_buffer_get_type(first), ggml_backend_buffer_get_size(first),
@@ -133,6 +137,8 @@ int main() {
 
     telemetry.add(ggml_backend_buffer_get_type(host), ggml_backend_buffer_get_size(host),
                   bmoe::detail::DraftMemoryComponent::KvState);
+    telemetry.add(ggml_backend_buffer_get_type(device_host), 8, bmoe::detail::DraftMemoryComponent::Input,
+                  bmoe::detail::DraftMemoryInputKind::HostRows);
     telemetry.add(nullptr, 0, bmoe::detail::DraftMemoryComponent::Compute);
 
     const bmoe::DraftMemoryMeasurement result = telemetry.finish();
@@ -172,8 +178,9 @@ int main() {
     if (host_row != result.devices.end()) {
         ok &= check(host_row->kv_state_bytes == 4 && host_row->kv_state_available,
                     "host allocation size and availability are preserved");
-        ok &= check(host_row->input_bytes == 0 && !host_row->input_available,
-                    "host input is unavailable when no input slice was observed");
+        ok &= check(host_row->input_bytes == 8 && host_row->input_available &&
+                    host_row->input_kind == "host_rows",
+                    "device-associated host rows are attributed to CPU, not device VRAM");
     }
 
     // A device may receive both a dedicated input allocation and host-row slices over
@@ -205,6 +212,7 @@ int main() {
     ggml_backend_buffer_free(first);
     ggml_backend_buffer_free(second);
     ggml_backend_buffer_free(host);
+    ggml_backend_buffer_free(device_host);
 
     std::printf("%s\n", ok ? "all Draft telemetry backend checks passed" : "FAILED");
     return ok ? 0 : 1;
