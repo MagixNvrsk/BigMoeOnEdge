@@ -80,7 +80,17 @@ are never filled from planner estimates. The per-device scheduler fields
 The scheduler capacity-change flag is a separate boolean observation. Top-level
 `scheduler_reallocations_same_size` and `scheduler_reallocations_changed_size` are optional
 non-negative integer counters; clients must preserve them as unavailable when absent, null, or
-invalid rather than inventing a zero. A valid explicit zero remains a real reported value. The model-weight accounting fields are also reported at the
+invalid rather than inventing a zero. A valid explicit zero remains a real reported value. Each device row also reports `model_bytes` and `model_available` for model-weight
+allocations grouped to that exact backend device (or the `CPU`/`unknown` bucket).
+The per-device availability flag is authoritative: a missing, null, invalid, or unflagged
+byte count is unavailable. A valid zero is available only when its flag is explicitly true.
+The `unknown` row is the non-host allocation bucket without a backend device owner and is
+already included in `model_total_bytes` and `model_unclassified_bytes`; clients must not
+add it again to the top-level totals. Host allocations appear under `CPU`. Device rows
+can also exist because of KV, compute, or scheduler observations, so an unavailable model
+field on such a row does not imply that the device has no other measured memory.
+
+The model-weight accounting fields are also reported at the
 top level of `draft_memory`: `model_source_bytes` is the sum from the model memory breakdown before
 grouping by device, `model_total_bytes` is the grouped sum, `model_unclassified_bytes` counts non-host
 allocations without a backend device owner, and `model_bytes_consistent` reports whether the source and
