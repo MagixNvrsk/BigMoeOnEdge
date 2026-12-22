@@ -1,0 +1,183 @@
+#include "draft_memory_telemetry.h"
+
+#include "ggml-backend-impl.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <string>
+
+namespace {
+
+ggml_backend_reg g_registry{};
+ggml_backend_device g_devices[2]{};
+ggml_backend_buffer_type g_buffer_types[3]{};
+
+const char * registry_name(ggml_backend_reg_t) {
+    return "telemetry-fixture";
+}
+
+size_t registry_device_count(ggml_backend_reg_t) {
+    return 2;
+}
+
+ggml_backend_dev_t registry_device(ggml_backend_reg_t, size_t index) {
+    return index < 2 ? &g_devices[index] : nullptr;
+}
+
+const char * device_name(ggml_backend_dev_t) {
+    // Deliberately collide: display names must never be used as the grouping key.
+    return "TEST-ACCEL";
+}
+
+const char * device_description(ggml_backend_dev_t) {
+    return "Synthetic telemetry-only device";
+}
+
+void device_memory(ggml_backend_dev_t, size_t * free, size_t * total) {
+    if (free) *free = 0;
+    if (total) *total = 0;
+}
+
+ggml_backend_dev_type device_type(ggml_backend_dev_t) {
+    return GGML_BACKEND_DEVICE_TYPE_ACCEL;
+}
+
+void device_props(ggml_backend_dev_t, ggml_backend_dev_props * props) {
+    props->name = "TEST-ACCEL";
+    props->description = "Synthetic telemetry-only device";
+    props->memory_free = 0;
+    props->memory_total = 0;
+    props->type = GGML_BACKEND_DEVICE_TYPE_ACCEL;
+    props->device_id = nullptr;
+}
+
+ggml_backend_buffer_type_t device_buffer_type(ggml_backend_dev_t device) {
+    const auto index = static_cast<size_t>(reinterpret_cast<uintptr_t>(device->context));
+    return index < 2 ? &g_buffer_types[index] : nullptr;
+}
+
+const char * buffer_type_name(ggml_backend_buffer_type_t buft) {
+    const auto index = static_cast<size_t>(reinterpret_cast<uintptr_t>(buft->context));
+    return index == 2 ? "TEST-HOST" : "TEST-ACCEL-BUFT";
+}
+
+size_t buffer_type_alignment(ggml_backend_buffer_type_t) {
+    return 1;
+}
+
+bool buffer_type_is_host(ggml_backend_buffer_type_t buft) {
+    return buft->device == nullptr;
+}
+
+void initialize_fixture() {
+    g_registry.api_version = GGML_BACKEND_API_VERSION;
+    g_registry.iface.get_name = registry_name;
+    g_registry.iface.get_device_count = registry_device_count;
+    g_registry.iface.get_device = registry_device;
+
+    for (size_t i = 0; i < 2; ++i) {
+        g_buffer_types[i].iface.get_name = buffer_type_name;
+        g_buffer_types[i].iface.get_alignment = buffer_type_alignment;
+        g_buffer_types[i].iface.is_host = buffer_type_is_host;
+        g_buffer_types[i].device = &g_devices[i];
+        g_buffer_types[i].context = reinterpret_cast<void *>(static_cast<uintptr_t>(i));
+
+        g_devices[i].iface.get_name = device_name;
+        g_devices[i].iface.get_description = device_description;
+        g_devices[i].iface.get_memory = device_memory;
+        g_devices[i].iface.get_type = device_type;
+        g_devices[i].iface.get_props = device_props;
+        g_devices[i].iface.get_buffer_type = device_buffer_type;
+        g_devices[i].reg = &g_registry;
+        g_devices[i].context = reinterpret_cast<void *>(static_cast<uintptr_t>(i));
+    }
+
+    g_buffer_types[2].iface.get_name = buffer_type_name;
+    g_buffer_types[2].iface.get_alignment = buffer_type_alignment;
+    g_buffer_types[2].iface.is_host = buffer_type_is_host;
+    g_buffer_types[2].device = nullptr;
+    g_buffer_types[2].context = reinterpret_cast<void *>(static_cast<uintptr_t>(2));
+
+    ggml_backend_register(&g_registry);
+}
+
+bool check(bool condition, const char * message) {
+    if (!condition) std::fprintf(stderr, "FAIL: %s\n", message);
+    return condition;
+}
+
+} // namespace
+
+int main() {
+    initialize_fixture();
+
+    bool ok = true;
+    ggml_backend_buffer_i buffer_iface{};
+    ggml_backend_buffer_t first = ggml_backend_buffer_init(&g_buffer_types[0], buffer_iface, nullptr, 128);
+    ggml_backend_buffer_t second = ggml_backend_buffer_init(&g_buffer_types[1], buffer_iface, nullptr, 256);
+    ggml_backend_buffer_t host = ggml_backend_buffer_init(&g_buffer_types[2], buffer_iface, nullptr, 4);
+
+    bmoe::detail::DraftMemoryTelemetry telemetry;
+    telemetry.add(ggml_backend_buffer_get_type(first), ggml_backend_buffer_get_size(first),
+                  bmoe::detail::DraftMemoryComponent::KvState);
+    telemetry.add(ggml_backend_buffer_get_type(first), 32, bmoe::detail::DraftMemoryComponent::Compute);
+    telemetry.add(ggml_backend_buffer_get_type(first), 16, bmoe::detail::DraftMemoryComponent::Input,
+                  bmoe::detail::DraftMemoryInputKind::DedicatedBuffer);
+
+    telemetry.add(ggml_backend_buffer_get_type(second), ggml_backend_buffer_get_size(second),
+                  bmoe::detail::DraftMemoryComponent::KvState);
+    telemetry.add(ggml_backend_buffer_get_type(second), 64, bmoe::detail::DraftMemoryComponent::Compute);
+    telemetry.add(ggml_backend_buffer_get_type(second), 8, bmoe::detail::DraftMemoryComponent::Input,
+                  bmoe::detail::DraftMemoryInputKind::HostRows);
+
+    telemetry.add(ggml_backend_buffer_get_type(host), ggml_backend_buffer_get_size(host),
+                  bmoe::detail::DraftMemoryComponent::KvState);
+    telemetry.add(&g_buffer_types[0], 0, bmoe::detail::DraftMemoryComponent::Compute);
+
+    const bmoe::DraftMemoryMeasurement result = telemetry.finish();
+    ok &= check(ggml_backend_dev_count() >= 2, "both synthetic devices are registered with ggml");
+    ok &= check(result.available && result.input_available, "measured components are available");
+    ok &= check(result.devices.size() == 3, "two device handles and the host bucket remain separate");
+
+    const auto find_device = [&](const std::string & prefix) {
+        return std::find_if(result.devices.begin(), result.devices.end(), [&](const auto & item) {
+            return item.device.rfind(prefix, 0) == 0;
+        });
+    };
+    const auto first_row = find_device("TEST-ACCEL [telemetry-fixture #");
+    const auto second_row = std::find_if(result.devices.begin(), result.devices.end(), [&](const auto & item) {
+        return item.device.rfind("TEST-ACCEL [telemetry-fixture #", 0) == 0 && &item !=
+               (first_row == result.devices.end() ? nullptr : &*first_row);
+    });
+    const auto host_row = find_device("CPU");
+
+    ok &= check(first_row != result.devices.end(), "first same-named accelerator has a telemetry row");
+    ok &= check(second_row != result.devices.end(), "second same-named accelerator has a separate telemetry row");
+    ok &= check(host_row != result.devices.end(), "ownerless host buffer is attributed to CPU");
+    if (first_row != result.devices.end() && second_row != result.devices.end()) {
+        ok &= check(first_row->device != second_row->device, "same display names receive distinct registry-index labels");
+        const bool first_sizes = (first_row->kv_state_bytes == 128 && first_row->compute_bytes == 32 &&
+                                  first_row->input_bytes == 16 && first_row->input_kind == "dedicated_buffer") ||
+                                 (first_row->kv_state_bytes == 256 && first_row->compute_bytes == 64 &&
+                                  first_row->input_bytes == 8 && first_row->input_kind == "host_rows");
+        ok &= check(first_sizes, "per-device component byte counts remain attached to their owning handle");
+        const bool second_sizes = (second_row->kv_state_bytes == 128 && second_row->compute_bytes == 32 &&
+                                   second_row->input_bytes == 16 && second_row->input_kind == "dedicated_buffer") ||
+                                  (second_row->kv_state_bytes == 256 && second_row->compute_bytes == 64 &&
+                                   second_row->input_bytes == 8 && second_row->input_kind == "host_rows");
+        ok &= check(second_sizes, "the other device retains its own component byte counts");
+    }
+    if (host_row != result.devices.end()) {
+        ok &= check(host_row->kv_state_bytes == 4 && host_row->kv_state_available,
+                    "host allocation size and availability are preserved");
+        ok &= check(host_row->input_bytes == 0 && !host_row->input_available,
+                    "host input is unavailable when no input slice was observed");
+    }
+
+    ggml_backend_buffer_free(first);
+    ggml_backend_buffer_free(second);
+    ggml_backend_buffer_free(host);
+
+    std::printf("%s\n", ok ? "all Draft telemetry backend checks passed" : "FAILED");
+    return ok ? 0 : 1;
+}
