@@ -186,7 +186,10 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
   come from the scheduler's reallocation callback; llama.cpp deliberately excludes reallocations
   caused only by backend-assignment changes. They are actual scheduler graph-reallocation events,
   not inferred from capacity deltas. The counters are lifetime totals and are not reset by
-  `llama_perf_context_reset()`. Thus a same-size graph reallocation can be reported even when
+  `llama_perf_context_reset()`. In the pinned upstream llama.cpp revision
+  [135fff3b](https://github.com/Helldez/llama.cpp/blob/135fff3b15d93a69d8a029bcc22cf2455f58918e/src/llama-context.cpp),
+  the context callback increments these counters only after a scheduler reallocation and ignores
+  backend-assignment-only changes. Thus a same-size graph reallocation can be reported even when
   capacity is unchanged, while a changed capacity without a callback remains visible only as a
   capacity change.
 
