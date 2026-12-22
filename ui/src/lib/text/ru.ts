@@ -17,6 +17,17 @@ export const ru = {
   'nav.models': 'Модели',
   'nav.settings': 'Настройки',
 
+  'draft.memory.title': 'Память спекулятивного декодирования',
+  'draft.memory.actual': 'Фактические буферы во время работы, измеренные отдельно для каждого устройства. Это не оценки планировщика.',
+  'draft.memory.kv': 'KV-кэш и состояние: {size}',
+  'draft.memory.compute': 'Вычислительные буферы: {size}',
+  'draft.memory.input': 'Входные буферы: {size} ({kind})',
+  'draft.memory.inputUnavailable': 'Входные буферы: бэкенд не предоставляет измерение',
+  'draft.memory.inputKind.dedicated_buffer': 'отдельное выделение памяти',
+  'draft.memory.inputKind.host_rows': 'входные данные в памяти хоста',
+  'draft.memory.inputKind.mixed': 'отдельная память и данные хоста',
+  'draft.memory.inputKind.unavailable': 'недоступно',
+
   'settings.appearance': 'Внешний вид',
   'settings.theme': 'Тема оформления',
   'settings.theme.help': 'Выберите оформление приложения. При системной теме приложение автоматически переключается между светлым ({light}) и тёмным ({dark}) режимами вслед за Android.',
