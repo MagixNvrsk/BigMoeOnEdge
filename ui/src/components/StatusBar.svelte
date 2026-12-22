@@ -12,10 +12,12 @@
   import { href } from '../lib/route';
   import { server } from '../stores/server.svelte';
   import { t } from '../lib/text';
+  import { formatBytes } from '../lib/format';
   import { clock } from '../stores/clock.svelte';
 
   let info = $derived(server.info);
   let ctx = $derived(contextAdvice(info?.model, server.params));
+  let draftMemory = $derived(info?.state === 'ready' && info.draft_memory?.available ? info.draft_memory : null);
   let dismissed = $state(dismissedContextWarning());
   // A load's seconds, so a long one reads as progress rather than a hang: counted from what the
   // server reported and when (the store's), so leaving a screen does not restart the count. This
@@ -78,6 +80,25 @@
       <button type="button" class="button small" disabled={stopping} onclick={stop}>{t('composer.stop')}</button>
     </p>
   {/if}
+  {#if draftMemory}
+    <details class="draft-memory banner info">
+      <summary>{t('draft.memory.title')}</summary>
+      <p>{t('draft.memory.actual')}</p>
+      {#each draftMemory.devices as device (device.device)}
+        <section class="device">
+          <strong>{device.device}</strong>
+          <span>{t('draft.memory.kv', { size: formatBytes(device.kv_state_bytes) })}</span>
+          <span>{t('draft.memory.compute', { size: formatBytes(device.compute_bytes) })}</span>
+          {#if draftMemory.input_available && device.input_kind !== 'unavailable'}
+            {@const kind = ['dedicated_buffer', 'host_rows', 'mixed'].includes(device.input_kind) ? device.input_kind : 'unavailable'}
+            <span>{t('draft.memory.input', { size: formatBytes(device.input_bytes), kind: t('draft.memory.inputKind.' + kind) })}</span>
+          {:else}
+            <span>{t('draft.memory.inputUnavailable')}</span>
+          {/if}
+        </section>
+      {/each}
+    </details>
+  {/if}
   {#if ctx?.warn && ctx.dismissKey !== dismissed}
     <p class="banner warn ctx">
       <Icon name="info" size={16} />
@@ -100,6 +121,10 @@
     flex: 1;
     min-width: 12rem;
   }
+  .draft-memory { display: block; }
+  .draft-memory summary { cursor: pointer; font-weight: 600; }
+  .draft-memory p { margin: var(--s2) 0; }
+  .draft-memory .device { display: grid; gap: var(--s1); margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); }
   .spin {
     width: 1rem;
     height: 1rem;
