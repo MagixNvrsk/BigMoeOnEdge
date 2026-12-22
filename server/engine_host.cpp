@@ -500,7 +500,8 @@ json EngineHost::info() const {
         const DraftMemoryMeasurement draft = session_->draft_memory();
         json devices = json::array();
         for (const auto & d : draft.devices) {
-            devices.push_back({{"device", d.device}, {"kv_state_bytes", d.kv_state_bytes},
+            devices.push_back({{"device", d.device}, {"model_bytes", d.model_bytes}, {"model_available", d.model_available},
+                               {"kv_state_bytes", d.kv_state_bytes},
                                {"compute_bytes", d.compute_bytes}, {"scheduler_compute_peak_bytes", d.scheduler_compute_peak_bytes},
                                {"scheduler_capacity_changes", d.scheduler_capacity_changes}, {"input_bytes", d.input_bytes},
                                {"kv_state_available", d.kv_state_available},
