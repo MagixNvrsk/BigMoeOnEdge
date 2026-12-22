@@ -229,6 +229,9 @@ class SseParserTest {
         assertTrue(!isCurrentParamsRequest(5L, 6L, 9L, 9L, 13L, 13L))
         assertTrue(!isCurrentParamsRequest(5L, 5L, 9L, 10L, 13L, 13L))
 
+        // A session transition and a config event together invalidate the same response.
+        assertTrue(!isCurrentParamsRequest(5L, 6L, 10L, 10L, 13L, 14L))
+
         // Only a response matching all three generations may be published.
         assertTrue(isCurrentParamsRequest(5L, 5L, 10L, 10L, 13L, 13L))
     }
