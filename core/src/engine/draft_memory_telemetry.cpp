@@ -88,6 +88,7 @@ void DraftMemoryTelemetry::add_scheduler_history(const DraftSchedulerHistory & h
             key.device = key.host ? nullptr : ggml_backend_buft_get_device(buft);
         }
         Bytes & entry = by_device_[key];
+        entry.scheduler_compute_observed = true;
         entry.scheduler_capacity_changes += state.capacity_changes;
     }
     for (const auto & [key, peak] : history.device_peak) {
@@ -125,6 +126,7 @@ void DraftMemoryTelemetry::add(ggml_backend_buffer_type_t buft, size_t bytes,
 
 DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
     DraftMemoryMeasurement result;
+    result.available = scheduler_reallocations_same_size_ > 0 || scheduler_reallocations_changed_size_ > 0;
     result.scheduler_reallocations_same_size = scheduler_reallocations_same_size_;
     result.scheduler_reallocations_changed_size = scheduler_reallocations_changed_size_;
     for (const auto & [key, bytes] : by_device_) {
@@ -138,6 +140,7 @@ DraftMemoryMeasurement DraftMemoryTelemetry::finish() const {
         item.input_bytes = bytes.input;
         item.kv_state_available = bytes.kv_state > 0;
         item.compute_available = bytes.compute > 0;
+        item.scheduler_compute_available = bytes.scheduler_compute_observed;
         item.input_available = bytes.input > 0 && (bytes.dedicated_input || bytes.host_rows_input);
         result.available = result.available || item.kv_state_available || item.compute_available || item.input_available ||
                            item.scheduler_compute_peak_bytes > 0 || item.scheduler_capacity_changed ||
