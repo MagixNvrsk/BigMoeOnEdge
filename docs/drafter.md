@@ -152,8 +152,8 @@ separately displayed `draft model` ledger row currently represents known draft w
 The capacity fitter's context and compute rows remain authoritative for allocations already
 included in its projection. The planner does not currently receive allocator-level, per-device
 measurements for the draft context, so splitting that allowance into visible KV and compute rows
-would turn proxies into apparently exact figures. The session loader now reads the pinned llama.cpp context internals after a successful Draft
-context open and logs the actual backing-buffer sizes per owning backend device:
+would turn proxies into apparently exact figures. After the speculative driver has wired both contexts (and any shared input tensors), the session
+loader reads the pinned llama.cpp context interface and logs the actual backing-buffer sizes per owning backend device:
 
 - **KV/state** comes from the Draft context memory object's buffer breakdown. It is an allocated
   memory-object size, not token occupancy; architectures with recurrent state may include that state
