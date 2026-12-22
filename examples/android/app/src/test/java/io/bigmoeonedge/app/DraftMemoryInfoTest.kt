@@ -175,7 +175,7 @@ class DraftMemoryInfoTest {
 
         assertNotNull(info)
         assertNull(info!!.modelSourceBytes)
-        assertEquals(0L, info.modelTotalBytes)
+        assertNull(info.modelTotalBytes)
         assertNull(info.modelUnclassifiedBytes)
         assertNull(info.modelBytesConsistent)
     }
