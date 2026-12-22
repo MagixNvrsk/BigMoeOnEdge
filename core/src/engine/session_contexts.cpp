@@ -28,9 +28,8 @@ void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry &
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
-// keep either buffer on a device or fall back to host memory. Inspect both contexts: dedicated
-// tensors may be shared, while host-row slices belong to each context's own output arena.
-// The speculative driver stores the rows consumed by Draft in the target context:
+// keep the target-owned input buffer on a device or fall back to host memory. The speculative
+// driver stores the rows consumed by Draft in the target context:
 // DFlash enables target layer-input extraction there, and MTP enables target h_nextn rows
 // there before setting the Draft context's ctx_state_src to the target. The Draft context's
 // own output rows are not Draft input and must not be charged here.
