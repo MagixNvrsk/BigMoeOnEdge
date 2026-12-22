@@ -11,7 +11,7 @@ namespace {
 
 ggml_backend_reg g_registry{};
 ggml_backend_device g_devices[2]{};
-ggml_backend_buffer_type g_buffer_types[4]{};
+ggml_backend_buffer_type g_buffer_types[5]{};
 
 const char * registry_name(ggml_backend_reg_t) {
     return "telemetry-fixture";
@@ -59,7 +59,7 @@ ggml_backend_buffer_type_t device_buffer_type(ggml_backend_dev_t device) {
 
 const char * buffer_type_name(ggml_backend_buffer_type_t buft) {
     const auto index = static_cast<size_t>(reinterpret_cast<uintptr_t>(buft->context));
-    return index >= 2 ? "TEST-HOST" : "TEST-ACCEL-BUFT";
+    return index == 2 || index == 3 ? "TEST-HOST" : "TEST-ACCEL-BUFT";
 }
 
 size_t buffer_type_alignment(ggml_backend_buffer_type_t) {
@@ -68,7 +68,7 @@ size_t buffer_type_alignment(ggml_backend_buffer_type_t) {
 
 bool buffer_type_is_host(ggml_backend_buffer_type_t buft) {
     const auto index = static_cast<size_t>(reinterpret_cast<uintptr_t>(buft->context));
-    return index >= 2;
+    return index == 2 || index == 3;
 }
 
 void initialize_fixture() {
@@ -101,6 +101,13 @@ void initialize_fixture() {
         g_buffer_types[i].device = i == 3 ? &g_devices[0] : nullptr;
         g_buffer_types[i].context = reinterpret_cast<void *>(static_cast<uintptr_t>(i));
     }
+    // A second distinct buffer type owned by device 0 lets the fixture catch the invalid
+    // sum-of-independent-type-peaks (48 + 64) versus peak-of-device-snapshot (96).
+    g_buffer_types[4].iface.get_name = buffer_type_name;
+    g_buffer_types[4].iface.get_alignment = buffer_type_alignment;
+    g_buffer_types[4].iface.is_host = buffer_type_is_host;
+    g_buffer_types[4].device = &g_devices[0];
+    g_buffer_types[4].context = reinterpret_cast<void *>(static_cast<uintptr_t>(4));
 
     ggml_backend_register(&g_registry);
 }
@@ -158,43 +165,58 @@ int main() {
     scheduler_compute[&g_buffer_types[1]] += 24;
     bmoe::detail::add_draft_context_memory(sequence_memory, scheduler_compute, context_components);
     bmoe::detail::DraftSchedulerCapacityTracker scheduler_tracker;
-    const auto first_history = scheduler_tracker.observe(scheduler_compute);
-    ok &= check(first_history.at(&g_buffer_types[0]).current == 32 &&
-                first_history.at(&g_buffer_types[0]).peak == 32 &&
-                first_history.at(&g_buffer_types[0]).capacity_changes == 0,
-                "the first scheduler observation establishes current and peak capacity without a resize");
-    bmoe::detail::DraftBufferSizes resized_scheduler = scheduler_compute;
+    bmoe::detail::DraftBufferSizes scheduler_snapshot = scheduler_compute;
+    scheduler_snapshot[&g_buffer_types[4]] = 64; // same owning device as buffer type 0
+    const auto first_history = scheduler_tracker.observe(scheduler_snapshot, 0, 0);
+    ok &= check(first_history.buffers.at(&g_buffer_types[0]).current == 32 &&
+                first_history.buffers.at(&g_buffer_types[0]).peak == 32 &&
+                first_history.buffers.at(&g_buffer_types[0]).capacity_changes == 0,
+                "the first scheduler observation establishes a baseline without counting a resize");
+
+    bmoe::detail::DraftBufferSizes resized_scheduler = scheduler_snapshot;
     resized_scheduler[&g_buffer_types[0]] = 48;
-    resized_scheduler[&g_buffer_types[1]] = 64;
-    const auto resized_history = scheduler_tracker.observe(resized_scheduler);
-    ok &= check(resized_history.at(&g_buffer_types[0]).current == 48 &&
-                resized_history.at(&g_buffer_types[0]).peak == 48 &&
-                resized_history.at(&g_buffer_types[0]).capacity_changes == 1,
-                "a changed buffer capacity updates current, peak and resize count");
-    bmoe::detail::DraftBufferSizes reused_scheduler = resized_scheduler;
-    const auto reused_history = scheduler_tracker.observe(reused_scheduler);
-    ok &= check(reused_history.at(&g_buffer_types[0]).capacity_changes == 1 &&
-                reused_history.at(&g_buffer_types[0]).current == 48,
-                "reusing an unchanged scheduler capacity does not invent a resize");
+    resized_scheduler[&g_buffer_types[4]] = 8;
+    const auto resized_history = scheduler_tracker.observe(resized_scheduler, 1, 0);
+    ok &= check(resized_history.buffers.at(&g_buffer_types[0]).current == 48 &&
+                resized_history.buffers.at(&g_buffer_types[0]).peak == 48 &&
+                resized_history.buffers.at(&g_buffer_types[0]).capacity_changes == 1 &&
+                resized_history.reallocations_same_size == 1,
+                "a capacity transition and llama.cpp same-size reallocation counter are retained");
+
+    const auto reused_history = scheduler_tracker.observe(resized_scheduler, 1, 0);
+    ok &= check(reused_history.buffers.at(&g_buffer_types[0]).capacity_changes == 1 &&
+                reused_history.reallocations_same_size == 1,
+                "reusing unchanged scheduler capacities does not invent a resize or realloc");
+
     bmoe::detail::DraftBufferSizes shrunk_scheduler;
     shrunk_scheduler[&g_buffer_types[0]] = 16;
-    const auto shrunk_history = scheduler_tracker.observe(shrunk_scheduler);
-    ok &= check(shrunk_history.at(&g_buffer_types[0]).current == 16 &&
-                shrunk_history.at(&g_buffer_types[0]).peak == 48 &&
-                shrunk_history.at(&g_buffer_types[0]).capacity_changes == 2 &&
-                shrunk_history.at(&g_buffer_types[1]).current == 0 &&
-                shrunk_history.at(&g_buffer_types[1]).capacity_changes == 1,
-                "shrink and disappearance update current while preserving the historical peak");
+    const auto shrunk_history = scheduler_tracker.observe(shrunk_scheduler, 1, 1);
+    ok &= check(shrunk_history.buffers.at(&g_buffer_types[0]).current == 16 &&
+                shrunk_history.buffers.at(&g_buffer_types[0]).peak == 48 &&
+                shrunk_history.buffers.at(&g_buffer_types[0]).capacity_changes == 2 &&
+                shrunk_history.buffers.at(&g_buffer_types[1]).current == 0 &&
+                shrunk_history.buffers.at(&g_buffer_types[1]).capacity_changes == 1 &&
+                shrunk_history.reallocations_same_size == 1 &&
+                shrunk_history.reallocations_changed_size == 1,
+                "shrink, disappearance and both upstream realloc counters remain distinct");
+
     bmoe::detail::DraftMemoryTelemetry history_telemetry;
     history_telemetry.add(&g_buffer_types[0], 16, bmoe::detail::DraftMemoryComponent::Compute);
     history_telemetry.add_scheduler_history(shrunk_history);
     const auto history_result = history_telemetry.finish();
-    ok &= check(history_result.devices.size() == 1 &&
-                history_result.devices[0].compute_bytes == 16 &&
-                history_result.devices[0].scheduler_compute_peak_bytes == 48 &&
-                history_result.devices[0].scheduler_capacity_changes == 2 &&
-                history_result.devices[0].scheduler_capacity_changed,
-                "device telemetry exposes current capacity, peak and observed capacity changes");
+    const auto history_device0 = std::find_if(history_result.devices.begin(), history_result.devices.end(),
+        [](const auto & row) { return row.device.rfind("TEST-ACCEL [telemetry-fixture #", 0) == 0 &&
+                                     row.scheduler_compute_peak_bytes == 96; });
+    const auto history_cpu = std::find_if(history_result.devices.begin(), history_result.devices.end(),
+        [](const auto & row) { return row.device == "CPU"; });
+    ok &= check(history_device0 != history_result.devices.end() &&
+                history_device0->compute_bytes == 16 &&
+                history_device0->scheduler_capacity_changes == 4 &&
+                history_device0->scheduler_capacity_changed,
+                "device peak is the maximum sum from one snapshot, not the sum of per-type peaks");
+    ok &= check(history_result.scheduler_reallocations_same_size == 1 &&
+                history_result.scheduler_reallocations_changed_size == 1,
+                "measurement exposes actual same-size and changed-size scheduler reallocations");
 
     const auto context_result = context_components.finish();
     ok &= check(context_result.devices.size() == 2,
