@@ -3,6 +3,10 @@ package io.bigmoeonedge.app
 import io.bigmoeonedge.app.engine.SseEvent
 import io.bigmoeonedge.app.engine.SseParser
 import io.bigmoeonedge.app.engine.ServerInfo
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.MutableStateFlow
+import io.bigmoeonedge.app.engine.withServerInfoSnapshot
+import io.bigmoeonedge.app.engine.EngineUi
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
