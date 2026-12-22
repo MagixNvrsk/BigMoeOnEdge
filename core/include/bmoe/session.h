@@ -21,6 +21,7 @@
 #include "bmoe/runtime.h"
 
 #include <atomic>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
