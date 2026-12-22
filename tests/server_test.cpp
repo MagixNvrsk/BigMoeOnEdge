@@ -2729,6 +2729,27 @@ static void plan_view_tests() {
     check(d && (*d)["status"] == "unusable" && (*d)["why"] == "the probe ended without an answer" &&
               (*d)["why_code"] == "unusable_reason",
           "plan view: a device that died says why");
+
+    // Companion files are separate ledger rows on the first device.
+    Plan companions = dp;
+    companions.placement.device_beside_bytes = 300;
+    companions.placement.device_projector_bytes = 180;
+    companions.placement.device_adapter_bytes = 120;
+    companions.placement.device_memory_breakdown_exact = true;
+    companions.placement.projected_devices = {"CUDA0"};
+    companions.placement.projected_model_bytes = {700};
+    companions.placement.projected_context_bytes = {80};
+    companions.placement.projected_compute_bytes = {40};
+    const json companion_pool = plan_view(desk, companions)["memory"]["pools"][1];
+    check(companion_pool["rows"].size() == 4 &&
+              companion_pool["rows"][0]["name"] == "layers" &&
+              companion_pool["rows"][0]["bytes"] == 700 &&
+              companion_pool["rows"][1]["name"] == "projector" &&
+              companion_pool["rows"][1]["bytes"] == 180 &&
+              companion_pool["rows"][2]["name"] == "LoRA adapter" &&
+              companion_pool["rows"][2]["bytes"] == 120 &&
+              companion_pool["held_bytes"] == 1140,
+          "plan view: projector and LoRA allocations have distinct device rows");
     const json * du = device_named(v, "GPU3");
     check(du && (*du)["why_code"] == "unusable_probe", "plan view: an empty probe failure has its own code");
     const json * um = device_named(v, "GPU4");
