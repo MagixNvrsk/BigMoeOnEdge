@@ -16,6 +16,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <set>
 #include <string>
 
 namespace {
@@ -109,15 +110,24 @@ int main(int argc, char ** argv) {
                   std::to_string(memory.devices.size()) + " devices");
             bool has_cpu = false;
             bool availability_consistent = true;
+            bool input_available_consistent = false;
+            std::set<std::string> devices;
             for (const bmoe::DraftMemoryDevice & device : memory.devices) {
                 has_cpu = has_cpu || device.device == "CPU";
                 availability_consistent = availability_consistent &&
                     (!device.kv_state_available || device.kv_state_bytes > 0) &&
                     (!device.compute_available || device.compute_bytes > 0) &&
-                    (!device.input_available || device.input_bytes > 0);
+                    (!device.input_available || device.input_bytes > 0) &&
+                    (device.input_available == (device.input_kind != "unavailable"));
+                input_available_consistent = input_available_consistent || device.input_available;
+                devices.insert(device.device);
             }
             check(has_cpu, "host-backed Draft allocations are attributed to CPU");
-            check(availability_consistent, "available Draft components always carry nonzero measured bytes");
+            check(availability_consistent, "available Draft components carry nonzero bytes and input kind agrees");
+            check(devices.size() == memory.devices.size(),
+                  "per-device Draft allocations are not merged under duplicate device labels");
+            check(memory.input_available == input_available_consistent,
+                  "session input availability agrees with per-device measurements");
 
             // The same turn again: the draft context and the target were both rewound at the end of
             // the first, so the second starts from the same state and takes the same steps.
