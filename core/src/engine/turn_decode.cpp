@@ -221,6 +221,7 @@ bool Session::Impl::Turn::draft(Step & s) {
         return true;
     }
     const auto d0 = clock_t_::now();
+    double telemetry_seconds = 0.0;
     const uint64_t db0 = moe.enabled ? im.source.stats().read_bytes : 0;
     im.draft_buf.clear();
     if (driver_on) {
@@ -232,7 +233,9 @@ bool Session::Impl::Turn::draft(Step & s) {
         dp.prompt = &mtp_ctx;
         dp.result = &im.draft_buf;
         common_speculative_draft(im.draft_driver.get());
-        im.refresh_draft_memory(); // Observe scheduler capacity after this graph, outside its timed work.
+        const auto telemetry0 = clock_t_::now();
+        im.refresh_draft_memory();
+        telemetry_seconds += clock::seconds_since(telemetry0); // Do not bill observation to Draft compute.
         if ((int) im.draft_buf.size() > room) im.draft_buf.resize((size_t) room);
         s.n_draft = (int) im.draft_buf.size();
 
@@ -254,7 +257,7 @@ bool Session::Impl::Turn::draft(Step & s) {
     }
     im.mtp_drafted += s.n_draft;
     if (s.n_draft > 0) ++im.drafted_steps;
-    s.draft_s += clock::seconds_since(d0);
+    s.draft_s += std::max(0.0, clock::seconds_since(d0) - telemetry_seconds);
     if (moe.enabled) im.mtp_draft_read_bytes += im.source.stats().read_bytes - db0;
     return true;
 }
@@ -376,8 +379,9 @@ bool Session::Impl::Turn::accept(Step & s) {
         batch_fill(im.mtp_batch, verify_toks.data(), 1 + s.n_acc, n_past, /*all_logits*/ false);
         if (!common_speculative_process(im.draft_driver.get(), to_common_batch(im.mtp_batch)))
             return fail(RunError::Failed, "the draft context failed to process the verify batch");
+        const double process_seconds = clock::seconds_since(p0);
         im.refresh_draft_memory(); // Catch-up may reserve a different graph workspace too.
-        s.draft_s += clock::seconds_since(p0);
+        s.draft_s += process_seconds;
         if (moe.enabled) im.mtp_draft_read_bytes += im.source.stats().read_bytes - pb0;
     }
     im.mtp_draft_seconds += s.draft_s;
