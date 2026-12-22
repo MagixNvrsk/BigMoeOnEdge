@@ -25,6 +25,23 @@ enum class DraftMemoryInputKind {
 
 using DraftBufferSizes = std::map<ggml_backend_buffer_type_t, size_t>;
 
+struct DraftSchedulerBufferHistory {
+    size_t current = 0;
+    size_t peak = 0;
+    uint64_t capacity_changes = 0;
+};
+using DraftSchedulerHistory = std::map<ggml_backend_buffer_type_t, DraftSchedulerBufferHistory>;
+
+class DraftSchedulerCapacityTracker {
+public:
+    // A changed reported capacity is observable; a same-size allocator replacement is not.
+    DraftSchedulerHistory observe(const DraftBufferSizes & current);
+
+private:
+    DraftBufferSizes previous_;
+    DraftSchedulerHistory history_;
+};
+
 class DraftMemoryTelemetry;
 
 // Keep the source-to-component mapping in one testable place. Both maps are one current snapshot
@@ -39,6 +56,7 @@ class DraftMemoryTelemetry {
 public:
     void add(ggml_backend_buffer_type_t buft, size_t bytes, DraftMemoryComponent component,
              DraftMemoryInputKind input_kind = DraftMemoryInputKind::None);
+    void add_scheduler_history(const DraftSchedulerHistory & history);
     DraftMemoryMeasurement finish() const;
 
 private:
@@ -57,6 +75,8 @@ private:
     struct Bytes {
         uint64_t kv_state = 0;
         uint64_t compute = 0;
+        uint64_t scheduler_peak = 0;
+        uint64_t scheduler_capacity_changes = 0;
         uint64_t input = 0;
         bool dedicated_input = false;
         bool host_rows_input = false;
