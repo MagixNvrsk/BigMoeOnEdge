@@ -49,6 +49,7 @@ export const en = {
   // Actual Draft runtime allocations, deliberately separate from planner estimates.
   'draft.memory.title': 'Speculative decoding memory',
   'draft.memory.actual': 'Runtime accounting by device. Scheduler capacity provenance is shown separately; these are not planner estimates.',
+  'draft.memory.modelUnclassified.warning': 'Unclassified model allocations (review): {size}',
   'draft.memory.source': 'Scheduler capacity source: {source}',
   'draft.memory.source.allocated_buffers': 'allocator-backed buffers',
   'draft.memory.source.expected_no_alloc': 'expected graph size (no_alloc; not allocated memory)',
