@@ -108,6 +108,17 @@ target_include_directories(bmoe_draft_memory_telemetry_test PRIVATE
 )
 add_test(NAME draft_memory_telemetry COMMAND bmoe_draft_memory_telemetry_test)
 
+# Opt-in hardware smoke test: allocate real backend buffers on two physical GPU devices and
+# pass their actual buffer types/sizes through the production Draft ownership aggregator. This
+# deliberately does not pretend to exercise llama_context's scheduler; that needs a real target +
+# Draft model session and is a separate, model-backed integration test. Ordinary CI skips unless
+# explicitly enabled on a machine with two GPU/IGPU devices.
+add_executable(bmoe_draft_memory_hardware_probe draft_memory_hardware_probe.cpp)
+target_link_libraries(bmoe_draft_memory_hardware_probe PRIVATE bmoe_core)
+target_include_directories(bmoe_draft_memory_hardware_probe PRIVATE ${CMAKE_SOURCE_DIR}/core/src/engine)
+add_test(NAME draft_memory_hardware_probe COMMAND bmoe_draft_memory_hardware_probe)
+set_tests_properties(draft_memory_hardware_probe PROPERTIES SKIP_RETURN_CODE 77)
+
 add_executable(bmoe_lora_session_test lora_session_test.cpp)
 target_link_libraries(bmoe_lora_session_test PRIVATE bmoe_core)
 
