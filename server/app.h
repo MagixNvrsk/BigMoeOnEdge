@@ -59,6 +59,7 @@ struct App {
     // arriving after cancel captures the new epoch and may proceed normally.
     std::atomic<uint64_t> load_epoch{0};
     std::atomic<bool> unloading{false};
+    std::mutex unload_m;
     PlanOutcome last_plan;
     // The plan the loaded model runs with, made on a quiet machine by the last auto load. Kept apart
     // from last_plan: a plan measured by hand with that model resident is a different, pessimistic
