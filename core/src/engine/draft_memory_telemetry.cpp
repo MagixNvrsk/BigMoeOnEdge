@@ -27,6 +27,17 @@ std::string device_label(ggml_backend_dev_t device, bool host) {
 
 } // namespace
 
+void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
+                              const DraftBufferSizes & scheduler_compute,
+                              DraftMemoryTelemetry & telemetry) {
+    for (const auto & [buft, bytes] : sequence_memory) {
+        telemetry.add(buft, bytes, DraftMemoryComponent::KvState);
+    }
+    for (const auto & [buft, bytes] : scheduler_compute) {
+        telemetry.add(buft, bytes, DraftMemoryComponent::Compute);
+    }
+}
+
 void DraftMemoryTelemetry::add(ggml_backend_buffer_type_t buft, size_t bytes,
                                DraftMemoryComponent component, DraftMemoryInputKind input_kind) {
     if (bytes == 0) return;
