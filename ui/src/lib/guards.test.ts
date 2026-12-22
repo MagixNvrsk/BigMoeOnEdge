@@ -55,6 +55,8 @@ describe('guards', () => {
       },
     };
     expect(isInfo(info)).toBe(true);
+    // The previous telemetry shape remains readable; absent component flags mean unknown.
+    expect(isInfo({ ...info, draft_memory: { ...info.draft_memory, devices: [{ device: 'CUDA0', kv_state_bytes: 1, compute_bytes: 2, input_bytes: 3, input_kind: 'host_rows' }] } })).toBe(true);
     expect(isInfo({ ...info, draft_memory: { available: true, input_available: true, devices: [{ device: 'CUDA0' }] } })).toBe(false);
     // Older servers omit this optional object and remain compatible.
     expect(isInfo({ version: '1', state: 'ready', generating: false, model: null })).toBe(true);
