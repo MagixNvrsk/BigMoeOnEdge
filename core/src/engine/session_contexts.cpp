@@ -5,6 +5,7 @@
 #include "llama-context.h"
 #include "draft_memory_telemetry.h"
 
+#include <algorithm>
 #include <set>
 
 namespace bmoe {
@@ -100,7 +101,7 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bo
         const std::string kv_state = bytes.kv_state_available ? std::to_string(bytes.kv_state_bytes) : "unavailable";
         const std::string compute = bytes.scheduler_compute_available ? std::to_string(bytes.compute_bytes) : "unavailable";
         const std::string input = bytes.input_available ? std::to_string(bytes.input_bytes) : "unavailable";
-        const std::string scheduler_peak = bytes.scheduler_compute_peak_bytes > 0
+        const std::string scheduler_peak = bytes.scheduler_compute_available
                                                ? std::to_string(bytes.scheduler_compute_peak_bytes) : "unavailable";
         const std::string capacity_changes = std::to_string(bytes.scheduler_capacity_changes);
         log_printf(LogLevel::Info,
