@@ -11,6 +11,7 @@ import io.bigmoeonedge.app.engine.statusKind
 import io.bigmoeonedge.app.engine.EngineStatusKind
 import io.bigmoeonedge.app.engine.isCurrentEngineRequest
 import io.bigmoeonedge.app.engine.isCurrentParamsRequest
+import io.bigmoeonedge.app.engine.isCurrentParamsRefreshContext
 import io.bigmoeonedge.app.engine.shouldRefreshParamsAfterConfigChange
 import io.bigmoeonedge.app.engine.shouldRefreshParamsAfterModelsRefresh
 import org.json.JSONObject
@@ -211,6 +212,13 @@ class SseParserTest {
             paramsAvailable = false,
             refreshRequested = false,
         ))
+    }
+
+    @Test
+    fun parameterRefreshRetryStopsWhenSessionOrConfigChanges() {
+        assertTrue(isCurrentParamsRefreshContext(5L, 5L, 13L, 13L))
+        assertTrue(!isCurrentParamsRefreshContext(5L, 6L, 13L, 13L))
+        assertTrue(!isCurrentParamsRefreshContext(5L, 5L, 13L, 14L))
     }
 
     @Test
