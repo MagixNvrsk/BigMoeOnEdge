@@ -501,12 +501,18 @@ json EngineHost::info() const {
         json devices = json::array();
         for (const auto & d : draft.devices) {
             devices.push_back({{"device", d.device}, {"kv_state_bytes", d.kv_state_bytes},
-                               {"compute_bytes", d.compute_bytes}, {"input_bytes", d.input_bytes},
+                               {"compute_bytes", d.compute_bytes}, {"scheduler_compute_peak_bytes", d.scheduler_compute_peak_bytes},
+                               {"scheduler_capacity_changes", d.scheduler_capacity_changes}, {"input_bytes", d.input_bytes},
                                {"kv_state_available", d.kv_state_available},
                                {"compute_available", d.compute_available},
+                               {"scheduler_compute_available", d.scheduler_compute_available},
+                               {"scheduler_capacity_changed", d.scheduler_capacity_changed},
                                {"input_available", d.input_available}, {"input_kind", d.input_kind}});
         }
         j["draft_memory"] = {{"available", draft.available}, {"input_available", draft.input_available},
+                             {"scheduler_compute_source", draft.scheduler_compute_source},
+                             {"scheduler_reallocations_same_size", draft.scheduler_reallocations_same_size},
+                             {"scheduler_reallocations_changed_size", draft.scheduler_reallocations_changed_size},
                              {"devices", std::move(devices)}};
     }
     // Seconds since the load under way began, planning included: a UI counts on from the value
