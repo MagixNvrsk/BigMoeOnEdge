@@ -134,16 +134,17 @@ void register_system_routes(httplib::Server & svr, App & app) {
     svr.Post("/api/session/load", [&](const httplib::Request & req, httplib::Response & res) {
         json body;
         if (!parse_body(req, res, body)) return;
+        std::string err;
         if (body.contains("model")) {
             if (!body["model"].is_string()) return send_error(res, 400, "model must be a path string");
             json model;
             std::string why;
             if (!app.model_path_for(req, body["model"], model, why))
                 return send_error(res, 403, why, "outside_models_dir");
-            app.store.apply(json{{param_key::model, model}}, {});
-            app.publish_config();
+            err = app.load_model(model);
+        } else {
+            err = app.load_current();
         }
-        const std::string err = app.load_current();
         // dt:srv.load.stopped-code
         if (err == k_load_stopped) return send_error(res, 400, err, error_code::stopped);
         if (!err.empty()) return send_error(res, 400, err);
