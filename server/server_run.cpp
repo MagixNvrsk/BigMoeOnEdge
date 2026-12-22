@@ -463,6 +463,10 @@ int wire_app(App & app, const Options & o, const StartPaths & paths, bool load_b
         const std::vector<std::string> ids = app.connections->refresh(local_connect_facts(app.agent_routes));
         for (const std::string & id : ids)
             log_printf(LogLevel::Info, "connect: %s now asks for the loaded model", id.c_str());
+        // A setting may have changed after load_current() took its RunConfig snapshot. While
+        // Loading, config_object() cannot yet report reload_required; publish it again now that
+        // reload_keys() can compare the loaded request with the current settings.
+        app.publish_config();
     });
     return 0;
 }
