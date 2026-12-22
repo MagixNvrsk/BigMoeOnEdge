@@ -35,6 +35,9 @@ struct DraftMemoryDevice {
     std::string device;
     uint64_t kv_state_bytes = 0;
     uint64_t compute_bytes = 0;
+    uint64_t scheduler_compute_peak_bytes = 0;
+    uint64_t scheduler_capacity_changes = 0;
+    bool scheduler_capacity_changed = false;
     uint64_t input_bytes = 0;
     // True only when the corresponding allocator reported a non-zero measured allocation.
     bool kv_state_available = false;
