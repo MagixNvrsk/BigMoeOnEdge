@@ -47,6 +47,8 @@ struct DraftMemoryDevice {
     std::string input_kind;
 };
 struct DraftMemoryMeasurement {
+    uint64_t scheduler_reallocations_same_size = 0;
+    uint64_t scheduler_reallocations_changed_size = 0;
     bool available = false;
     bool input_available = false;
     std::vector<DraftMemoryDevice> devices;
