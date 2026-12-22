@@ -51,6 +51,14 @@ struct DraftSchedulerHistory {
 
 class DraftSchedulerCapacityTracker {
 public:
+    // A tracker belongs to exactly one accepted llama_context. Reset it when that context is replaced.
+    void reset() {
+        previous_.clear();
+        history_ = {};
+        has_snapshot_ = false;
+        device_peak_.clear();
+    }
+
     // Capacity snapshots detect size transitions; llama.cpp's separate perf counters detect graph reallocations.
     DraftSchedulerHistory observe(const DraftBufferSizes & current, uint64_t reallocations_same_size,
                                   uint64_t reallocations_changed_size);
