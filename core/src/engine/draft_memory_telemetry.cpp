@@ -44,7 +44,10 @@ DraftSchedulerHistory DraftSchedulerCapacityTracker::observe(const DraftBufferSi
             if (previous_bytes != 0) ++entry.capacity_changes;
         }
     }
-    previous_ = current;
+    DraftBufferSizes next = current;
+    for (const auto & [buft, bytes] : previous_)
+        if (next.find(buft) == next.end()) next[buft] = 0;
+    previous_ = std::move(next);
     return history_;
 }
 
