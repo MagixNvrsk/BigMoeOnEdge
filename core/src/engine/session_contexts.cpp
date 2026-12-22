@@ -54,13 +54,16 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
     const auto add = [&](llama_context * context) {
         if (!context) return;
         ggml_tensor * tensor = mtp_head ? context->get_h_nextn_dev() : context->get_layer_inp_dev();
-        if (tensor && tensor->buffer && seen.insert(tensor->buffer).second) {
-            // A dedicated device tensor has its own backing allocation: report that allocation.
+        if (tensor && tensor->buffer) {
+            // A dedicated device tensor has its own backing allocation. Count it once even when
+            // target and Draft contexts refer to the same shared tensor/buffer.
             ggml_backend_buffer_t buffer = tensor->buffer;
-            add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
-                             &DraftBufferBytes::input);
-            by_device[draft_buffer_device(ggml_backend_buffer_get_type(buffer))].dedicated_input = true;
-            measured = true;
+            if (seen.insert(buffer).second) {
+                add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), ggml_backend_buffer_get_size(buffer),
+                                 &DraftBufferBytes::input);
+                by_device[draft_buffer_device(ggml_backend_buffer_get_type(buffer))].dedicated_input = true;
+                measured = true;
+            }
             return;
         }
 
