@@ -197,6 +197,22 @@ class SseParserTest {
     }
 
     @Test
+    fun supersedingModelListRefreshPreservesPendingParameterRefreshIntent() {
+        assertTrue(shouldRefreshParamsAfterModelsRefresh(
+            paramsAvailable = false,
+            refreshRequested = true,
+        ))
+        assertTrue(shouldRefreshParamsAfterModelsRefresh(
+            paramsAvailable = true,
+            refreshRequested = false,
+        ))
+        assertTrue(!shouldRefreshParamsAfterModelsRefresh(
+            paramsAvailable = false,
+            refreshRequested = false,
+        ))
+    }
+
+    @Test
     fun parameterRefreshRequiresCurrentSessionRequestAndConfig() {
         // A config SSE or mutation supersedes parameters fetched from the prior config.
         assertTrue(!isCurrentParamsRequest(
