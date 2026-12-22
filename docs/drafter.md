@@ -253,21 +253,18 @@ interfaces; `ggml_backend_register()` registers a complete registry and adds its
 device handles to the process registry. `ggml_backend_buft_get_device()` then returns the exact
 owning handle carried by each buffer type.
 
-The viable test design is a small, test-only synthetic backend registry with **two separately
-allocated device objects**. Both may intentionally return the same display name (for example,
-`TEST-ACCEL`), while their buffer-type objects point to different device handles. The fixture
-can create real ggml backend buffer objects with those buffer types and distinct byte sizes. It
-does not need to execute tensor graphs: this test is about buffer ownership and telemetry
-accounting, not accelerator kernel correctness. Register the two-device registry once in the
-standalone test process; the ggml registry has no public unregister operation for an in-process
-test fixture, so a separate executable gives the fixture a clean registry lifetime.
+The implemented fixture is a small, test-only synthetic backend registry with **two
+separately allocated device objects**. Both return the same display name (`TEST-ACCEL`), while
+their buffer-type objects point to different device handles. The fixture creates real ggml backend
+buffer objects with those buffer types and distinct byte sizes. It does not execute tensor graphs:
+this test is about buffer ownership and telemetry accounting, not accelerator kernel correctness.
+The two-device registry is registered once in the standalone test process; ggml has no public
+unregister operation, so the dedicated executable gives the fixture a clean registry lifetime.
 
-The production measurement currently keeps its grouping helpers in the anonymous namespace of
-`session_contexts.cpp`. To make this test meaningful rather than a copy of the map algorithm,
-the next implementation step should extract the narrow buffer-observation aggregation and
-device-labeling logic into an internal engine module used by both the runtime probe and the test.
-The test must feed that shared production code actual ggml buffer types from the two registered
-devices, and assert all of the following:
+The production buffer-observation aggregation and device-labeling logic now lives in
+`core/src/engine/draft_memory_telemetry.cpp`. The live context probe and the fixture both use
+that exact implementation. The test feeds it actual ggml buffer types from the two registered
+devices, and asserts all of the following:
 
 - the two same-named device handles produce two telemetry rows, not one;
 - their backend registry identity and process-local device indices make the labels distinct;
