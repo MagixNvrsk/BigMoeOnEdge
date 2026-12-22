@@ -12,6 +12,7 @@
 namespace bmoe::detail {
 
 enum class DraftMemoryComponent {
+    ModelWeights,
     KvState,
     Compute,
     Input,
@@ -76,6 +77,7 @@ class DraftMemoryTelemetry;
 // already aggregated by buffer type: sequence memory comes from llama_memory_i::memory_breakdown(),
 // while scheduler compute contains only llama_context::memory_breakdown().compute. The capacity
 // tracker separately observes successive snapshots; only its peak/change metadata is cumulative.
+void add_draft_model_memory(const DraftBufferSizes & model_memory, DraftMemoryTelemetry & telemetry);
 void add_draft_context_memory(const DraftBufferSizes & sequence_memory,
                               const DraftBufferSizes & scheduler_compute_capacity,
                               DraftMemoryTelemetry & telemetry);
@@ -101,6 +103,7 @@ private:
     };
 
     struct Bytes {
+        uint64_t model = 0;
         uint64_t kv_state = 0;
         uint64_t compute = 0;
         uint64_t scheduler_peak = 0;
