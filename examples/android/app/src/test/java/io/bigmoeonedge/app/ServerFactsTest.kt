@@ -38,7 +38,8 @@ class ServerFactsTest {
         val payload = JSONObject().put("state", "ready").put("draft_memory",
             JSONObject().put("available", true).put("input_available", true).put("devices",
                 JSONArray().put(JSONObject().put("device", "CUDA0").put("kv_state_bytes", 1024)
-                    .put("compute_bytes", 2048).put("input_bytes", 512).put("input_kind", "host_rows"))))
+                    .put("compute_bytes", 2048).put("input_bytes", 512).put("kv_state_available", true)
+                    .put("compute_available", true).put("input_available", true).put("input_kind", "host_rows"))))
         val draft = ServerInfo.of(payload).draftMemory!!
         assertTrue(draft.available)
         assertTrue(draft.inputAvailable)
@@ -47,6 +48,9 @@ class ServerFactsTest {
         assertEquals(1024L, draft.devices.single().kvStateBytes)
         assertEquals(2048L, draft.devices.single().computeBytes)
         assertEquals(512L, draft.devices.single().inputBytes)
+        assertTrue(draft.devices.single().kvStateAvailable)
+        assertTrue(draft.devices.single().computeAvailable)
+        assertTrue(draft.devices.single().inputAvailable)
         assertEquals("host_rows", draft.devices.single().inputKind)
     }
 
@@ -61,6 +65,9 @@ class ServerFactsTest {
         assertTrue(!draft.inputAvailable)
         assertEquals(0L, draft.devices.single().inputBytes)
         assertEquals("unavailable", draft.devices.single().inputKind)
+        assertTrue(!draft.devices.single().kvStateAvailable)
+        assertTrue(!draft.devices.single().computeAvailable)
+        assertTrue(!draft.devices.single().inputAvailable)
     }
 
     @Test
