@@ -442,6 +442,12 @@ if(PYTHON3)
              "${CMAKE_CURRENT_BINARY_DIR}/tiny-moe-qwen3moe.gguf" ${_drafter})
     set_tests_properties(drafter_session PROPERTIES FIXTURES_REQUIRED "TINY_MOE_MODEL_qwen3moe;TINY_MOE_DRAFTER")
 
+    add_test(NAME draft_scheduler_hardware_session COMMAND bmoe_draft_scheduler_hardware_session_test
+             "${CMAKE_CURRENT_BINARY_DIR}/tiny-moe-qwen3moe.gguf" ${_drafter})
+    set_tests_properties(draft_scheduler_hardware_session PROPERTIES
+                         FIXTURES_REQUIRED "TINY_MOE_MODEL_qwen3moe;TINY_MOE_DRAFTER"
+                         SKIP_RETURN_CODE 77)
+
     if(TARGET bmoe_startup_pin_fit_test)
         add_test(NAME startup_pin_fit COMMAND bmoe_startup_pin_fit_test
                  "${CMAKE_CURRENT_BINARY_DIR}/tiny-moe-qwen3moe.gguf")
