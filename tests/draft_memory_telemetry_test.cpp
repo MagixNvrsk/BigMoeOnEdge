@@ -217,6 +217,12 @@ int main() {
                 history_device0->scheduler_capacity_changes == 4 &&
                 history_device0->scheduler_capacity_changed,
                 "device peak is the maximum sum from one snapshot, not the sum of per-type peaks");
+    const auto history_device1 = std::find_if(history_result.devices.begin(), history_result.devices.end(),
+        [](const auto & row) { return row.device.rfind("TEST-ACCEL [telemetry-fixture #", 0) == 0 &&
+                                     row.scheduler_compute_peak_bytes == 64; });
+    ok &= check(history_device1 != history_result.devices.end() &&
+                history_device1->scheduler_compute_available && history_device1->compute_bytes == 0,
+                "a disappeared scheduler buffer reports a measured current capacity of zero");
     ok &= check(history_result.scheduler_reallocations_same_size == 1 &&
                 history_result.scheduler_reallocations_changed_size == 1,
                 "measurement exposes actual same-size and changed-size scheduler reallocations");
