@@ -128,7 +128,7 @@ class SseParserTest {
         apply("""{"version":"new","state":"loading","model":null}""", 2_000L)
         assertEquals("loading", flow.value.info?.state)
         assertTrue(flow.value.info?.draftMemory == null)
-        assertEquals(0L, flow.value.loadStartedAt)
+        assertEquals(2_000L, flow.value.loadStartedAt)
 
         apply("""{"version":"new","state":"error","model":null,"error":"open failed"}""", 3_000L)
         assertEquals("error", flow.value.info?.state)
