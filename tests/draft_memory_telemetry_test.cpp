@@ -176,6 +176,32 @@ int main() {
                     "host input is unavailable when no input slice was observed");
     }
 
+    // A device may receive both a dedicated input allocation and host-row slices over
+    // the lifetime represented by one measurement. Preserve both observations as "mixed".
+    bmoe::detail::DraftMemoryTelemetry mixed_input;
+    mixed_input.add(ggml_backend_buffer_get_type(first), 5,
+                    bmoe::detail::DraftMemoryComponent::Input,
+                    bmoe::detail::DraftMemoryInputKind::DedicatedBuffer);
+    mixed_input.add(ggml_backend_buffer_get_type(first), 7,
+                    bmoe::detail::DraftMemoryComponent::Input,
+                    bmoe::detail::DraftMemoryInputKind::HostRows);
+    mixed_input.add(ggml_backend_buffer_get_type(second), 0,
+                    bmoe::detail::DraftMemoryComponent::KvState);
+    const auto mixed_result = mixed_input.finish();
+    ok &= check(mixed_result.devices.size() == 1,
+                "zero-byte observations do not create a second device row");
+    if (!mixed_result.devices.empty()) {
+        const auto & mixed_row = mixed_result.devices.front();
+        ok &= check(mixed_row.input_bytes == 12 && mixed_row.input_available &&
+                    mixed_row.input_kind == "mixed",
+                    "dedicated and host-row input observations combine as mixed");
+        ok &= check(mixed_row.kv_state_bytes == 0 && !mixed_row.kv_state_available &&
+                    mixed_row.compute_bytes == 0 && !mixed_row.compute_available,
+                    "unobserved KV and compute components remain unavailable");
+    }
+    ok &= check(mixed_result.available && mixed_result.input_available,
+                "input-only measurements make the aggregate available");
+
     ggml_backend_buffer_free(first);
     ggml_backend_buffer_free(second);
     ggml_backend_buffer_free(host);
