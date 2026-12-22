@@ -355,3 +355,8 @@ The relevant pinned interfaces were inspected at llama.cpp gitlink
 `ggml_backend_buft_get_device`. Because the device and registry object layouts live in the
 internal implementation header, the fixture must be reviewed whenever the llama.cpp gitlink
 changes. This is deliberately a test-only backend and must not be linked into production targets.
+
+
+### Draft model weights by device
+
+Draft memory telemetry reports the Draft model's own backend allocations separately from its sequence KV/state, scheduler compute buffers, and target-owned input rows. The `model_bytes` field is sourced from the Draft `llama_model::memory_breakdown()` and grouped by the owning backend buffer type/device; host-backed allocations remain attributed to CPU. A non-zero value confirms an allocator-backed model-weight allocation on that device, but does not by itself prove every tensor layer was placed there.
