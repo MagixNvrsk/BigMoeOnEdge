@@ -502,7 +502,9 @@ json EngineHost::info() const {
         for (const auto & d : draft.devices) {
             devices.push_back({{"device", d.device}, {"kv_state_bytes", d.kv_state_bytes},
                                {"compute_bytes", d.compute_bytes}, {"input_bytes", d.input_bytes},
-                               {"input_kind", d.input_kind}});
+                               {"kv_state_available", d.kv_state_available},
+                               {"compute_available", d.compute_available},
+                               {"input_available", d.input_available}, {"input_kind", d.input_kind}});
         }
         j["draft_memory"] = {{"available", draft.available}, {"input_available", draft.input_available},
                              {"devices", std::move(devices)}};
