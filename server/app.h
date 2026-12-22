@@ -200,6 +200,10 @@ struct App {
     // follows the model unless the user set it themselves.
     std::string load_current();
 
+    // Select a validated model and start its load as one transaction with every other load.
+    // The caller has checked that the path belongs to a folder this server lists.
+    std::string load_model(const json & model);
+
     // A request that needs a model: "" when one is ready, or loading (the turn then waits for it,
     // as a turn sent during a load does), or, with --autoload, when nothing was loaded and the
     // load of the model the settings name has just been asked for. Otherwise why the request is
