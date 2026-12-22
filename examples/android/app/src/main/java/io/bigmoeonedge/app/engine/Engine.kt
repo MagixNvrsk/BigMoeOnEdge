@@ -1011,9 +1011,12 @@ object Engine {
     /** What does not travel on the stream: the parameter table, the config and the models. */
     private suspend fun refreshStatic() {
         refreshParams()
+        val configSession = sessionGeneration.get()
         val configRequest = configGeneration.incrementAndGet()
         catching { ConfigState.of(api.config()) }.onSuccess { c ->
-            if (configRequest == configGeneration.get()) _state.update { it.copy(config = c) }
+            if (configSession == sessionGeneration.get() && configRequest == configGeneration.get()) {
+                _state.update { it.copy(config = c) }
+            }
         }
         refreshModels()
         refreshPlan()
@@ -1194,24 +1197,26 @@ object Engine {
     suspend fun cancel(): Result<Unit> = call { api.cancel() }
 
     suspend fun setConfig(values: Map<String, Any?>, reset: List<String> = emptyList()): Result<ConfigState> {
+        val session = sessionGeneration.get()
         val request = configGeneration.incrementAndGet()
         return withContext(Dispatchers.IO) {
             catching {
                 val v = JSONObject()
                 for ((k, x) in values) v.put(k, x)
                 ConfigState.of(api.updateConfig(v, reset)).also { c ->
-                    if (request == configGeneration.get()) _state.update { it.copy(config = c) }
+                    if (session == sessionGeneration.get() && request == configGeneration.get()) _state.update { it.copy(config = c) }
                 }
             }
         }
     }
 
     suspend fun setAutoPlan(on: Boolean): Result<ConfigState> {
+        val session = sessionGeneration.get()
         val request = configGeneration.incrementAndGet()
         return withContext(Dispatchers.IO) {
             catching {
                 ConfigState.of(api.updateConfig(JSONObject(), emptyList(), on)).also { c ->
-                    if (request == configGeneration.get()) _state.update { it.copy(config = c) }
+                    if (session == sessionGeneration.get() && request == configGeneration.get()) _state.update { it.copy(config = c) }
                 }
             }
         }
@@ -1274,6 +1279,7 @@ object Engine {
      * the configuration is read again to show it.
      */
     suspend fun applyPlan(load: Boolean = false): Result<ConfigState> {
+        val session = sessionGeneration.get()
         val request = configGeneration.incrementAndGet()
         return withContext(Dispatchers.IO) {
             catching {
@@ -1288,7 +1294,7 @@ object Engine {
                     api.config()
                 }
                 ConfigState.of(raw).also { c ->
-                    if (request == configGeneration.get()) _state.update { it.copy(config = c) }
+                    if (session == sessionGeneration.get() && request == configGeneration.get()) _state.update { it.copy(config = c) }
                 }
             }
         }
