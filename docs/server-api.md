@@ -51,7 +51,20 @@ share of aggregate placement totals and must not be read as a measured allocatio
 individual device. When `estimated` is false, the model, context and compute rows come from
 the capacity fitter's per-device projection for the final placement. A rule that moves expert
 weights between devices and the host invalidates that projection, so the server falls back to
-estimated figures. These are planner projections, not live physical-memory readings. The `projector`, `LoRA adapter`, and `draft model` rows identify companion-file allocations separately from target model layer weights when the planner knows their device and size. A draft already included in the capacity fitter's combined model projection is not split out unless its own placement rule records a separate allocation. The rows `projector`, `LoRA adapter`, and `draft model` identify companion-file allocations separately from target model layer weights when the planner knows their device and size. A draft already included in the capacity fitter's combined model projection is not split out unless its own placement rule records a separate allocation.
+estimated figures. These are planner projections, not live physical-memory readings.
+
+The `projector`, `LoRA adapter`, and `draft model` rows identify companion-file weight
+allocations separately from target model layer weights when the planner knows their device and
+size. They do not imply that every byte used by a companion model is separately identified.
+In particular, draft KV and compute allocations included in the capacity fitter's projection
+remain in its context and compute rows; the server does not subtract and re-add them as draft
+rows. A front-end supplied `draft_context_bytes` is an aggregate context allowance (KV,
+compute, and any other draft-side buffers the front-end accounts for), not a measured
+component breakdown. The planner's derived draft allowance can estimate KV and compute
+separately for capacity decisions, but those estimates are not per-device measured allocations.
+A future per-component display requires the loader to provide component-level, device-specific
+measurements; until then the API deliberately keeps the combined rows rather than presenting
+an inferred split as exact.
 
 ## Security model
 
