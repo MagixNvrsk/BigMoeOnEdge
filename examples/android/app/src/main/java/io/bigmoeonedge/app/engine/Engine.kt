@@ -123,8 +123,19 @@ data class DraftMemoryInfo(
     val schedulerComputeSource: String = "unavailable",
     val schedulerReallocationsSameSize: Long = 0L,
     val schedulerReallocationsChangedSize: Long = 0L,
+    /** Model-weight accounting; null means the server predates this field or did not report it. */
+    val modelSourceBytes: Long? = null,
+    val modelTotalBytes: Long? = null,
+    val modelUnclassifiedBytes: Long? = null,
+    val modelBytesConsistent: Boolean? = null,
 ) {
     companion object {
+        private fun JSONObject.longIfPresent(key: String): Long? =
+            if (!has(key) || isNull(key)) null else optLong(key).coerceAtLeast(0L)
+
+        private fun JSONObject.booleanIfPresent(key: String): Boolean? =
+            if (!has(key) || isNull(key)) null else optBoolean(key)
+
         fun of(o: JSONObject?): DraftMemoryInfo? {
             if (o == null) return null
             val rows = o.optJSONArray("devices")
@@ -152,6 +163,10 @@ data class DraftMemoryInfo(
                 schedulerComputeSource = o.optString("scheduler_compute_source", "unavailable"),
                 schedulerReallocationsSameSize = o.optLong("scheduler_reallocations_same_size", 0L).coerceAtLeast(0L),
                 schedulerReallocationsChangedSize = o.optLong("scheduler_reallocations_changed_size", 0L).coerceAtLeast(0L),
+                modelSourceBytes = o.longIfPresent("model_source_bytes"),
+                modelTotalBytes = o.longIfPresent("model_total_bytes"),
+                modelUnclassifiedBytes = o.longIfPresent("model_unclassified_bytes"),
+                modelBytesConsistent = o.booleanIfPresent("model_bytes_consistent"),
             )
         }
     }
