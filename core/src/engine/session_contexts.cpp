@@ -3,92 +3,37 @@
 #include "session_impl.h"
 
 #include "llama-context.h"
+#include "draft_memory_telemetry.h"
 
 #include <functional>
-#include <map>
 #include <set>
 
 namespace bmoe {
 namespace {
 
-struct DraftBufferBytes {
-    uint64_t kv_state = 0;
-    uint64_t compute = 0;
-    uint64_t input = 0;
-    bool dedicated_input = false;
-    bool host_rows_input = false;
-};
-
-// A device's display name is not its identity: ggml exposes the owning device handle on the
-// buffer type, while names are descriptive strings and may repeat across registered backends.
-struct DraftBufferDeviceKey {
-    ggml_backend_dev_t device = nullptr;
-    bool host = false;
-};
-
-struct DraftBufferDeviceKeyLess {
-    bool operator()(const DraftBufferDeviceKey & a, const DraftBufferDeviceKey & b) const {
-        if (a.device != b.device) return std::less<ggml_backend_dev_t>{}(a.device, b.device);
-        return a.host < b.host;
-    }
-};
-
-using DraftBuffersByDevice = std::map<DraftBufferDeviceKey, DraftBufferBytes, DraftBufferDeviceKeyLess>;
-
-DraftBufferDeviceKey draft_buffer_device_key(ggml_backend_buffer_type_t buft) {
-    if (!buft) return {};
-    ggml_backend_dev_t dev = ggml_backend_buft_get_device(buft);
-    if (dev) return {dev, false};
-    // A host buffer type may have no owning device in ggml's registry. Keep it on the
-    // host ledger instead of inventing an accelerator name or grouping it under "unknown".
-    return {nullptr, ggml_backend_buft_is_host(buft)};
-}
-
-std::string draft_buffer_device_label(const DraftBufferDeviceKey & key) {
-    if (key.host) return "CPU";
-    if (!key.device) return "unknown";
-
-    const char * name = ggml_backend_dev_name(key.device);
-    ggml_backend_reg_t reg = ggml_backend_dev_backend_reg(key.device);
-    const char * backend = reg ? ggml_backend_reg_name(reg) : "backend";
-    // The process-wide registry index is unique even if two devices or backends expose the same
-    // human-readable name. device_id is useful context, but ggml explicitly allows it to be NULL.
-    size_t index = 0;
-    while (index < ggml_backend_dev_count() && ggml_backend_dev_get(index) != key.device) ++index;
-    std::string label = std::string(name ? name : "device") + " [" + backend + " #" +
-                        (index < ggml_backend_dev_count() ? std::to_string(index) : "unregistered") + "]";
-    ggml_backend_dev_props props{};
-    ggml_backend_dev_get_props(key.device, &props);
-    if (props.device_id && props.device_id[0] != '\0') label += " (" + std::string(props.device_id) + ")";
-    return label;
-}
-
-void add_draft_buffer(DraftBuffersByDevice & by_device, ggml_backend_buffer_type_t buft, size_t bytes,
-                      uint64_t DraftBufferBytes::*part) {
-    if (bytes == 0) return;
-    by_device[draft_buffer_device_key(buft)].*part += bytes;
-}
+using detail::DraftMemoryComponent;
+using detail::DraftMemoryInputKind;
+using detail::DraftMemoryTelemetry;
 
 // Read allocations from the context that actually runs the draft. The memory object reports its
 // backing buffers, and the scheduler reports its reserved compute buffers per backend; neither
 // value is inferred from free-VRAM deltas or model dimensions.
-void add_draft_context_allocations(llama_context * draft, DraftBuffersByDevice & by_device) {
+void add_draft_context_allocations(llama_context * draft, DraftMemoryTelemetry & telemetry) {
     if (!draft) return;
     // memory_breakdown() reports the actual context and scheduler allocations per backend
     // buffer type. The model column is deliberately ignored: these are Draft runtime buffers.
     for (const auto & [buft, parts] : draft->memory_breakdown()) {
-        add_draft_buffer(by_device, buft, parts.context, &DraftBufferBytes::kv_state);
-        add_draft_buffer(by_device, buft, parts.compute, &DraftBufferBytes::compute);
+        telemetry.add(buft, parts.context, DraftMemoryComponent::KvState);
+        telemetry.add(buft, parts.compute, DraftMemoryComponent::Compute);
     }
 }
 
 // DFlash/DSpark read target per-layer input rows; an MTP head reads hidden-state rows. llama.cpp may
 // keep either buffer on a device or fall back to host memory. Inspect both contexts because the
 // library owns which side allocates the shared rows. The tensor's backing buffer is the measurement.
-bool add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
-                                  DraftBuffersByDevice & by_device) {
+void add_draft_input_allocations(llama_context * target, llama_context * draft, bool mtp_head,
+                                  DraftMemoryTelemetry & telemetry) {
     std::set<ggml_backend_buffer_t> seen;
-    bool measured = false;
     const auto add = [&](llama_context * context) {
         if (!context) return;
         ggml_tensor * tensor = mtp_head ? context->get_h_nextn_dev() : context->get_layer_inp_dev();
@@ -99,10 +44,8 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
             if (seen.insert(buffer).second) {
                 const size_t bytes = ggml_backend_buffer_get_size(buffer);
                 if (bytes > 0) {
-                    const ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(buffer);
-                    add_draft_buffer(by_device, buft, bytes, &DraftBufferBytes::input);
-                    by_device[draft_buffer_device_key(buft)].dedicated_input = true;
-                    measured = true;
+                    telemetry.add(ggml_backend_buffer_get_type(buffer), bytes, DraftMemoryComponent::Input,
+                                  DraftMemoryInputKind::DedicatedBuffer);
                 }
             }
             return;
@@ -121,37 +64,19 @@ bool add_draft_input_allocations(llama_context * target, llama_context * draft, 
         }
         if (input_bytes == 0) return;
         ggml_backend_buffer_t buffer = context->buf_output.get();
-        add_draft_buffer(by_device, ggml_backend_buffer_get_type(buffer), input_bytes, &DraftBufferBytes::input);
-        by_device[draft_buffer_device_key(ggml_backend_buffer_get_type(buffer))].host_rows_input = true;
-        measured = true;
+        telemetry.add(ggml_backend_buffer_get_type(buffer), input_bytes, DraftMemoryComponent::Input,
+                      DraftMemoryInputKind::HostRows);
     };
     add(target);
     add(draft);
-    return measured;
 }
 
 DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, llama_context * draft, bool mtp_head) {
-    DraftMemoryMeasurement result;
-    if (!draft) return result;
-    DraftBuffersByDevice by_device;
-    add_draft_context_allocations(draft, by_device);
-    result.input_available = add_draft_input_allocations(target, draft, mtp_head, by_device);
-    for (const auto & [device_key, bytes] : by_device) {
-        DraftMemoryDevice item;
-        item.device = draft_buffer_device_label(device_key);
-        item.kv_state_bytes = bytes.kv_state;
-        item.compute_bytes = bytes.compute;
-        item.input_bytes = bytes.input;
-        item.kv_state_available = bytes.kv_state > 0;
-        item.compute_available = bytes.compute > 0;
-        item.input_available = bytes.input > 0 && (bytes.dedicated_input || bytes.host_rows_input);
-        result.available = result.available || item.kv_state_available || item.compute_available || item.input_available;
-        item.input_kind = bytes.dedicated_input && bytes.host_rows_input ? "mixed"
-                        : bytes.dedicated_input ? "dedicated_buffer"
-                        : bytes.host_rows_input ? "host_rows" : "unavailable";
-        result.devices.push_back(std::move(item));
-    }
-    return result;
+    if (!draft) return {};
+    DraftMemoryTelemetry telemetry;
+    add_draft_context_allocations(draft, telemetry);
+    add_draft_input_allocations(target, draft, mtp_head, telemetry);
+    return telemetry.finish();
 }
 
 void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
