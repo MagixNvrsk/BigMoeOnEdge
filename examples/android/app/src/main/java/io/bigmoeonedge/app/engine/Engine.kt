@@ -748,6 +748,18 @@ internal fun isCurrentEngineRequest(
     currentGeneration: Long,
 ): Boolean = requestSession == currentSession && requestGeneration == currentGeneration
 
+/** Parameter rows also belong to the configuration from which the server produced them. */
+internal fun isCurrentParamsRequest(
+    requestSession: Long,
+    currentSession: Long,
+    requestGeneration: Long,
+    currentGeneration: Long,
+    requestConfigGeneration: Long,
+    currentConfigGeneration: Long,
+): Boolean = isCurrentEngineRequest(
+    requestSession, currentSession, requestGeneration, currentGeneration,
+) && requestConfigGeneration == currentConfigGeneration
+
 /** Keeps status precedence testable without composing UI or invoking any actions. */
 internal fun EngineUi.statusKind(onChat: Boolean, chatHasVisibleWork: Boolean): EngineStatusKind {
     val current = info
@@ -1010,7 +1022,6 @@ object Engine {
 
     /** What does not travel on the stream: the parameter table, the config and the models. */
     private suspend fun refreshStatic() {
-        refreshParams()
         val configSession = sessionGeneration.get()
         val configRequest = configGeneration.incrementAndGet()
         catching { ConfigState.of(api.config()) }.onSuccess { c ->
@@ -1018,6 +1029,8 @@ object Engine {
                 _state.update { it.copy(config = c) }
             }
         }
+        // Parameters depend on the config snapshot; never fetch them against the previous one.
+        refreshParams()
         refreshModels()
         refreshPlan()
     }
@@ -1027,9 +1040,13 @@ object Engine {
     private suspend fun refreshParams() {
         val session = sessionGeneration.get()
         val request = paramsGeneration.incrementAndGet()
+        val configRequest = configGeneration.get()
         withContext(Dispatchers.IO) {
             catching { ParamSpec.parse(api.params()) }.onSuccess { p ->
-                if (isCurrentEngineRequest(session, sessionGeneration.get(), request, paramsGeneration.get())) {
+                if (isCurrentParamsRequest(
+                    session, sessionGeneration.get(), request, paramsGeneration.get(),
+                    configRequest, configGeneration.get(),
+                )) {
                     _state.update { it.copy(params = p) }
                 }
             }
