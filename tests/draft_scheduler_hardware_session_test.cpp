@@ -1,6 +1,7 @@
-// Opt-in, model-backed Draft scheduler telemetry test. Unlike the backend buffer probe, this
-// opens the real target + DFlash models through Session::open(), generates tokens, and reads the
-// production llama_context scheduler snapshots. It requires two explicitly selected physical GPUs.
+// Opt-in, model-backed Draft scheduler telemetry test. This opens a real target + DFlash
+// session on two explicitly selected physical GPUs, then reuses that same Draft context for
+// progressively wider prefill graphs. Unlike the backend smoke probe, it checks actual
+// llama_context scheduler buffers and context-owned Draft KV allocations.
 //
 // Usage:
 //   BMOE_RUN_DRAFT_HARDWARE_TESTS=1
@@ -8,12 +9,13 @@
 //   BMOE_DRAFT_GPU_DEVICE_1=<ggml device name>
 //   bmoe_draft_scheduler_hardware_session_test <target.gguf> <drafter.gguf>
 #include "bmoe/session.h"
-
 #include "ggml-backend.h"
 
+#include <algorithm>
 #include <cstdio>
-#include <memory>
 #include <cstdlib>
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -35,21 +37,16 @@ int main(int argc, char ** argv) {
     const char * opt_in = std::getenv("BMOE_RUN_DRAFT_HARDWARE_TESTS");
     if (!opt_in || std::string(opt_in) != "1")
         return skip("set BMOE_RUN_DRAFT_HARDWARE_TESTS=1 to enable the physical-GPU session test");
-    if (argc != 3)
-        return fail("usage: <target.gguf> <drafter.gguf>");
+    if (argc != 3) return fail("usage: <target.gguf> <drafter.gguf>");
 
     const char * name0 = std::getenv("BMOE_DRAFT_GPU_DEVICE_0");
     const char * name1 = std::getenv("BMOE_DRAFT_GPU_DEVICE_1");
     if (!name0 || !*name0 || !name1 || !*name1)
         return skip("set BMOE_DRAFT_GPU_DEVICE_0 and BMOE_DRAFT_GPU_DEVICE_1 to two ggml GPU device names");
-    if (std::string(name0) == name1)
-        return fail("the two selected GPU device names must differ");
+    if (std::string(name0) == name1) return fail("the two selected GPU device names must differ");
 
     ggml_backend_load_all();
-    ggml_backend_dev_t devices[2] = {
-        ggml_backend_dev_by_name(name0),
-        ggml_backend_dev_by_name(name1),
-    };
+    ggml_backend_dev_t devices[2] = {ggml_backend_dev_by_name(name0), ggml_backend_dev_by_name(name1)};
     std::string ids[2];
     for (int i = 0; i < 2; ++i) {
         if (!devices[i]) return skip(std::string("backend device not present: ") + (i == 0 ? name0 : name1));
@@ -62,16 +59,15 @@ int main(int argc, char ** argv) {
             return skip(std::string("device has no stable physical identifier: ") + ggml_backend_dev_name(devices[i]));
         ids[i] = props.device_id;
     }
-    if (ids[0] == ids[1])
-        return fail("the selected backend names resolve to the same physical device_id");
+    if (ids[0] == ids[1]) return fail("the selected backend names resolve to the same physical device_id");
 
     bmoe::SessionConfig cfg;
     cfg.model_path = argv[1];
     cfg.n_threads = 2;
     cfg.n_ctx = 256;
     cfg.n_batch = 128;
-    cfg.n_ubatch = 64;
-    cfg.n_gpu_layers = -1; // let llama.cpp distribute all target layers across the selected devices
+    cfg.n_ubatch = 128;
+    cfg.n_gpu_layers = -1;
     cfg.device_use = bmoe::DeviceUse::All;
     cfg.device_list = {name0, name1};
     cfg.spec.source = bmoe::DraftSource::drafter;
@@ -83,45 +79,93 @@ int main(int argc, char ** argv) {
     std::unique_ptr<bmoe::Session> session = bmoe::Session::open(cfg, error);
     if (!session) return fail("real target/Draft session failed to open: " + error);
 
-    bmoe::GenerateRequest request;
-    request.prompt = "The quick brown fox";
-    request.n_predict = 24;
-    request.clear_kv = true;
-    const bmoe::RunResult run = session->generate(request);
-    if (!run) return fail("real target/Draft generation failed: " + run.error);
-    if (run.summary.mtp_drafted <= 0)
-        return fail("the real Draft driver did not produce any draft tokens");
+    // Different prompt lengths create distinct prefill graph widths without replacing the
+    // context. Clear only sequence state; the Draft context and its scheduler remain alive.
+    const std::vector<std::string> prompts = {
+        "graph width probe",
+        "graph width probe " + std::string(8, 'x'),
+        "graph width probe " + std::string(32, 'x'),
+        "graph width probe " + std::string(96, 'x'),
+    };
+    std::vector<size_t> graph_widths;
+    for (const auto & prompt : prompts) {
+        const auto tokens = session->tokenize(prompt, false, false);
+        if (tokens.empty() || tokens.size() > static_cast<size_t>(cfg.n_ubatch))
+            return fail("test prompt did not produce a non-empty graph width within n_ubatch");
+        graph_widths.push_back(tokens.size());
+    }
+    if (!std::is_sorted(graph_widths.begin(), graph_widths.end()) ||
+        std::adjacent_find(graph_widths.begin(), graph_widths.end()) != graph_widths.end())
+        return fail("test prompts must tokenize to strictly increasing graph widths");
 
-    const bmoe::DraftMemoryMeasurement memory = session->draft_memory();
-    if (memory.scheduler_compute_source != "allocated_buffers")
-        return fail("expected allocator-backed scheduler measurements, got source=" +
-                    memory.scheduler_compute_source);
+    bool saw_capacity_change = false;
+    uint64_t previous_same_reallocs = 0;
+    uint64_t previous_changed_reallocs = 0;
+    std::map<std::string, uint64_t> previous_capacity_changes;
+    for (size_t step = 0; step < prompts.size(); ++step) {
+        bmoe::GenerateRequest request;
+        request.prompt = prompts[step];
+        request.n_predict = 12;
+        request.clear_kv = true;
+        const bmoe::RunResult run = session->generate(request);
+        if (!run) return fail("Draft generation failed at graph width " +
+                              std::to_string(graph_widths[step]) + ": " + run.error);
+        if (run.summary.mtp_drafted <= 0)
+            return fail("the real Draft driver produced no draft tokens at graph width " +
+                        std::to_string(graph_widths[step]));
 
-    for (int i = 0; i < 2; ++i) {
-        bool found = false;
-        for (const bmoe::DraftMemoryDevice & row : memory.devices) {
-            if (row.device.find(ids[i]) != std::string::npos &&
-                row.scheduler_compute_available &&
-                (row.compute_bytes > 0 || row.kv_state_bytes > 0)) {
+        const bmoe::DraftMemoryMeasurement memory = session->draft_memory();
+        if (memory.scheduler_compute_source != "allocated_buffers")
+            return fail("expected allocator-backed scheduler measurements, got source=" +
+                        memory.scheduler_compute_source);
+
+        for (int device_index = 0; device_index < 2; ++device_index) {
+            bool found = false;
+            for (const bmoe::DraftMemoryDevice & row : memory.devices) {
+                if (row.device.find(ids[device_index]) == std::string::npos) continue;
+                // KV/state belongs to the real Draft context. Requiring it on both selected
+                // devices catches a drafter that silently fell back to one GPU or to the host.
+                if (row.kv_state_bytes == 0 || !row.kv_state_available ||
+                    !row.scheduler_compute_available)
+                    return fail(std::string("Draft context lacks KV or scheduler telemetry on GPU ") +
+                                (device_index == 0 ? name0 : name1));
                 found = true;
-                std::printf("DEVICE: %s KV=%llu compute=%llu scheduler_peak=%llu capacity_changes=%llu\n",
-                            row.device.c_str(),
+                const uint64_t old_changes = previous_capacity_changes[row.device];
+                if (row.scheduler_capacity_changes > old_changes) saw_capacity_change = true;
+                previous_capacity_changes[row.device] = row.scheduler_capacity_changes;
+                std::printf("GRAPH: width=%zu device=%s KV=%llu scheduler_current=%llu "
+                            "scheduler_peak=%llu capacity_changes=%llu\n",
+                            graph_widths[step], row.device.c_str(),
                             static_cast<unsigned long long>(row.kv_state_bytes),
                             static_cast<unsigned long long>(row.compute_bytes),
                             static_cast<unsigned long long>(row.scheduler_compute_peak_bytes),
                             static_cast<unsigned long long>(row.scheduler_capacity_changes));
                 break;
             }
+            if (!found)
+                return fail(std::string("no Draft-context telemetry row for GPU ") +
+                            (device_index == 0 ? name0 : name1) + " (" + ids[device_index] + ")");
         }
-        if (!found)
-            return fail(std::string("the live Draft context exposed no allocator-backed scheduler/KV data for ")
-                        + (i == 0 ? name0 : name1) + " (" + ids[i] + ")");
+
+        if (memory.scheduler_reallocations_same_size > previous_same_reallocs ||
+            memory.scheduler_reallocations_changed_size > previous_changed_reallocs)
+            saw_capacity_change = true;
+        previous_same_reallocs = memory.scheduler_reallocations_same_size;
+        previous_changed_reallocs = memory.scheduler_reallocations_changed_size;
+        std::printf("STEP: width=%zu generated=%d drafted=%d accepted=%d "
+                    "realloc_same=%llu realloc_changed=%llu\n",
+                    graph_widths[step], run.summary.n_generated, run.summary.mtp_drafted,
+                    run.summary.mtp_accepted,
+                    static_cast<unsigned long long>(memory.scheduler_reallocations_same_size),
+                    static_cast<unsigned long long>(memory.scheduler_reallocations_changed_size));
     }
 
-    std::printf("PASS: real Draft session generated %d tokens; drafted=%d accepted=%d; "
-                "scheduler reallocations same_size=%llu changed_size=%llu\n",
-                run.summary.n_generated, run.summary.mtp_drafted, run.summary.mtp_accepted,
-                static_cast<unsigned long long>(memory.scheduler_reallocations_same_size),
-                static_cast<unsigned long long>(memory.scheduler_reallocations_changed_size));
+    if (!saw_capacity_change)
+        return fail("graph widths varied on one live Draft context, but no real scheduler capacity "
+                    "transition or realloc counter change was observed; inspect the backend's "
+                    "reservation behavior rather than treating unchanged buffers as a resize");
+
+    std::puts("PASS: the Draft context retained placement on both physical GPUs and its real "
+              "scheduler buffers changed across repeated, progressively wider graph reservations");
     return 0;
 }
