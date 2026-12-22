@@ -1123,6 +1123,16 @@ object Engine {
         paramsRefreshRetry = null
     }
 
+    /** Do not let a completed older fetch cancel a retry scheduled for a newer config. */
+    @Synchronized
+    private fun cancelParamsRefreshRetryIfCurrent(session: Long, configRequest: Long) {
+        if (!isCurrentParamsRefreshContext(
+            session, sessionGeneration.get(), configRequest, configGeneration.get(),
+        )) return
+        paramsRefreshRetry?.cancel()
+        paramsRefreshRetry = null
+    }
+
     suspend fun refreshModels(
         refreshParamsAfter: Boolean = _state.value.params != null,
         allowParamsRefresh: Boolean = true,
@@ -1143,10 +1153,10 @@ object Engine {
             shouldRefreshParamsAfterModelsRefresh(_state.value.params != null, refreshRequested) &&
             isCurrentEngineRequest(session, sessionGeneration.get(), request, modelsGeneration.get())) {
             // A failed or superseded fetch does not consume the pending refresh intent.
+            val paramsConfigRequest = configGeneration.get()
             if (refreshParams()) {
                 modelsParamsRefreshHandled.updateAndGet { handled -> maxOf(handled, refreshIntent) }
-                paramsRefreshRetry?.cancel()
-                paramsRefreshRetry = null
+                cancelParamsRefreshRetryIfCurrent(session, paramsConfigRequest)
             } else {
                 scheduleParamsRefreshRetry()
             }
