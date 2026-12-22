@@ -214,6 +214,27 @@ int main() {
                 shrunk_history.reallocations_changed_size == 1,
                 "shrink, disappearance and both upstream realloc counters remain distinct");
 
+    bmoe::detail::DraftBufferSizes reappeared_scheduler;
+    reappeared_scheduler[&g_buffer_types[0]] = 16;
+    reappeared_scheduler[&g_buffer_types[1]] = 24; // a previously disappeared type returns
+    const auto reappeared_history = scheduler_tracker.observe(reappeared_scheduler, 1, 1);
+    ok &= check(reappeared_history.buffers.at(&g_buffer_types[0]).capacity_changes == 2 &&
+                reappeared_history.buffers.at(&g_buffer_types[1]).current == 24 &&
+                reappeared_history.buffers.at(&g_buffer_types[1]).capacity_changes == 2 &&
+                reappeared_history.buffers.at(&g_buffer_types[2]).current == 0 &&
+                reappeared_history.buffers.at(&g_buffer_types[2]).capacity_changes == 2,
+                "a disappeared buffer type returning is counted as a new 0-to-capacity transition");
+
+    const auto empty_history = scheduler_tracker.observe({}, 1, 1);
+    const auto still_empty_history = scheduler_tracker.observe({}, 1, 1);
+    ok &= check(empty_history.buffers.at(&g_buffer_types[0]).current == 0 &&
+                empty_history.buffers.at(&g_buffer_types[0]).capacity_changes == 3 &&
+                still_empty_history.buffers.at(&g_buffer_types[0]).capacity_changes == 3 &&
+                still_empty_history.buffers.at(&g_buffer_types[1]).capacity_changes == 2 &&
+                still_empty_history.reallocations_same_size == 1 &&
+                still_empty_history.reallocations_changed_size == 1,
+                "repeated absence counts one capacity transition, not one per sampled graph");
+
     scheduler_tracker.reset(); // a new accepted Draft context starts a new counter/capacity epoch
     bmoe::detail::DraftBufferSizes next_context_snapshot;
     next_context_snapshot[&g_buffer_types[1]] = 7;
