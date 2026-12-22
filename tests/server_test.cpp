@@ -1236,7 +1236,11 @@ static void planning_config_tests() {
     const uint64_t current = store.revision();
     check(store.apply_plan_if_revision(current, {{"cache-mb", "1777"}}, json::array(), "") &&
               store.config().n_threads == 9 && store.config().moe.cache_mb == 1777,
-          "a plan measured against the current operator revision is committed atomically");
+          "a plan measured against the current settings revision is committed atomically");
+    const uint64_t before_manual_plan = store.revision();
+    store.apply_plan({{"cache-mb", "1888"}}, json::array(), "");
+    check(!store.apply_plan_if_revision(before_manual_plan, {{"cache-mb", "1999"}}, json::array(), ""),
+          "a plan applied by hand invalidates an in-flight automatic plan");
     std::filesystem::remove(path);
 }
 
