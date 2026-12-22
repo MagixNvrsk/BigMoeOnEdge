@@ -9,6 +9,7 @@ import io.bigmoeonedge.app.data.breakdown
 import io.bigmoeonedge.app.data.runTitle
 import io.bigmoeonedge.app.data.summaryFields
 import io.bigmoeonedge.app.engine.ModelInfo
+import io.bigmoeonedge.app.engine.ServerInfo
 import io.bigmoeonedge.app.engine.ModelsList
 import io.bigmoeonedge.app.engine.ParamSpec
 import org.json.JSONArray
@@ -30,6 +31,36 @@ class ServerFactsTest {
         assertEquals("Qwen3-30B-A3B-Q4_K_M", label("Qwen3-30B-A3B-Q4_K_M.gguf"))
         assertEquals("DeepSeek-V4.1-Q2_K", label("DeepSeek-V4.1-Q2_K-00001-of-00004.gguf"))
         assertEquals(".gguf", label(".gguf"))
+    }
+
+    @Test
+    fun draftRuntimeMemoryIsParsedPerDeviceWithoutInventingMissingValues() {
+        val payload = JSONObject().put("state", "ready").put("draft_memory",
+            JSONObject().put("available", true).put("input_available", true).put("devices",
+                JSONArray().put(JSONObject().put("device", "CUDA0").put("kv_state_bytes", 1024)
+                    .put("compute_bytes", 2048).put("input_bytes", 512).put("input_kind", "host_rows"))))
+        val draft = ServerInfo.of(payload).draftMemory!!
+        assertTrue(draft.available)
+        assertTrue(draft.inputAvailable)
+        assertEquals(1, draft.devices.size)
+        assertEquals("CUDA0", draft.devices.single().device)
+        assertEquals(1024L, draft.devices.single().kvStateBytes)
+        assertEquals(2048L, draft.devices.single().computeBytes)
+        assertEquals(512L, draft.devices.single().inputBytes)
+        assertEquals("host_rows", draft.devices.single().inputKind)
+    }
+
+    @Test
+    fun olderServersAndUnavailableDraftInputsStayUnavailable() {
+        assertEquals(null, ServerInfo.of(JSONObject().put("state", "ready")).draftMemory)
+        val payload = JSONObject().put("state", "ready").put("draft_memory",
+            JSONObject().put("available", true).put("input_available", false).put("devices",
+                JSONArray().put(JSONObject().put("device", "CPU").put("input_kind", "unavailable"))))
+        val draft = ServerInfo.of(payload).draftMemory!!
+        assertTrue(draft.available)
+        assertTrue(!draft.inputAvailable)
+        assertEquals(0L, draft.devices.single().inputBytes)
+        assertEquals("unavailable", draft.devices.single().inputKind)
     }
 
     @Test
