@@ -734,6 +734,30 @@ data class EngineUi(
         const val STOPPED_MEASURE = "measure"
     }
 }
+/** The status-line branch selected from one immutable engine snapshot. */
+internal enum class EngineStatusKind {
+    NETWORK_DENIED, UNREACHABLE, WAKING, MEASURING, PLANNING, LOADING,
+    ERROR, STOPPED_MEASURE, STOPPED_LOAD, NO_MODEL, GENERATING, HIDDEN,
+}
+
+/** Keeps status precedence testable without composing UI or invoking any actions. */
+internal fun EngineUi.statusKind(onChat: Boolean, chatHasVisibleWork: Boolean): EngineStatusKind {
+    val current = info
+    return when {
+        !serverUp && networkDenied -> EngineStatusKind.NETWORK_DENIED
+        !serverUp -> EngineStatusKind.UNREACHABLE
+        current == null -> EngineStatusKind.WAKING
+        measuring && current.state != "loading" -> EngineStatusKind.MEASURING
+        current.state == "planning" -> EngineStatusKind.PLANNING
+        current.state == "loading" -> EngineStatusKind.LOADING
+        current.state == "error" -> EngineStatusKind.ERROR
+        stopped == STOPPED_MEASURE -> EngineStatusKind.STOPPED_MEASURE
+        stopped.isNotEmpty() -> EngineStatusKind.STOPPED_LOAD
+        current.model == null -> EngineStatusKind.NO_MODEL
+        current.generating && !(onChat && chatHasVisibleWork) -> EngineStatusKind.GENERATING
+        else -> EngineStatusKind.HIDDEN
+    }
+}
 
 /**
  * Applies one complete server state snapshot to the UI state. In particular, nullable telemetry
