@@ -83,8 +83,8 @@ DraftMemoryMeasurement measure_draft_buffer_allocations(llama_context * target, 
     return telemetry.finish();
 }
 
-void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
-    if (!measurement.input_available)
+void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement, bool warn_missing_input) {
+    if (warn_missing_input && !measurement.input_available)
         log_printf(LogLevel::Warn,
                    "draft input buffer size not exposed as a dedicated backend allocation "
                    "(llama.cpp may be using host input rows inside its shared output buffer)");
@@ -104,10 +104,24 @@ void log_draft_buffer_allocations(const DraftMemoryMeasurement & measurement) {
 
 } // namespace
 
-void Session::Impl::refresh_draft_memory() {
-    draft_memory = measure_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head(),
-                                                    draft_scheduler_capacity);
-    log_draft_buffer_allocations(draft_memory);
+void Session::Impl::refresh_draft_memory(bool initial) {
+    DraftMemoryMeasurement next = measure_draft_buffer_allocations(ctx.get(), ctx_dft.get(), draft_kind.is_head(),
+                                                                   draft_scheduler_capacity);
+    bool scheduler_changed = initial;
+    for (const auto & row : next.devices) {
+        const auto previous = std::find_if(draft_memory.devices.begin(), draft_memory.devices.end(),
+                                           [&](const DraftMemoryDevice & old) { return old.device == row.device; });
+        if (previous == draft_memory.devices.end() || previous->compute_bytes != row.compute_bytes ||
+            previous->scheduler_compute_peak_bytes != row.scheduler_compute_peak_bytes ||
+            previous->scheduler_capacity_changes != row.scheduler_capacity_changes) {
+            scheduler_changed = true;
+            break;
+        }
+    }
+    draft_memory = std::move(next);
+    // The snapshot is refreshed after every graph, but logs are emitted only for the baseline or
+    // an observed capacity transition, not once per token when the scheduler reuses its buffers.
+    if (scheduler_changed) log_draft_buffer_allocations(draft_memory, initial);
 }
 
 // The target context, and the MTP draft context beside it when speculation drafts from the head.
@@ -511,7 +525,7 @@ bool Session::Impl::init_draft_driver(Opening & o) {
     if (!draft_driver) return o.fail("failed to initialise speculative decoding (" + draft_kind.name() + ")");
     // The speculative driver may allocate the shared input tensors while it wires the two contexts,
     // so measure only after it has been created, not immediately after the Draft context opens.
-    refresh_draft_memory();
+    refresh_draft_memory(true);
     return true;
 }
 
