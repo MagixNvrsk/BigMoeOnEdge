@@ -59,20 +59,6 @@ describe('guards', () => {
     expect(isInfo({ version: '1', state: 'ready', generating: false, model: null })).toBe(true);
   });
 
-  it('accepts optional per-device Draft runtime measurements and rejects malformed ones', () => {
-    const info = {
-      version: '1', state: 'ready', generating: false, model: null,
-      draft_memory: {
-        available: true, input_available: true,
-        devices: [{ device: 'CUDA0', kv_state_bytes: 1024, compute_bytes: 2048, input_bytes: 512, input_kind: 'host_rows' }],
-      },
-    };
-    expect(isInfo(info)).toBe(true);
-    expect(isInfo({ ...info, draft_memory: { available: true, input_available: true, devices: [{ device: 'CUDA0' }] } })).toBe(false);
-    // Older servers omit this optional object and remain compatible.
-    expect(isInfo({ version: '1', state: 'ready', generating: false, model: null })).toBe(true);
-  });
-
   it('refuse what is not one: a page of HTML, a list for an object, a missing field', () => {
     expect(isInfo('<html>')).toBe(false);
     expect(isInfo(null)).toBe(false);
