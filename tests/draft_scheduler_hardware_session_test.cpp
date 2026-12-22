@@ -188,7 +188,6 @@ int main(int argc, char ** argv) {
                     static_cast<unsigned long long>(memory.model_total_bytes),
                     static_cast<unsigned long long>(memory.model_unclassified_bytes),
                     static_cast<unsigned long long>(selected_gpu_model_bytes),
-                    static_cast<unsigned long long>(selected_gpu_model_bytes),
                     static_cast<unsigned long long>(host_model_bytes),
                     static_cast<unsigned long long>(other_model_bytes));
 
