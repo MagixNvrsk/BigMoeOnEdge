@@ -189,7 +189,9 @@ loader reads the pinned llama.cpp context interface and reports per-buffer-type 
   scheduler's reallocation callback; llama.cpp deliberately excludes reallocations
   caused only by backend-assignment changes. They are actual scheduler graph-reallocation events,
   not inferred from capacity deltas. The counters are lifetime totals and are not reset by
-  `llama_perf_context_reset()`. In the pinned upstream llama.cpp revision
+  `llama_perf_context_reset()`. The engine's tracker is reset only when a newly accepted Draft
+  context is installed, so its capacity peak/change history and these lifetime counters share the
+  same context boundary; failed context candidates are never sampled. In the pinned upstream llama.cpp revision
   [135fff3b](https://github.com/Helldez/llama.cpp/blob/135fff3b15d93a69d8a029bcc22cf2455f58918e/src/llama-context.cpp)
   and [ggml-backend.cpp](https://github.com/Helldez/llama.cpp/blob/135fff3b15d93a69d8a029bcc22cf2455f58918e/ggml/src/ggml-backend.cpp),
   the context callback increments these counters only after a scheduler reallocation and ignores
