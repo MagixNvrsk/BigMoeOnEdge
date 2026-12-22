@@ -3350,6 +3350,55 @@ static void event_bus_tests() {
     bus.close_all();
     check(!EventBus::next(*c, f, std::chrono::milliseconds(0)), "events: a closed bus ends every stream");
     check(k_max_event_streams > 0 && EventBus().subscribe() != nullptr, "events: the default bus takes a stream");
+    // Initial state is queued under the same publication lock: no event can overtake it.
+    EventBus ordered;
+    auto seeded = ordered.subscribe_with_initial(true, [] {
+        return std::vector<std::pair<std::string, json>>{{"config", json{{"value", 1}}}};
+    });
+    ordered.publish("config", json{{"value", 2}});
+    check(EventBus::next(*seeded, f, std::chrono::milliseconds(0)) &&
+              f.find(R"("value":1)") != std::string::npos &&
+              EventBus::next(*seeded, f, std::chrono::milliseconds(0)) &&
+              f.find(R"("value":2)") != std::string::npos,
+          "events: the initial config snapshot precedes every later publication");
+
+    // A lazy snapshot and its enqueue are one ordered operation, even when another writer races it.
+    EventBus concurrent;
+    auto q = concurrent.subscribe();
+    std::atomic<int> value{1};
+    std::mutex gate_m;
+    std::condition_variable gate_cv;
+    bool captured = false, release = false;
+    std::thread first([&] {
+        concurrent.publish_lazy("config", [&] {
+            const int snapshot = value.load();
+            std::unique_lock<std::mutex> lk(gate_m);
+            captured = true;
+            gate_cv.notify_all();
+            gate_cv.wait(lk, [&] { return release; });
+            return json{{"value", snapshot}};
+        });
+    });
+    {
+        std::unique_lock<std::mutex> lk(gate_m);
+        gate_cv.wait(lk, [&] { return captured; });
+    }
+    value.store(2);
+    std::thread second([&] {
+        concurrent.publish_lazy("config", [&] { return json{{"value", value.load()}}; });
+    });
+    {
+        std::lock_guard<std::mutex> lk(gate_m);
+        release = true;
+    }
+    gate_cv.notify_all();
+    first.join();
+    second.join();
+    check(EventBus::next(*q, f, std::chrono::milliseconds(0)) &&
+              f.find(R"("value":1)") != std::string::npos &&
+              EventBus::next(*q, f, std::chrono::milliseconds(0)) &&
+              f.find(R"("value":2)") != std::string::npos,
+          "events: concurrent config snapshots cannot be enqueued out of order");
 }
 
 static void url_entry_tests() {
