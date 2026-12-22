@@ -131,8 +131,8 @@ data class DraftMemoryInfo(
 ) {
     companion object {
         private fun JSONObject.longIfPresent(key: String): Long? = when (val value = opt(key)) {
-            is Byte, is Short, is Int, is Long -> (value as Number).toLong().coerceAtLeast(0L)
-            is java.math.BigInteger -> value.toLong().coerceAtLeast(0L)
+            is Byte, is Short, is Int, is Long -> (value as Number).toLong().takeIf { it >= 0L }
+            is java.math.BigInteger -> value.toLong().takeIf { it >= 0L }
             else -> null
         }
 
