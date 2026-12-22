@@ -55,6 +55,10 @@ struct App {
     // One load at a time, from "unload the old model" to "the loader has the new one": a second
     // request waits its turn instead of planning for a machine the first is still changing.
     std::mutex load_m;
+    // A cancel/unload also invalidates load requests already queued behind load_m. A request
+    // arriving after cancel captures the new epoch and may proceed normally.
+    std::atomic<uint64_t> load_epoch{0};
+    std::atomic<bool> unloading{false};
     PlanOutcome last_plan;
     // The plan the loaded model runs with, made on a quiet machine by the last auto load. Kept apart
     // from last_plan: a plan measured by hand with that model resident is a different, pessimistic
